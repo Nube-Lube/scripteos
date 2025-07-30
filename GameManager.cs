@@ -1,0 +1,559 @@
+using WindowsInput;
+using WindowsInput.Native;
+using System.Collections;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using UnityEngine;
+using Mirror;
+using TMPro;
+using UnityEngine.Assertions.Must;
+using Mirror.BouncyCastle.Asn1.Mozilla;
+using System.Data;
+using UnityEngine.UIElements;
+using UnityEngine.UI;
+//using UnityEditor.EditorTools;
+using Unity.VisualScripting;
+using System;
+
+[CLSCompliant(false)]
+public class GameManager : NetworkBehaviour
+{
+    [Header("variable")]
+    public float variable;
+    [Header("References")]
+    public YOLOClient yoloClient;
+    public MakeUI makeUI;
+    public GameObject aiPlayer;
+    public GameObject cam;
+    public GameObject proGamer;
+    public GameObject healthBar;
+    public GameObject ammoBar;
+    public GameObject specialBar;
+    public GameObject myPlayer;
+    public GameObject playerBoom;
+    public Material playerMat;
+    public Material myHitboxMat;
+    public Material teamHitboxMat;
+    public Material enemyHitboxMat;
+    public GameObject fadeInPanel;
+    public TMP_Text winText, friendlyBountyText, enemyBountyText, explain;
+    [Header("Lists")]
+    public List<float> unloadSpd;
+    public List<float> superUnloadSpd;
+    public List<float> reloadSpd;
+    public List<float> supercharge;
+    public List<int> damage;
+    public List<int> speed;
+    public List<int> gadgetCooldowns;
+    public List<AudioClip> sounds;
+    public List<GameObject> maps;
+    [Header("Instantiating stuff")]
+    public List<GameObject> bulletModels;
+    public List<Sprite> gadImages;
+    public List<Sprite> spImages;
+    public List<GameObject> brawlerModels;
+    public List<GameObject> weaponModels;
+    public List<string> names;
+    [Header("Runtime")]
+    public List<GameObject> activeObjects;
+    public GameObject mainCharacter;
+    public bool controlling, visioning;
+    [SyncVar]
+    public int blueStars, redStars;
+    public bool gameWon, foundEnemy;
+    [Header("Other variables")]
+    public bool straightFromScene, AIControl;
+    public int winner, team, mode;
+    public Vector3 agentPos;
+    public float detectSize, detectXOff, detectYOff, level, gcTimer;
+    public bool firstFrame;
+    void Start()
+    {
+        gcTimer = 0;
+        Init();
+        firstFrame = true;
+        winText.enabled = false;
+        //if (!straightFromScene)
+        {
+            fadeInPanel.GetComponent<Animation>().Play();
+        }
+        //FillEmptyGame();
+
+        if (AIControl)
+        {
+            controlling = false;
+            StartCoroutine("control");
+        }
+
+    }
+
+    // Update is called once per frame
+    void Update()
+    {
+        if (Time.realtimeSinceStartup > gcTimer)
+        {
+            System.GC.Collect();
+            Resources.UnloadUnusedAssets();
+            gcTimer = Time.realtimeSinceStartup + 30;
+        }
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            Screen.fullScreen = !Screen.fullScreen;
+        }
+        if (team == 0)
+        {
+            if (mode == 0)
+            {
+
+            }
+            else
+            {
+                if (!cam.GetComponent<cameraScript>().aiTrainingMode)
+                {
+                    friendlyBountyText.text = blueStars + "";
+                    enemyBountyText.text = redStars + "";
+                }
+            }
+        }
+        else if (team == 1)
+        {
+            if (mode == 0)
+            {
+
+            }
+            else
+            {
+                if (!cam.GetComponent<cameraScript>().aiTrainingMode)
+                {
+                    friendlyBountyText.text = redStars + "";
+                    enemyBountyText.text = blueStars + "";
+                }
+            }
+        }
+        if (firstFrame && isServer && !cam.GetComponent<cameraScript>().aiTrainingMode && !AIControl)
+        {
+            FillEmptyGame();
+/*            GameObject g = Instantiate(aiPlayer);
+            NetworkServer.Spawn(g);*/
+        }
+        if (firstFrame)
+            firstFrame = false;
+    }
+
+    private void FixedUpdate()
+    {
+        if (visioning)
+        {
+            foundEnemy = false;
+            foreach (YOLOClient.BoundingBox box in yoloClient.currentBoundingBoxes)
+            {
+                if (box.label == 2)
+                {
+                    foundEnemy = true;
+                    break;
+                }
+            }
+            if (!foundEnemy && activeObjects.Count <= yoloClient.currentBoundingBoxes.Count)
+            {
+                activeObjects.Add(Instantiate(proGamer));
+            }
+            while (activeObjects.Count > yoloClient.currentBoundingBoxes.Count + (foundEnemy ? 0 : 1))
+            {
+                Destroy(activeObjects[activeObjects.Count - 1]);
+                activeObjects.RemoveAt(activeObjects.Count - 1);
+            }
+            while (activeObjects.Count < yoloClient.currentBoundingBoxes.Count + (foundEnemy ? 0 : 1))
+            {
+                activeObjects.Add(Instantiate(proGamer));
+            }
+            for (int i = 0; i < yoloClient.currentBoundingBoxes.Count; i++)
+            {
+                Vector3 newPos = new Vector3(
+                    yoloClient.currentBoundingBoxes[i].bbox[0] * detectSize + detectXOff,
+                    0,
+                    yoloClient.currentBoundingBoxes[i].bbox[1] * detectSize * -1 + detectYOff
+                );
+
+                activeObjects[i].GetComponent<soypro>().UpdatePosition(newPos);
+                activeObjects[i].transform.position = newPos;
+                switch (yoloClient.currentBoundingBoxes[i].label)
+                {
+                    case 0:
+                        {
+                            activeObjects[i].tag = "detectois";
+                            /*if (mainCharacter != null)
+                                //mainCharacter.transform.position = new Vector3(10, 0, 0);
+                                mainCharacter.transform.position = new Vector3(activeObjects[i].transform.position.x, 0, activeObjects[i].transform.position.z);*/
+                            activeObjects[i].GetComponent<MeshRenderer>().material.color = Color.green;
+                            break;
+                        }
+                    case 1:
+                        {
+                            activeObjects[i].tag = "detectile";
+                            activeObjects[i].GetComponent<MeshRenderer>().material.color = Color.magenta;
+                            break;
+                        }
+                    case 2:
+                        {
+                            activeObjects[i].GetComponent<MeshRenderer>().material.color = Color.red;
+                            activeObjects[i].tag = "enemy";
+                            break;
+                        }
+                }
+
+            }
+            if (!foundEnemy)
+            {
+                GameObject e = activeObjects[activeObjects.Count - 1];
+                e.transform.position = new Vector3(10, 0, 32);
+                e.GetComponent<MeshRenderer>().material.color = Color.red;
+                e.tag = "enemy";
+            }
+        }
+        if (isServer)
+        {
+            if (blueStars > 19)
+                winBlue();
+            else if (redStars > 19)
+                winRed();
+        }
+    }
+
+    void Awake()
+    {
+        string[] args = System.Environment.GetCommandLineArgs();
+        foreach (string arg in args)
+        {
+            if (arg.StartsWith("--difficulty="))
+            {
+                string value = arg.Split('=')[1];
+                if (float.TryParse(value, out float difficulty))
+                {
+                    // Store or apply difficulty here
+                    Debug.Log($"Difficulty set from command line: {difficulty}");
+                    // Example: pass to a static config or apply directly
+                    level = difficulty;
+                }
+            }
+        }
+    }
+
+
+    public void Init()
+    {
+        gameWon = false;
+        if (GameObject.FindWithTag("NetworkRoomManager") == null)
+        {
+            straightFromScene = true;
+        }
+        else
+        {
+            makeUI = GameObject.FindWithTag("NetworkRoomManager").GetComponent<MakeUI>();
+            straightFromScene = false;
+            Instantiate(maps[makeUI.mode], GameObject.Find("game").transform);
+            mode = makeUI.mode;
+        }
+        if (explain == null)
+        {
+            explain = GameObject.FindWithTag("explain").GetComponent<TMP_Text>();
+            switch (mode)
+            {
+                case 0:
+                    {
+                        explain.text = "Capture the Hot Zone!";
+                        break;
+                    }
+                case 1:
+                    {
+                        explain.text = "Defeat enemies for stars!";
+                        break;
+                    }
+            }
+        }
+    }
+
+    public void PlaySound(int s)
+    {
+        cam.GetComponentInChildren<AudioSource>().clip = sounds[s];
+        cam.GetComponentInChildren<AudioSource>().Play();
+        cam.GetComponentInChildren<AudioSource>().pitch = UnityEngine.Random.value * 0.3f + 0.85f;
+    }
+
+    public void shake(float s)
+    {
+        cam.GetComponent<cameraScript>().shake = s;
+    }
+    public void FillEmptyGame()
+    {
+        int blueTeam = 0, redTeam = 0;
+        foreach (GameObject roomPlayer in GameObject.FindGameObjectsWithTag("RoomPlayer"))
+        {
+            if (roomPlayer.GetComponent<NetworkRoomPlayer>().index % 2 == 0)
+            {
+                blueTeam++;
+            }
+            else
+            {
+                redTeam++;
+            }
+        }
+
+        while (blueTeam < 3)
+        {
+            blueTeam++;
+            GameObject g = Instantiate(aiPlayer);
+            shootScript shot = g.GetComponent<shootScript>();
+            shot.team = 0;
+            shot.clientIndex = 0;
+            shot.health = 7400;
+            shot.AIPlayerReset(0, blueTeam);
+            NetworkServer.Spawn(g);
+        }
+        while (redTeam < 3)
+        {
+            redTeam++;
+            GameObject g = Instantiate(aiPlayer);
+            shootScript shot = g.GetComponent<shootScript>();
+            shot.team = 1;
+            shot.clientIndex = 1;
+            shot.health = 7400;
+            shot.AIPlayerReset(1, redTeam);
+            NetworkServer.Spawn(g);
+        }
+
+    }
+
+    [Command(requiresAuthority = false)]
+    public void CmdAddEffect(GameObject target, int type, int duration)
+    {
+        addEffect(target, type, duration);
+    }
+
+    [Command(requiresAuthority = false)]
+    public void CmdDamage(uint target, int damage)
+    {
+        dealDamage(target, damage);
+    }
+
+    [Command(requiresAuthority = false)]
+    public void CmdSetLastAttacker(GameObject target, GameObject attacker)
+    {
+        setLastAttacker(target, attacker);
+    }
+
+    [Server]
+    public void addEffect(GameObject target, int type, int duration)
+    {
+        target.GetComponent<shootScript>().effects.Add(type);
+        target.GetComponent<shootScript>().effectsTime.Add(duration);
+    }
+    [Server]
+    public void dealDamage(uint target, int damage)
+    {
+        foreach (GameObject g in GameObject.FindGameObjectsWithTag("player"))
+        {
+            if (g.GetComponent<shootScript>().netId == target)
+            {
+                g.GetComponent<shootScript>().health -= damage;
+                return;
+            }
+        }
+    }
+
+    [Server]
+    public void setLastAttacker(GameObject target, GameObject attacker)
+    {
+        target.GetComponent<shootScript>().lastHitter = attacker;
+    }
+
+    public void winBlue()
+    {
+        if (gameWon)
+            return;
+        winner = 0;
+        doClientWin(0);
+        Invoke("StopClients", 3);
+        Invoke("StopServer", 7);
+    }
+    public void winRed()
+    {
+        if (gameWon)
+            return;
+        winner = 1;
+        doClientWin(1);
+        Invoke("StopClients", 3);
+        Invoke("StopServer", 7);
+    }
+
+    public void StopServer()
+    {
+        makeUI.GetComponent<NetworkRoomManager>().StopServer();
+    }
+
+    [ClientRpc]
+    public void StopClients()
+    {
+        makeUI.GetComponent<NetworkRoomManager>().StopClient();
+    }
+
+    [ClientRpc]
+
+    public void doClientWin(int w)
+    {
+        winText.enabled = true;
+        switch (mode)
+        {
+            case 0:
+                {
+                    if (w == myPlayer.GetComponent<shootScript>().team)
+                    {
+                        winText.text = "Team captured Hot Zone!";
+                    }
+                    else
+                    {
+                        winText.text = "Enemy captured Hot Zone!";
+                    }
+                    break;
+                }
+            case 1:
+                {
+                    if (w == myPlayer.GetComponent<shootScript>().team)
+                    {
+                        winText.text = "Team collected 20 stars!";
+                    }
+                    else
+                    {
+                        winText.text = "Enemy collected 20 stars!";
+                    }
+                    break;
+                }
+        }
+    }
+
+    public IEnumerator control()
+    {
+        while (!Input.GetKeyDown(KeyCode.O))
+        {
+            Invoke("getInputs", 0);
+            yield return new WaitForEndOfFrame();
+        }
+
+        yield return null;
+    }
+
+    public int timer;
+    public void getInputs()
+    {
+        timer--;
+        if (mainCharacter == null)
+            mainCharacter = GameObject.Find("AIPlayer");
+        if (Input.GetKeyDown(KeyCode.M))
+        {
+            controlling = !controlling;
+        }
+        if (controlling)
+        {
+            TestAgent ai = mainCharacter.GetComponent<TestAgent>();
+            Debug.Log(ai.moveScript.horizontal + " " + ai.moveScript.vertical);
+
+            if (ai.moveScript.vertical == 1)
+            {
+                SimulateKeyDown(VirtualKeyCode.VK_W);
+            }
+            if (ai.moveScript.horizontal == -1)
+            {
+                SimulateKeyDown(VirtualKeyCode.VK_A);
+            }
+            if (ai.moveScript.vertical == -1)
+            {
+                SimulateKeyDown(VirtualKeyCode.VK_S);
+            }
+            if (ai.moveScript.horizontal == 1)
+            {
+                SimulateKeyDown(VirtualKeyCode.VK_D);
+            }
+
+            if (ai.moveScript.vertical != 1)
+            {
+                SimulateKeyUp(VirtualKeyCode.VK_W);
+            }
+            if (ai.moveScript.horizontal != -1)
+            {
+                SimulateKeyUp(VirtualKeyCode.VK_A);
+            }
+            if (ai.moveScript.vertical != -1)
+            {
+                SimulateKeyUp(VirtualKeyCode.VK_S);
+            }
+            if (ai.moveScript.horizontal != 1)
+            {
+                SimulateKeyUp(VirtualKeyCode.VK_D);
+            }
+            if (ai.shooting)
+            {
+                SimulateKeyDown(VirtualKeyCode.VK_I);
+            }
+            else
+            {
+                SimulateKeyUp(VirtualKeyCode.VK_I);
+            }
+        }
+        else
+        {
+            if (Input.GetKey(KeyCode.P))
+            {
+                SimulateKeyDown(VirtualKeyCode.VK_W);
+            }
+            if (Input.GetKey(KeyCode.L))
+            {
+                SimulateKeyDown(VirtualKeyCode.VK_A);
+            }
+            if (Input.GetKey(KeyCode.Semicolon))
+            {
+                SimulateKeyDown(VirtualKeyCode.VK_S);
+            }
+            if (Input.GetKey(KeyCode.Quote))
+            {
+                SimulateKeyDown(VirtualKeyCode.VK_D);
+            }
+
+            if (!Input.GetKeyUp(KeyCode.P))
+            {
+                SimulateKeyUp(VirtualKeyCode.VK_W);
+            }
+            if (!Input.GetKeyUp(KeyCode.L))
+            {
+                SimulateKeyUp(VirtualKeyCode.VK_A);
+            }
+            if (!Input.GetKeyUp(KeyCode.Semicolon))
+            {
+                SimulateKeyUp(VirtualKeyCode.VK_S);
+            }
+            if (!Input.GetKeyUp(KeyCode.Quote))
+            {
+                SimulateKeyUp(VirtualKeyCode.VK_D);
+            }
+        }
+
+        if (timer > 0)
+        {
+            SimulateKeyPress(VirtualKeyCode.VK_W);
+        }
+    }
+
+    private static InputSimulator sim = new InputSimulator();
+    public static void SimulateKeyPress(VirtualKeyCode code)
+    {
+        sim.Keyboard.KeyDown(code);
+        sim.Keyboard.KeyUp(code);
+    }
+    public static void SimulateKeyDown(VirtualKeyCode code)
+    {
+        sim.Keyboard.KeyDown(code);
+    }
+
+    public static void SimulateKeyUp(VirtualKeyCode code)
+    {
+        sim.Keyboard.KeyUp(code);
+    }
+}

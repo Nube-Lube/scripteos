@@ -1,0 +1,398 @@
+using System.Collections;
+using System.Collections.Generic;
+using Unity.VisualScripting;
+//using UnityEditor;
+using UnityEngine;
+using Mirror;
+using System;
+
+[CLSCompliant(false)]
+public class movementScript : NetworkBehaviour
+{
+    public bool isAI;
+    public Rigidbody rb;
+    public Animator anim;
+    public Camera cam;
+    public MeshRenderer circle;
+    public Material modelMat, hitboxMat;
+    public GameObject weaponModel;
+    private shootScript shootScript;
+    public bool alesiMode;
+    public bool moving;
+    private bool wasMoving, inGrass;
+    public Vector3 move, velocity;
+    public float spd, transparency;
+    public float lastMoveDir;
+    public float horizontal, vertical;
+    private Color myColor;
+    // Start is called before the first frame update
+    void Start()
+    {
+        if (isAI)
+        {
+            GetComponent<TestAgent>().moveScript = this;
+        }
+        horizontal = 0;
+        vertical = 0;
+        rb = GetComponent<Rigidbody>();
+        cam = GameObject.FindWithTag("camera").GetComponent<Camera>();
+        shootScript = GetComponent<shootScript>();
+        if (isLocalPlayer)
+        {
+            myColor = new Color(0.0642f, 1, 0, 1);
+            cam.gameObject.GetComponentInParent<cameraScript>().target = transform;
+        }
+        else
+        {
+            myColor = new Color(1, 0.09470583f, 0, 1);
+            //gameObject.tag = "enemy";
+        }
+    }
+
+    // Update is called once per frame
+    void Update()
+    {
+        if (isLocalPlayer && !isAI)
+        {
+            DoLocal();
+        }
+        if (isAI)
+        {
+            DoAI();
+        }
+        if (shootScript.aiTrainingMode)
+            return;
+        if (shootScript.dead)
+            SetTransparency(0);
+        else
+        {
+            if (inGrass && transparency != 0.5f)
+            {
+                transparency = Mathf.Lerp(transparency, 0.5f, 0.06f);
+                SetTransparency(transparency);
+            }
+            else if (!inGrass && transparency != 1)
+            {
+                transparency = Mathf.Lerp(transparency, 1, 0.06f);
+                SetTransparency(transparency);
+            }
+            if (transparency > 0.99)
+                transparency = 1;
+            if (transparency < 0.51)
+                transparency = 0.5f;
+
+        }
+        if (shootScript.effects.Contains(1))
+        {
+            foreach (SkinnedMeshRenderer s in GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                s.material.color = new Color(0.3f, 0.6f, 1, s.material.color.a);
+            }
+        }
+        else
+        {
+            foreach (SkinnedMeshRenderer s in GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                s.material.color = new Color(1, 1, 1, s.material.color.a);
+            }
+        }
+    }
+
+    void FixedUpdate()
+    {
+        if (!isLocalPlayer && !shootScript.aiTrainingMode)
+        {
+            if (shootScript.team == shootScript.gameManager.team)
+            {
+                if (!circle.material.Equals(shootScript.gameManager.teamHitboxMat))
+                    circle.material = shootScript.gameManager.teamHitboxMat;
+            }
+            else
+            {
+                if (!circle.material.Equals(shootScript.gameManager.enemyHitboxMat))
+                    circle.material = shootScript.gameManager.enemyHitboxMat;
+            }
+        }
+        if (isLocalPlayer)
+        {
+            velocity += new Vector3(move.x, 0, move.y);
+            velocity *= 0.8f;
+            if (shootScript.aiScript.state == 0)
+                velocity *= 0;
+            if (!shootScript.dead)
+                transform.position += velocity / 11000;
+        }
+        else if (isAI)
+        {
+            velocity += new Vector3(move.x, 0, move.y);
+            velocity *= 0.8f;
+            if (velocity.magnitude > 0.2f && Mathf.DeltaAngle(Quaternion.LookRotation(velocity.normalized, Vector3.up).eulerAngles.y, Quaternion.LookRotation(shootScript.aiScript.enemyAgent.transform.position - transform.position, Vector3.up).eulerAngles.y) < 100)
+            {
+                shootScript.aiScript.AddReward(0.001f);
+            }
+            else
+            {
+                shootScript.aiScript.AddReward(-0.001f);
+            }
+            if (!shootScript.dead)
+                transform.position += velocity / 11000;
+        }
+        rb.velocity = Vector3.zero;
+        if (!shootScript.gameManager.controlling)
+        {
+            if (shootScript.aiTrainingMode)
+            {
+                /*if (Vector3.Distance(transform.position, shootScript.gameManager.agentPos + Vector3.right * shootScript.world * 30) > 4)
+                    transform.position = shootScript.gameManager.agentPos + Vector3.right * shootScript.world * 30 + (transform.position - shootScript.gameManager.agentPos - Vector3.right * shootScript.world * 30) * 4 / Vector3.Distance(transform.position, shootScript.gameManager.agentPos + Vector3.right * shootScript.world * 30);*/
+                if (transform.position.z < 0)
+                    transform.position = new Vector3(transform.position.x, transform.position.y, 0);
+                if (transform.position.z > 17)
+                    transform.position = new Vector3(transform.position.x, transform.position.y, 17);
+                if (transform.position.x < 0 + shootScript.world * 30)
+                    transform.position = new Vector3(0 + shootScript.world * 30, transform.position.y, transform.position.z);
+                if (transform.position.x > 17 + shootScript.world * 30)
+                    transform.position = new Vector3(17 + shootScript.world * 30, transform.position.y, transform.position.z);
+            }
+            else
+            {
+                if (transform.position.z < 0)
+                    transform.position = new Vector3(transform.position.x, transform.position.y, 0);
+                if (transform.position.z > 32)
+                    transform.position = new Vector3(transform.position.x, transform.position.y, 32);
+                if (transform.position.x < 0)
+                    transform.position = new Vector3(0, transform.position.y, transform.position.z);
+                if (transform.position.x > 20)
+                    transform.position = new Vector3(20, transform.position.y, transform.position.z);
+            }
+        }
+    }
+
+    private void DoAI()
+    {
+        if (cam == null)
+        {
+            cam = GameObject.FindWithTag("camera").GetComponent<Camera>();
+            cam.gameObject.GetComponent<cameraScript>().target = transform;
+            if (cam.gameObject.GetComponent<cameraScript>().target == null && shootScript.world == 0 && shootScript.team == 0)
+            {
+                cam.gameObject.GetComponent<cameraScript>().target = transform;
+            }
+        }
+        if (shootScript.dashTick < 1)
+        {
+            if (shootScript.isShooting)
+            {
+                transform.eulerAngles = new Vector3(transform.eulerAngles.x, shootScript.AIDir, transform.eulerAngles.z);
+            }
+            else if (move.magnitude != 0)
+            {
+                //transform.eulerAngles = new Vector3(0, getDir(), 0);
+            }
+            else if (move.magnitude == 0)
+            {
+                if (shootScript.team == 1)
+                    transform.eulerAngles = new Vector3(0, getDir(), 0);
+            }
+            move = new Vector2(horizontal, vertical).normalized * spd;
+            if (shootScript.effects.Contains(1))
+            {
+                move *= 0.5f;
+            }
+            if (shootScript.type == 1 && shootScript.firstStarPower)
+                move *= 1.13f;
+            moving = move.magnitude != 0;
+            anim.SetBool("move", moving);
+            if (!isAI)
+            {
+                if (Input.GetKeyDown(KeyCode.F))
+                {
+                    anim.SetBool("emoting", true);
+                }
+            }
+        }
+        else
+        {
+            transform.eulerAngles = new Vector3(0, shootScript.dashDir + (((shootScript.team == 1) && !moving) ? 180 : 0), 0);
+            move = Vector2.zero;
+        }
+
+/*        if (alesiMode)
+        {
+            modelMat.color = new Color(modelMat.color.r, modelMat.color.g, modelMat.color.b, 0);
+            shootScript.superIcon.color = Color.clear;
+        }
+        else
+        {
+            shootScript.superIcon.color = Color.white;
+        }*/
+    }
+    private void DoLocal()
+    {
+        horizontal = Input.GetAxis("Horizontal");
+        vertical = Input.GetAxis("Vertical");
+        if (cam == null)
+        {
+            cam = GameObject.FindWithTag("camera").GetComponent<Camera>();
+            cam.gameObject.GetComponent<cameraScript>().target = transform;
+        }
+        if (shootScript.dashTick < 1)
+        {
+            if (shootScript.isShooting)
+            {
+                transform.LookAt(shootScript.pointAt);
+                if (shootScript.team == 1)
+                    transform.eulerAngles = new Vector3(transform.eulerAngles.x, transform.eulerAngles.y + 180, transform.eulerAngles.z);
+            }
+            else if (move.magnitude != 0)
+            {
+                transform.eulerAngles = new Vector3(0, getDir(), 0);
+            }
+            else if (move.magnitude == 0)
+            {
+                if (shootScript.team == 1)
+                    transform.eulerAngles = new Vector3(0, getDir(), 0);
+            }
+            move = new Vector2(horizontal, vertical).normalized * spd;
+            if (shootScript.effects.Contains(1))
+            {
+                move *= 0.5f;
+            }
+            if (shootScript.type == 1 && shootScript.firstStarPower)
+                move *= 1.13f;
+            moving = move.magnitude != 0;
+            anim.SetBool("move", moving);
+            if (Input.GetKeyDown(KeyCode.F))
+            {
+                anim.SetBool("emoting", true);
+            }
+        } else
+        {
+            transform.eulerAngles = new Vector3(0, shootScript.dashDir + (((shootScript.team == 1) && !moving) ? 180 : 0), 0);
+            move = Vector2.zero;
+        }
+
+        if (alesiMode)
+        {
+            modelMat.color = new Color(modelMat.color.r, modelMat.color.g, modelMat.color.b, 0);
+            shootScript.superIcon.color = Color.clear;
+        }
+        else
+        {
+            shootScript.superIcon.color = Color.white;
+        }
+    }
+
+    public void SetTransparency(float t)
+    {
+ 
+        circle.material.color = new Color(myColor.r, myColor.g, myColor.b, t * 0.6f);
+        //modelMat.color = new Color(modelMat.color.r, modelMat.color.g, modelMat.color.b, t);
+        foreach (SkinnedMeshRenderer s in GetComponentsInChildren<SkinnedMeshRenderer>())
+        {
+            s.material.color = new Color(s.material.color.r, s.material.color.g, s.material.color.b, t);
+        }
+    }
+
+    public void startEmote()
+    {
+        weaponModel.SetActive(false);
+    }
+
+    public void endEmote()
+    {
+        anim.SetBool("emoting", false);
+        weaponModel.SetActive(true);
+    }
+
+    private void OnTriggerStay(Collider other)
+    {
+        if (!inGrass && other.gameObject.CompareTag("grass"))
+            inGrass = true;
+    }
+
+    private void OnTriggerExit(Collider other)
+    {
+        if (other.gameObject.CompareTag("grass"))
+            inGrass = false;
+    }
+
+    public float getDir()
+    {
+        float toDir;
+        if (moving)
+        {
+            lastMoveDir = transform.eulerAngles.y;
+        }
+        if (Input.GetAxis("Horizontal") > 0)
+        {
+            if (Input.GetAxis("Vertical") > 0)
+            {
+                toDir = 45;
+            }
+            else if (Input.GetAxis("Vertical") < 0)
+            {
+                toDir = 135;
+            }
+            else
+                toDir = 90;
+        }
+        else if (Input.GetAxis("Horizontal") < 0)
+        {
+            if (Input.GetAxis("Vertical") > 0)
+            {
+                toDir = -45;
+            }
+            else if (Input.GetAxis("Vertical") < 0)
+            {
+                toDir = -135;
+            }
+            else
+                toDir = -90;
+        }
+        else if (Input.GetAxis("Vertical") > 0)
+        {
+            toDir = 0;
+        }
+        else if (Input.GetAxis("Vertical") < 0)
+        {
+            toDir = 180;
+        }
+        else if (wasMoving != moving)
+        {
+            lastMoveDir = transform.eulerAngles.y;
+            toDir = lastMoveDir;
+        }
+        else
+        {
+            if (moving)
+                toDir = transform.eulerAngles.y;
+            else
+                toDir = lastMoveDir;
+        }
+        if (shootScript.dashTick > 0)
+        {
+            toDir = lastMoveDir;
+        }
+        if (shootScript.team == 1)
+        {
+            toDir *= -1;
+            toDir = 180 - toDir;
+        }
+        if (wasMoving != moving && wasMoving == true)
+        {
+            toDir *= -1;
+            toDir = 180 - toDir;
+        }
+        if (shootScript.dashTick > 0)
+        {
+            toDir = shootScript.dashDir;
+            if (!moving)
+            {
+                //toDir += 180;
+            }
+        }
+        wasMoving = moving;
+        return toDir;
+    }
+
+}
