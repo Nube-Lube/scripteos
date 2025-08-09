@@ -381,27 +381,27 @@ public class shootScript : NetworkBehaviour
                         gameManager.blueStars += 2;
                 }
             }
-            if (aiTrainingMode && Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) > 10 && Vector3.Dot(moveScript.velocity.normalized, aiScript.enemyAgent.transform.position - transform.position) < -0.2f || Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) > 11 && Vector3.Dot(moveScript.velocity.normalized, aiScript.enemyAgent.transform.position - transform.position) < 0.3f)
+            if (aiTrainingMode && Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) > 10)
             {
-                aiScript.AddReward(-0.03f); //not here in gail1
+                aiScript.AddReward(-0.003f); //not here in gail1
             }
 /*            if (aiTrainingMode && Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 10)
             {
                 aiScript.AddReward(0.01f);
             }*/
-            if (aiTrainingMode && Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 1.5f)
+            /*if (aiTrainingMode && Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 1.5f)
             {
                 aiScript.AddReward(-0.05f);
-            }
+            }*/
             if (aiTrainingMode)
             {
-                aiScript.AddReward(-0.0004f); //was -0.0004f in gail1
-                Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
+                aiScript.AddReward(-0.0008f); //was -0.0004f in gail1
+                /*Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
                 float alignment = Vector3.Dot(transform.forward, toEnemy);
                 aiScript.AddReward(0.002f * (alignment - 0.3f) * Mathf.Abs(Mathf.Pow(alignment - 0.3f, 6)));
                 aiScript.AddReward(Vector3.Dot(moveScript.velocity.normalized, aiScript.enemyAgent.transform.position - transform.position) * Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) * 0.00003f); //from strafe
                 aiScript.AddReward(0.000002f * moveScript.velocity.magnitude * Mathf.Pow(Vector3.Cross(moveScript.velocity.normalized, (aiScript.enemyAgent.transform.position - transform.position).normalized).magnitude, 2)); //strafe
-            }
+            */}
 
             if (Time.time > deadTimer && dead)
             {
@@ -429,6 +429,9 @@ public class shootScript : NetworkBehaviour
             transform.eulerAngles = new Vector3(transform.eulerAngles.x, d, transform.eulerAngles.z);
         if (fireTime + unloadSpd < Time.time && superTime + superUnloadSpd < Time.time && ammo > 1 && NetworkServer.active && !dead && s == 1)
         {
+            Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
+            float alignment = Vector3.Dot(transform.forward, toEnemy);
+            aiScript.AddReward(alignment);
             isShooting = true;
             fireTime = Time.time;
             ammo--;

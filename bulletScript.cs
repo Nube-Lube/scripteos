@@ -57,10 +57,11 @@ public class bulletScript : NetworkBehaviour
         }
         if (typ == 6)
             nextHit = Time.time + 1;
-        myShoot.aiScript.AddReward(-0.06f);
+        //myShoot.aiScript.AddReward(-0.06f);
         Vector3 toEnemy = (myShoot.aiScript.enemyAgent.transform.position - transform.position).normalized;
         float alignment = Vector3.Dot(transform.forward, toEnemy);
-        myShoot.aiScript.AddReward(1.0f * (alignment - 0.2f) * Mathf.Abs(Mathf.Pow(alignment - 0.2f, 5))/* * (1.4f - Vector3.Distance(transform.position, myShoot.aiScript.enemyAgent.transform.position) / 20f)*/);
+        //myShoot.aiScript.AddReward(alignment);
+        //myShoot.aiScript.AddReward(1.0f * (alignment - 0.2f) * Mathf.Abs(Mathf.Pow(alignment - 0.2f, 5))/* * (1.4f - Vector3.Distance(transform.position, myShoot.aiScript.enemyAgent.transform.position) / 20f)*/);
         if (Physics.Raycast(transform.position + transform.forward * 2, transform.forward, out RaycastHit hit, 9))
         {
             if (Vector3.Distance(transform.position, hit.collider.transform.position) < 9 && hit.collider.gameObject.Equals(myShoot.aiScript.enemyAgent))
@@ -100,7 +101,7 @@ public class bulletScript : NetworkBehaviour
                             myShoot.gameObject.GetComponent<TestAgent>().AddReward(-0.006f);*/
             if (willHit && myShoot.aiScript.enemyAgent != null)
             {
-                myShoot.aiScript.enemyAgent.GetComponent<TestAgent>().AddReward(0.04f); //strafe
+                //myShoot.aiScript.enemyAgent.GetComponent<TestAgent>().AddReward(0.04f); //strafe
             }
             Destroy();
         }
