@@ -445,11 +445,19 @@ public class GameManager : NetworkBehaviour
     public void getInputs()
     {
         timer--;
+        if (timer <= 0)
+        {
+            controlling = false;
+        }
         if (mainCharacter == null)
             mainCharacter = GameObject.Find("AIPlayer");
         if (Input.GetKeyDown(KeyCode.M))
         {
             controlling = !controlling;
+            if (controlling)
+            {
+                timer = 1600;
+            }
         }
         if (controlling)
         {
