@@ -11,7 +11,10 @@ public class soypro : MonoBehaviour
     public Vector3 lastPos;
     public int updates;
     public float updateTime;
-    // Start is called before the first frame update
+
+    [Tooltip("Use this delta time instead of Time.deltaTime for velocity calculation")]
+    public float customDeltaTime = 0.05f; // default 20ms
+
     void Start()
     {
         updates = 0;
@@ -21,24 +24,29 @@ public class soypro : MonoBehaviour
 
     public void UpdatePosition(Vector3 newPos)
     {
-        if (Vector3.Distance(newPos, lastPos) < 0.001f)
-            return;
-        float deltaTime = Time.time - updateTime;
+        Vector3 delta = newPos - lastPos;
+        float deltaTime = customDeltaTime;
 
-        if (updates > 0 && Vector3.Distance(lastPos, newPos) < 2f && deltaTime > 0f)
+        if (delta.magnitude < 0.0001f)
         {
-            velocity = (newPos - lastPos) / deltaTime;
+            velocity = Vector3.zero;
         }
         else
         {
-            velocity = Vector3.zero;
+            // Compute velocity
+            velocity = delta / deltaTime;
+
+            // If magnitude exceeds 3, cap it while preserving direction
+/*            if (velocity.magnitude > 3f)
+            {
+                velocity = velocity.normalized * 3f;
+            }*/
         }
 
         lastPos = newPos;
         updateTime = Time.time;
         updates++;
-        Debug.DrawLine(transform.position, transform.position + velocity * 100, Color.cyan, 0.3f);
 
+        Debug.DrawLine(transform.position, transform.position + velocity * 10, Color.cyan, 0.3f);
     }
-
 }

@@ -1,19 +1,19 @@
-using WindowsInput;
-using WindowsInput.Native;
+using Mirror;
+using Mirror.BouncyCastle.Asn1.Mozilla;
+using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Runtime.InteropServices;
-using UnityEngine;
-using Mirror;
-using TMPro;
-using UnityEngine.Assertions.Must;
-using Mirror.BouncyCastle.Asn1.Mozilla;
 using System.Data;
-using UnityEngine.UIElements;
-using UnityEngine.UI;
+using System.Runtime.InteropServices;
+using TMPro;
 //using UnityEditor.EditorTools;
 using Unity.VisualScripting;
-using System;
+using UnityEngine;
+using UnityEngine.Assertions.Must;
+using UnityEngine.UI;
+using UnityEngine.UIElements;
+using WindowsInput;
+using WindowsInput.Native;
 
 [CLSCompliant(false)]
 public class GameManager : NetworkBehaviour
@@ -57,11 +57,14 @@ public class GameManager : NetworkBehaviour
     [Header("Runtime")]
     public List<GameObject> activeObjects;
     public GameObject mainCharacter;
-    public bool controlling, visioning;
+    public bool controlling, visioning, chained;
+    public bool eyeTest;
+    public bool dummyEye;
     [SyncVar]
     public int blueStars, redStars;
     public bool gameWon, foundEnemy;
     [Header("Other variables")]
+    public float eyeTestSpeed = 0.5f;
     public bool straightFromScene, AIControl;
     public int winner, team, mode;
     public Vector3 agentPos;
@@ -145,6 +148,8 @@ public class GameManager : NetworkBehaviour
         if (visioning)
         {
             foundEnemy = false;
+
+            // Check if any enemy (label == 2) exists
             foreach (YOLOClient.BoundingBox box in yoloClient.currentBoundingBoxes)
             {
                 if (box.label == 2)
@@ -153,6 +158,8 @@ public class GameManager : NetworkBehaviour
                     break;
                 }
             }
+
+            // Spawn/despawn objects to match YOLO count (+1 if no enemy found)
             if (!foundEnemy && activeObjects.Count <= yoloClient.currentBoundingBoxes.Count)
             {
                 activeObjects.Add(Instantiate(proGamer));
@@ -166,50 +173,121 @@ public class GameManager : NetworkBehaviour
             {
                 activeObjects.Add(Instantiate(proGamer));
             }
+
+            // --- RELATIVE POSITIONING LOGIC ---
+            // Find the player (label 0 = green box)
+            Vector2 playerPos = Vector2.zero;
+            bool playerFound = false;
+            foreach (var box in yoloClient.currentBoundingBoxes)
+            {
+                if (box.label == 0)
+                {
+                    playerPos = new Vector2(box.bbox[0], box.bbox[1]);
+                    playerFound = true;
+                    break;
+                }
+            }
+
+            // Position all objects
             for (int i = 0; i < yoloClient.currentBoundingBoxes.Count; i++)
             {
-                Vector3 newPos = new Vector3(
-                    yoloClient.currentBoundingBoxes[i].bbox[0] * detectSize + detectXOff,
-                    0,
-                    yoloClient.currentBoundingBoxes[i].bbox[1] * detectSize * -1 + detectYOff
-                );
+                var box = yoloClient.currentBoundingBoxes[i];
 
-                activeObjects[i].GetComponent<soypro>().UpdatePosition(newPos);
-                activeObjects[i].transform.position = newPos;
-                switch (yoloClient.currentBoundingBoxes[i].label)
+                if (box.label == 0 && playerFound)
                 {
-                    case 0:
-                        {
-                            activeObjects[i].tag = "detectois";
-                            /*if (mainCharacter != null)
-                                //mainCharacter.transform.position = new Vector3(10, 0, 0);
-                                mainCharacter.transform.position = new Vector3(activeObjects[i].transform.position.x, 0, activeObjects[i].transform.position.z);*/
-                            activeObjects[i].GetComponent<MeshRenderer>().material.color = Color.green;
-                            break;
-                        }
-                    case 1:
-                        {
-                            activeObjects[i].tag = "detectile";
-                            activeObjects[i].GetComponent<MeshRenderer>().material.color = Color.magenta;
-                            break;
-                        }
-                    case 2:
-                        {
-                            activeObjects[i].GetComponent<MeshRenderer>().material.color = Color.red;
-                            activeObjects[i].tag = "enemy";
-                            break;
-                        }
+                    Vector3 playerWorldPos;
+
+                    if (chained)
+                    {
+                        // Lock green box to the actual player position
+                        playerWorldPos = mainCharacter.transform.position;
+                    }
+                    else
+                    {
+                        // Default: keep green box at origin
+                        playerWorldPos = Vector3.zero;
+                    }
+
+                    activeObjects[i].transform.position = playerWorldPos;
+                    activeObjects[i].GetComponent<soypro>().UpdatePosition(playerWorldPos);
+                }
+                else if (playerFound)
+                {
+                    // Offset from detected player position
+                    Vector3 offset = new Vector3(
+                        (box.bbox[0] - playerPos.x) * detectSize,
+                        0,
+                        (box.bbox[1] - playerPos.y) * detectSize * -1
+                    );
+
+                    Vector3 targetPos;
+                    if (chained)
+                    {
+                        // Shift relative to actual player
+                        targetPos = mainCharacter.transform.position + offset;
+                    }
+                    else
+                    {
+                        // Shift relative to origin
+                        targetPos = offset;
+                    }
+
+                    activeObjects[i].transform.position = targetPos;
+                    activeObjects[i].GetComponent<soypro>().UpdatePosition(targetPos);
                 }
 
+                // Tag + color assignment
+                switch (box.label)
+                {
+                    case 0:
+                        activeObjects[i].tag = "detectois";
+                        activeObjects[i].GetComponent<MeshRenderer>().material.color = Color.green;
+                        break;
+                    case 1:
+                        activeObjects[i].tag = "detectile";
+                        activeObjects[i].GetComponent<MeshRenderer>().material.color = Color.magenta;
+                        break;
+                    case 2:
+                        activeObjects[i].tag = "enemy";
+                        activeObjects[i].GetComponent<MeshRenderer>().material.color = Color.red;
+                        break;
+                }
             }
+
+            // --- Fake enemy ---
             if (!foundEnemy)
             {
                 GameObject e = activeObjects[activeObjects.Count - 1];
-                e.transform.position = new Vector3(10, 0, 32);
+                Vector3 enemyPos = e.transform.position;
+
+                if (eyeTest)
+                {
+                    // Movable enemy with numeric keypad 8,4,5,6
+                    float speed = eyeTestSpeed; // configurable in inspector
+
+                    if (Input.GetKey(KeyCode.Keypad8)) // forward
+                        enemyPos.z += speed;
+                    if (Input.GetKey(KeyCode.Keypad5)) // backward
+                        enemyPos.z -= speed;
+                    if (Input.GetKey(KeyCode.Keypad4)) // left
+                        enemyPos.x -= speed;
+                    if (Input.GetKey(KeyCode.Keypad6)) // right
+                        enemyPos.x += speed;
+                }
+                else
+                {
+                    // Default static position
+                    enemyPos = new Vector3(10, 0, 32);
+                }
+
+                e.transform.position = enemyPos;
+                e.GetComponent<soypro>().UpdatePosition(e.transform.position);
                 e.GetComponent<MeshRenderer>().material.color = Color.red;
                 e.tag = "enemy";
             }
         }
+
+        // --- Win condition check ---
         if (isServer)
         {
             if (blueStars > 19)
@@ -218,6 +296,10 @@ public class GameManager : NetworkBehaviour
                 winRed();
         }
     }
+
+
+
+
 
     void Awake()
     {
@@ -456,7 +538,7 @@ public class GameManager : NetworkBehaviour
             controlling = !controlling;
             if (controlling)
             {
-                timer = 1600;
+                timer = 6000;
             }
         }
         if (controlling)

@@ -16,6 +16,7 @@ using UnityEngine.Profiling;
 [CLSCompliant(false)]
 public class TestAgent : Agent
 {
+    public bool naughty;
     public AgentIdentity agentIdentity;
     public shootScript shootScript;
     public movementScript moveScript;
@@ -28,10 +29,10 @@ public class TestAgent : Agent
     private float cacheRefreshTimer = 0f;
     private float cacheRefreshInterval = 1f; // Refresh every 1 second
 
-
     private void Update()
     {
     }
+
     void FixedUpdate()
     {
         cacheRefreshTimer += Time.fixedDeltaTime;
@@ -71,15 +72,6 @@ public class TestAgent : Agent
                                     enemyAgent = g;
                             }
                         }
-                        /*            if (enemyAgent != null && Math.Abs(difficulty) < 0.1f && Vector3.Distance(transform.position, enemyAgent.transform.position) > 6)
-                                    {
-                                        transform.position = enemyAgent.transform.position + new Vector3(UnityEngine.Random.value * 12 - 6, 0, UnityEngine.Random.value * 12 - 6);
-                                    }
-
-                                    if (enemyAgent != null && Math.Abs(difficulty - 1) < 0.1f && Vector3.Distance(transform.position, enemyAgent.transform.position) > 8 && shootScript.team == 1)
-                                    {
-                                        transform.position = enemyAgent.transform.position + new Vector3(UnityEngine.Random.value * 12 - 7, 0, UnityEngine.Random.value * 12 - 7);
-                                    }*/
                     }
                 }
                 catch (Exception e)
@@ -116,13 +108,11 @@ public class TestAgent : Agent
             ActionSegment<float> continuousActions = actionsOut.ContinuousActions;
             discreteActions[0] = (int)Mathf.Round(Input.GetAxis("Horizontal")) + 1;
             discreteActions[1] = (int)Mathf.Round(Input.GetAxis("Vertical")) + 1;
-            if (Input.GetKey(KeyCode.Space))
-                discreteActions[2] = 1;
-            else
-                discreteActions[2] = 0;
+            discreteActions[2] = Input.GetKey(KeyCode.Space) ? 1 : 0;
             continuousActions[0] = Input.mousePosition.x / 180f / 5 - 0.5f;
         }
     }
+
     public override void CollectObservations(VectorSensor sensor)
     {
         if (shootScript != null && enemyAgent != null)
@@ -131,7 +121,7 @@ public class TestAgent : Agent
             Vector3 posDiff = transform.position - enemyAgent.transform.position;
             sensor.AddObservation(new Vector3(posDiff.x / 20f, 0, posDiff.z / 32f) * (shootScript.team == 0 ? 1 : -1));
             notes += "position diff: " + (new Vector3(posDiff.x / 20f, 0, posDiff.z / 32f) * (shootScript.team == 0 ? 1 : -1));
-            sensor.AddObservation(transform.forward * (shootScript.team == 0 ? 1 : -1)); //THIS WASNT HERE IN DODGING
+            sensor.AddObservation(transform.forward * (shootScript.team == 0 ? 1 : -1));
             notes += "my dir: " + (transform.forward * (shootScript.team == 0 ? 1 : -1));
             sensor.AddObservation(Vector3.Distance(transform.position, enemyAgent.transform.position) / 20f);
             notes += "\ndistance to enemy: " + Vector3.Distance(transform.position, enemyAgent.transform.position) / 20f;
@@ -139,28 +129,34 @@ public class TestAgent : Agent
             notes += "\nmy vel: " + moveScript.velocity.normalized * (shootScript.team == 0 ? 1 : -1);
             sensor.AddObservation(moveScript.velocity.magnitude / 500f);
             notes += "\nmy speed: " + moveScript.velocity.magnitude / 500f;
-            /*sensor.AddObservation(Vector3.SignedAngle(transform.forward, moveScript.velocity / 500f * (shootScript.team == 0 ? 1 : -1), Vector3.up) / 180f); //REMOVED
-            notes += "\nmy vel local dir: " + Vector3.SignedAngle(transform.forward, moveScript.velocity / 500f * (shootScript.team == 0 ? 1 : -1), Vector3.up) / 180f;*/
-            if (shootScript.gameManager.visioning)
+
+            // Determine whether to use normal observations or visioning
+            bool useNormalObservations = shootScript.gameManager.dummyEye || !shootScript.gameManager.visioning;
+
+            if (useNormalObservations)
             {
-                sensor.AddObservation(enemyAgent.GetComponent<soypro>().velocity.magnitude / 0.007f);
-                notes += "\nenemy speed: " + enemyAgent.GetComponent<soypro>().velocity.magnitude / 0.007f; //SHI GOES TO 500 BRUhh
-                sensor.AddObservation(enemyAgent.GetComponent<soypro>().velocity.normalized * (shootScript.team == 0 ? 1 : -1));
-                notes += "\nenemy vel: " + enemyAgent.GetComponent<soypro>().velocity.normalized * (shootScript.team == 0 ? 1 : -1);
-                sensor.AddObservation(Vector3.Dot(transform.forward, enemyAgent.GetComponent<soypro>().velocity.normalized));
-                sensor.AddObservation(Vector3.Cross(transform.forward, enemyAgent.GetComponent<soypro>().velocity.normalized).y);
-                notes += "\n enemy local vel: " + Vector3.Dot(transform.forward, enemyAgent.GetComponent<soypro>().velocity.normalized) + ", " + Vector3.Cross(transform.forward, enemyAgent.GetComponent<soypro>().velocity.normalized).y;
-            }
-            else
-            {
+                // Normal movementScript-based observations
                 sensor.AddObservation(enemyAgent.GetComponent<movementScript>().velocity.magnitude / 500f);
-                notes += "\nenemy speed: " + enemyAgent.GetComponent<movementScript>().velocity.magnitude / 500f; //SHI GOES TO 500 BRUhh
+                notes += "\nenemy speed: " + enemyAgent.GetComponent<movementScript>().velocity.magnitude / 500f;
                 sensor.AddObservation(enemyAgent.GetComponent<movementScript>().velocity.normalized * (shootScript.team == 0 ? 1 : -1));
                 notes += "\nenemy vel: " + enemyAgent.GetComponent<movementScript>().velocity.normalized * (shootScript.team == 0 ? 1 : -1);
                 sensor.AddObservation(Vector3.Dot(transform.forward, enemyAgent.GetComponent<movementScript>().velocity.normalized));
                 sensor.AddObservation(Vector3.Cross(transform.forward, enemyAgent.GetComponent<movementScript>().velocity.normalized).y);
                 notes += "\n enemy local vel: " + Vector3.Dot(transform.forward, enemyAgent.GetComponent<movementScript>().velocity.normalized) + ", " + Vector3.Cross(transform.forward, enemyAgent.GetComponent<movementScript>().velocity.normalized).y;
             }
+            else
+            {
+                // Visioning-specific observations
+                sensor.AddObservation(enemyAgent.GetComponent<soypro>().velocity.magnitude / 3f);
+                notes += "\nenemy speed: " + enemyAgent.GetComponent<soypro>().velocity.magnitude / 3f;
+                sensor.AddObservation(enemyAgent.GetComponent<soypro>().velocity.normalized * (shootScript.team == 0 ? 1 : -1));
+                notes += "\nenemy vel: " + enemyAgent.GetComponent<soypro>().velocity.normalized * (shootScript.team == 0 ? 1 : -1);
+                sensor.AddObservation(Vector3.Dot(transform.forward, enemyAgent.GetComponent<soypro>().velocity.normalized));
+                sensor.AddObservation(Vector3.Cross(transform.forward, enemyAgent.GetComponent<soypro>().velocity.normalized).y);
+                notes += "\n enemy local vel: " + Vector3.Dot(transform.forward, enemyAgent.GetComponent<soypro>().velocity.normalized) + ", " + Vector3.Cross(transform.forward, enemyAgent.GetComponent<soypro>().velocity.normalized).y;
+            }
+
+            // Common observations
             sensor.AddObservation(shootScript.ammo / 3f);
             notes += "\nammo: " + shootScript.ammo / 3f;
             sensor.AddObservation(Vector3.Dot(transform.forward, (enemyAgent.transform.position - transform.position).normalized));
@@ -168,6 +164,8 @@ public class TestAgent : Agent
             notes += "\n direction to enemy: " + Vector3.Dot(transform.forward, (enemyAgent.transform.position - transform.position).normalized) + ", " + Vector3.Cross(transform.forward, (enemyAgent.transform.position - transform.position).normalized).y;
             sensor.AddObservation(shootScript.team);
             notes += "\n team: " + shootScript.team;
+
+            // Closest bullet observations
             float dist = 40;
             GameObject closestBullet = null;
             foreach (GameObject bullet in GameObject.FindGameObjectsWithTag("projectile"))
@@ -188,9 +186,6 @@ public class TestAgent : Agent
                 notes += "\n closest bullet velocity: " + closestBullet.GetComponent<bulletScript>().velocity.normalized * (shootScript.team == 0 ? 1 : -1);
                 sensor.AddObservation(closestBullet.GetComponent<bulletScript>().velocity.magnitude / 10f);
                 notes += "\n closest bullet speed: " + closestBullet.GetComponent<bulletScript>().velocity.magnitude / 10f;
-                /*sensor.AddObservation(Mathf.Atan2(closestBullet.GetComponent<bulletScript>().velocity.z, closestBullet.GetComponent<bulletScript>().velocity.x) * Mathf.Rad2Deg / 180f * (shootScript.team == 0 ? 1 : -1));
-                notes += "\n closest bullet direction: " + (Mathf.Atan2(closestBullet.GetComponent<bulletScript>().velocity.z, closestBullet.GetComponent<bulletScript>().velocity.x) * Mathf.Rad2Deg / 180f * (shootScript.team == 0 ? 1 : -1)).ToString("F2");*/
-                notes += "\n" + closestBullet.GetComponent<bulletScript>().velocity.z + ", " + closestBullet.GetComponent<bulletScript>().velocity.x;
             }
             else
             {
@@ -203,89 +198,46 @@ public class TestAgent : Agent
                 sensor.AddObservation(0);
                 notes += "\n closest bullet speed: " + 0;
             }
+
+            // Health observations
             sensor.AddObservation(shootScript.health / 7400f);
             notes += "\nhealth: " + shootScript.health / 7400f;
-            if (shootScript.gameManager.visioning)
+            if (useNormalObservations)
+            {
+                sensor.AddObservation(enemyAgent.GetComponent<shootScript>().health / 7400f);
+                notes += "\nenemy health: " + enemyAgent.GetComponent<shootScript>().health / 7400f;
+            }
+            else
             {
                 sensor.AddObservation(1);
                 notes += "\nenemy health: " + 1;
             }
-            else
-            {
-                sensor.AddObservation(enemyAgent.GetComponent<shootScript>().health / 7400f);
-                notes += "\nenemy health: " + enemyAgent.GetComponent<shootScript>().health / 7400f; //THEY DIDNT OBSERVE HEALTH
-            }
+
             notes += "\nstrafing: " + Vector3.Cross(moveScript.velocity.normalized, (enemyAgent.transform.position - transform.position).normalized).magnitude;
             notes += output;
-
-            /*            float dist2 = 40;
-                        GameObject closestBullet2 = null;
-                        foreach (GameObject bullet in GameObject.FindGameObjectsWithTag("projectile"))
-                        {
-                            if (bullet.GetComponent<bulletScript>().playerNum != agentIdentity.netId && Vector3.Distance(bullet.transform.position, transform.position) < dist && bullet != closestBullet)
-                            {
-                                closestBullet2 = bullet;
-                                dist2 = Vector3.Distance(bullet.transform.position, transform.position);
-                            }
-                        }
-                        if (dist2 != 40)
-                        {
-                            sensor.AddObservation((closestBullet2.transform.position.x - transform.position.x)/20f * (shootScript.team == 0 ? 1 : -1));
-                            notes += "\n 2nd closest bullet x dif: " + (closestBullet2.transform.position.x - transform.position.x)/20f * (shootScript.team == 0 ? 1 : -1);
-                            sensor.AddObservation((closestBullet2.transform.position.z - transform.position.z)/32f * (shootScript.team == 0 ? 1 : -1));
-                            notes += "\n 2nd closest bullet z dif: " + (closestBullet2.transform.position.z - transform.position.z)/32f * (shootScript.team == 0 ? 1 : -1);
-                            sensor.AddObservation(closestBullet2.GetComponent<bulletScript>().velocity/10f * (shootScript.team == 0 ? 1 : -1));
-                            notes += "\n 2nd closest bullet velocity: " + closestBullet2.GetComponent<bulletScript>().velocity/10f * (shootScript.team == 0 ? 1 : -1);
-                            sensor.AddObservation(Mathf.Atan2(closestBullet2.GetComponent<bulletScript>().velocity.y, closestBullet2.GetComponent<bulletScript>().velocity.x) * Mathf.Rad2Deg / 180f * (shootScript.team == 0 ? 1 : -1));
-                            notes += "\n 2nd closest bullet direction: " + Mathf.Atan2(closestBullet2.GetComponent<bulletScript>().velocity.y, closestBullet2.GetComponent<bulletScript>().velocity.x) * Mathf.Rad2Deg / 180f * (shootScript.team == 0 ? 1 : -1);
-                        }
-                        else
-                        {
-                            sensor.AddObservation(5);
-                            notes += "\n closest bullet x dif: " + 5;
-                            sensor.AddObservation(5);
-                            notes += "\n closest bullet z dif: " + 5;
-                            sensor.AddObservation(Vector3.zero);
-                            notes += "\n closest bullet velocity: " + Vector3.zero;
-                            sensor.AddObservation(0);
-                            notes += "\n closest bullet direction: 0";
-                        }*/
         }
     }
+
     public override void OnActionReceived(ActionBuffers actions)
     {
         if (shootScript != null && moveScript != null)
         {
             output = ("\nactions: " + actions.DiscreteActions[0] + ", " + actions.DiscreteActions[1] + ", "
                 + actions.DiscreteActions[2] + ", " + actions.ContinuousActions[0] + "\nReward: " + GetCumulativeReward());
+
             moveScript.horizontal = 1 * (actions.DiscreteActions[0] - 1);
             moveScript.vertical = 1 * (actions.DiscreteActions[1] - 1);
-/*            if (Math.Abs(difficulty) < 0.1f)
-            {
-                moveScript.horizontal = 0;
-                moveScript.vertical = 0;
-            }
-            if (Math.Abs(difficulty - 1) < 0.1f && shootScript.team == 0)
-            {
-                moveScript.horizontal = 0;
-                moveScript.vertical = 0;
-            }
-            if (Math.Abs(difficulty - 2) < 0.1f && shootScript.team == 1)
-            {
-                moveScript.horizontal = 0;
-                moveScript.vertical = 0;
-            }*/
 
-/*            shootScript.pointAt = enemyAgent.transform.position;
-            transform.LookAt(enemyAgent.transform.position);*/
             shooting = actions.DiscreteActions[2] == 1;
+            float rotationOffset = actions.ContinuousActions[0] * 180f + ((naughty ? 180f : 0f)) + ((shootScript.team == 0) ? 0f : 180f);
+
             if (GetComponent<BehaviorParameters>().BehaviorType == BehaviorType.InferenceOnly)
             {
                 shootScript.AIFire((Quaternion.LookRotation(enemyAgent.transform.position - transform.position, transform.up).eulerAngles.y + actions.ContinuousActions[0] * 180 + ((shootScript.team == 0) ? 0 : 180)), actions.DiscreteActions[2]);
             }
             else
             {
-                shootScript.AIFire((Quaternion.LookRotation(enemyAgent.transform.position - transform.position, transform.up).eulerAngles.y + actions.ContinuousActions[0] * 180 + ((shootScript.team == 0) ? 0 : 180)), actions.DiscreteActions[2]);
+                shootScript.AIFire(Quaternion.LookRotation(enemyAgent.transform.position - transform.position, transform.up).eulerAngles.y + rotationOffset, actions.DiscreteActions[2]);
             }
         }
     }
