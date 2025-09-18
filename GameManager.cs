@@ -303,18 +303,19 @@ public class GameManager : NetworkBehaviour
 
     void Awake()
     {
+        level = 1;
         string[] args = System.Environment.GetCommandLineArgs();
         foreach (string arg in args)
         {
-            if (arg.StartsWith("--difficulty="))
+            if (arg.StartsWith("--debug="))
             {
                 string value = arg.Split('=')[1];
-                if (float.TryParse(value, out float difficulty))
+                if (float.TryParse(value, out float debug))
                 {
                     // Store or apply difficulty here
-                    Debug.Log($"Difficulty set from command line: {difficulty}");
+                    Debug.Log($"Difficulty set from command line: {debug}");
                     // Example: pass to a static config or apply directly
-                    level = difficulty;
+                    level = debug;
                 }
             }
         }
