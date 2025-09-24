@@ -5,6 +5,8 @@ using Mirror.Examples.Tanks;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Net;
+using Unity.VisualScripting;
 using UnityEditor;
 using UnityEngine;
 using static UnityEngine.UIElements.UxmlAttributeDescription;
@@ -22,7 +24,7 @@ public class bulletScript : NetworkBehaviour
     private float spd;
     private int dmg;
     public bool thrown, willHit;
-    public uint playerNum;
+    public int playerNum;
     private float lifeTime;
     public float life, nextHit;
     // Start is called before the first frame update
@@ -34,15 +36,13 @@ public class bulletScript : NetworkBehaviour
         lifeTime = Time.time + life;
         foreach (GameObject player in GameObject.FindGameObjectsWithTag("player"))
         {
-            if (player.GetComponent<shootScript>().netId == playerNum)
+            if (player.GetComponent<shootScript>().team == playerNum)
             {
                 myPlayer = player;
                 myShoot = player.GetComponent<shootScript>();
                 break;
             }
         }
-/*        if (myShoot.isAI)
-            myShoot.gameObject.GetComponent<TestAgent>().AddReward(-0.002f);*/
         if (!myPlayer.name.Contains("AIPlayer"))
             shoot = gameManager.myPlayer.GetComponent<shootScript>();
         if (myShoot.type == 1 && !myShoot.firstStarPower)
@@ -57,7 +57,7 @@ public class bulletScript : NetworkBehaviour
         }
         if (typ == 6)
             nextHit = Time.time + 1;
-        myShoot.aiScript.SafeAddReward(-0.001f);
+        //myShoot.aiScript.SafeAddReward(-0.001f);
         Vector3 toEnemy = (myShoot.aiScript.enemyAgent.transform.position - transform.position).normalized;
         float alignment = Vector3.Dot(transform.forward, toEnemy);
         //myShoot.aiScript.AddReward(alignment);
@@ -99,10 +99,10 @@ public class bulletScript : NetworkBehaviour
             }
             /*            if (myShoot.isAI)
                             myShoot.gameObject.GetComponent<TestAgent>().AddReward(-0.006f);*/
-            if (willHit && myShoot.aiScript.enemyAgent != null)
+/*            if (willHit && myShoot.aiScript.enemyAgent != null)
             {
                 myShoot.aiScript.enemyAgent.GetComponent<TestAgent>().SafeAddReward(0.01f); //strafe
-            }
+            }*/
             Destroy();
         }
     }
@@ -120,7 +120,7 @@ public class bulletScript : NetworkBehaviour
         }
         //transform.position += velocity;
         Vector3 nextPos = transform.position + velocity;
-        if (Physics.Raycast(transform.position, velocity.normalized, out RaycastHit hit, velocity.magnitude))
+        if (Physics.Raycast(transform.position, velocity.normalized, out RaycastHit hit, velocity.magnitude) && (hit.collider.gameObject.CompareTag("player") && hit.collider.GetComponent<shootScript>()?.team != playerNum))
         {
             transform.position = hit.point;
             bulletCollision(hit.collider);
@@ -158,7 +158,7 @@ public class bulletScript : NetworkBehaviour
         if (!(thrown && transform.position.y > 0))
         {
             enemyScript = other.GetComponent<shootScript>();
-            if (other.gameObject.CompareTag("enemy") || other.gameObject.CompareTag("player") && enemyScript.netId != playerNum)
+            if (other.gameObject.CompareTag("enemy") || other.gameObject.CompareTag("player") && enemyScript.team != playerNum)
             {
                 if (Time.time > nextHit)
                 {
@@ -166,19 +166,19 @@ public class bulletScript : NetworkBehaviour
                     {
                         if (myShoot.aiTrainingMode)
                         {
-                            //myPlayer.GetComponent<TestAgent>().AddReward(0.13f); //these were 0.2
-                            //other.GetComponent<TestAgent>().AddReward(-0.1f);
+                            myPlayer.GetComponent<TestAgent>().SafeAddReward(0.05f); //these were 0.2
+                            other.GetComponent<TestAgent>().SafeAddReward(-0.02f);
                             myPlayer.GetComponent<shootScript>().hitSomeone = true;
                         }
                         if (gameManager.myPlayer != null)
                         {
-                            if (playerNum == gameManager.myPlayer.GetComponent<shootScript>().netId)
+                            if (playerNum == gameManager.myPlayer.GetComponent<shootScript>().team)
                                 shoot.SuperCharge(gameManager.supercharge[typ]);
                         }
                         if (isClient)
                         {
                             gameManager.CmdSetLastAttacker(other.gameObject, myPlayer);
-                            gameManager.CmdDamage(other.GetComponent<shootScript>().netId, dmg);
+                            gameManager.CmdDamage((uint)other.GetComponent<shootScript>().team, dmg);
                         }
                         else
                         {
@@ -194,9 +194,9 @@ public class bulletScript : NetworkBehaviour
                     {
                         if (gameManager.myPlayer != null)
                         {
-                            if (playerNum == gameManager.myPlayer.GetComponent<shootScript>().netId)
+                            if (playerNum == gameManager.myPlayer.GetComponent<shootScript>().team)
                                 shoot.SuperCharge(gameManager.supercharge[typ]);
-                            else if (enemyScript.gameObject.tag != "enemy" && enemyScript.netId == gameManager.myPlayer.GetComponent<shootScript>().netId && gameManager.myPlayer.GetComponent<shootScript>().netId != 0)
+                            else if (enemyScript.gameObject.tag != "enemy" && enemyScript.team == gameManager.myPlayer.GetComponent<shootScript>().team && gameManager.myPlayer.GetComponent<shootScript>().team != 0)
                             {
 
                                 if (typ == 1 && myShoot.firstStarPower)

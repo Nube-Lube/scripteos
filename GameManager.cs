@@ -60,6 +60,8 @@ public class GameManager : NetworkBehaviour
     public bool controlling, visioning, chained;
     public bool eyeTest;
     public bool dummyEye;
+    public int timer;
+    public int eyeShootTimer;
     [SyncVar]
     public int blueStars, redStars;
     public bool gameWon, foundEnemy;
@@ -277,7 +279,7 @@ public class GameManager : NetworkBehaviour
                 else
                 {
                     // Default static position
-                    enemyPos = new Vector3(10, 0, 32);
+                    enemyPos = new Vector3(10, 0, 48);
                 }
 
                 e.transform.position = enemyPos;
@@ -524,7 +526,6 @@ public class GameManager : NetworkBehaviour
         yield return null;
     }
 
-    public int timer;
     public void getInputs()
     {
         timer--;
@@ -539,13 +540,13 @@ public class GameManager : NetworkBehaviour
             controlling = !controlling;
             if (controlling)
             {
-                timer = 6000;
+                timer = 30000; //IF A KEY IS NOT HELD DOWN FOR A GIVEN TIME (0.1s) ONLY THEN SHOULD THE KEYUP BE SENT
             }
         }
         if (controlling)
         {
             TestAgent ai = mainCharacter.GetComponent<TestAgent>();
-            Debug.Log(ai.moveScript.horizontal + " " + ai.moveScript.vertical);
+            Debug.Log(ai.moveScript.vertical + " " + ai.moveScript.horizontal + " " + ai.shooting);
 
             if (ai.moveScript.vertical == 1)
             {
@@ -580,9 +581,18 @@ public class GameManager : NetworkBehaviour
             {
                 SimulateKeyUp(VirtualKeyCode.VK_D);
             }
-            if (ai.shooting)
+            if (ai.shooting && foundEnemy)
             {
-                SimulateKeyDown(VirtualKeyCode.VK_I);
+                if (eyeShootTimer < 1)
+                {
+                    SimulateKeyDown(VirtualKeyCode.VK_I);
+                    eyeShootTimer++;
+                }
+                else
+                {
+                    SimulateKeyUp(VirtualKeyCode.VK_I);
+                    eyeShootTimer = 0;
+                }
             }
             else
             {

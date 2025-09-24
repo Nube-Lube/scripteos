@@ -12,6 +12,7 @@ public class movementScript : NetworkBehaviour
     public bool isAI;
     public Rigidbody rb;
     public Animator anim;
+    public TestAgent agent;
     public Camera cam;
     public MeshRenderer circle;
     public Material modelMat, hitboxMat;
@@ -30,6 +31,7 @@ public class movementScript : NetworkBehaviour
     {
         if (isAI)
         {
+            agent = GetComponent<TestAgent>();
             GetComponent<TestAgent>().moveScript = this;
         }
         horizontal = 0;
@@ -60,40 +62,43 @@ public class movementScript : NetworkBehaviour
         {
             DoAI();
         }
-        if (shootScript.aiTrainingMode)
-            return;
-        if (shootScript.dead)
-            SetTransparency(0);
-        else
+        if (false)
         {
-            if (inGrass && transparency != 0.5f)
+            if (shootScript.aiTrainingMode)
+                return;
+            if (shootScript.dead)
+                SetTransparency(0);
+            else
             {
-                transparency = Mathf.Lerp(transparency, 0.5f, 0.06f);
-                SetTransparency(transparency);
-            }
-            else if (!inGrass && transparency != 1)
-            {
-                transparency = Mathf.Lerp(transparency, 1, 0.06f);
-                SetTransparency(transparency);
-            }
-            if (transparency > 0.99)
-                transparency = 1;
-            if (transparency < 0.51)
-                transparency = 0.5f;
+                if (inGrass && transparency != 0.5f)
+                {
+                    transparency = Mathf.Lerp(transparency, 0.5f, 0.06f);
+                    SetTransparency(transparency);
+                }
+                else if (!inGrass && transparency != 1)
+                {
+                    transparency = Mathf.Lerp(transparency, 1, 0.06f);
+                    SetTransparency(transparency);
+                }
+                if (transparency > 0.99)
+                    transparency = 1;
+                if (transparency < 0.51)
+                    transparency = 0.5f;
 
-        }
-        if (shootScript.effects.Contains(1))
-        {
-            foreach (SkinnedMeshRenderer s in GetComponentsInChildren<SkinnedMeshRenderer>())
-            {
-                s.material.color = new Color(0.3f, 0.6f, 1, s.material.color.a);
             }
-        }
-        else
-        {
-            foreach (SkinnedMeshRenderer s in GetComponentsInChildren<SkinnedMeshRenderer>())
+            if (shootScript.effects.Contains(1))
             {
-                s.material.color = new Color(1, 1, 1, s.material.color.a);
+                foreach (SkinnedMeshRenderer s in GetComponentsInChildren<SkinnedMeshRenderer>())
+                {
+                    s.material.color = new Color(0.3f, 0.6f, 1, s.material.color.a);
+                }
+            }
+            else
+            {
+                foreach (SkinnedMeshRenderer s in GetComponentsInChildren<SkinnedMeshRenderer>())
+                {
+                    s.material.color = new Color(1, 1, 1, s.material.color.a);
+                }
             }
         }
     }
@@ -138,7 +143,7 @@ public class movementScript : NetworkBehaviour
                 transform.position += velocity / 11000;
         }
         rb.velocity = Vector3.zero;
-        if (!shootScript.gameManager.controlling)
+        if (!agent.farDummy)
         {
             if (shootScript.aiTrainingMode)
             {

@@ -262,17 +262,10 @@ public class shootScript : NetworkBehaviour
         {
             if (Time.time > timer && aiTrainingMode && !gameManager.visioning)
             {
-/*                if (!hitSomeone)
-                    aiScript.SetReward(-20f);*/
-/*                else
-                    aiScript.AddReward(-4f);*/
-                /*if (Vector3.Distance(aiScript.enemyAgent.transform.position, transform.position) > 15 && aiTrainingMode)
-                    aiScript.AddReward(-5);*/
-                /*                aiScript.SetReward(1f * (lastDistToZone) - Vector3.Distance(transform.position, zone.transform.position));*/
                 Reset();
                 aiScript.EndEpisode();
-                aiScript.enemyAgent.GetComponent<TestAgent>().EndEpisode();
-                timer += 60f;
+                aiScript.enemyAgent.GetComponent<TestAgent>()?.EndEpisode();
+                timer = Time.time + 60f;
             }
             if (aiTrainingMode || gameManager.visioning)
             {
@@ -345,17 +338,14 @@ public class shootScript : NetworkBehaviour
             {
                 if (isAI && lastHitter != null && aiTrainingMode)
                 {
-                    shootScript shooter = lastHitter.GetComponent<shootScript>();
-                    TestAgent shooterAgent = lastHitter.GetComponent<TestAgent>();
+                    shootScript shooter = GetComponent<TestAgent>().enemyAgent.GetComponent<shootScript>();
+                    TestAgent shooterAgent = GetComponent<TestAgent>().enemyAgent.GetComponent<TestAgent>();
 
                     if (shooter != null && shooter.isAI && shooterAgent != null)
                     {
                         shooter.hitSomeone = true;
-                        //shooterAgent.AddReward(25); //from 5
-                        //aiScript.AddReward(-25);
 
                         shooterAgent.EndEpisode();
-                        shooter.Reset();
 
                         aiScript.EndEpisode();
 
@@ -381,25 +371,43 @@ public class shootScript : NetworkBehaviour
                         gameManager.blueStars += 2;
                 }
             }
-/*            if ((aiTrainingMode && Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) > 10 && Vector3.Dot(moveScript.velocity.normalized, aiScript.enemyAgent.transform.position - transform.position) < -0.2f) || (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) > 11f && Vector3.Dot(moveScript.velocity.normalized, aiScript.enemyAgent.transform.position - transform.position) < 0.3f))
-            {
-                aiScript.AddReward(-0.03f); //not here in gail1
-            }*/
+            /*            if ((aiTrainingMode && Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) > 10 && Vector3.Dot(moveScript.velocity.normalized, aiScript.enemyAgent.transform.position - transform.position) < -0.2f) || (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) > 11f && Vector3.Dot(moveScript.velocity.normalized, aiScript.enemyAgent.transform.position - transform.position) < 0.3f))
+                        {
+                            aiScript.AddReward(-0.03f); //not here in gail1
+                        }*/
             /*            if (aiTrainingMode && Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 10)
                         {
                             aiScript.AddReward(0.01f);
                         }*/
-            if (aiTrainingMode && Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 4f)
+            float dist = Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position);
+
+            // 1. Continuous proximity shaping
+            // Closer = more reward, capped at 0.01f
+            aiScript.SafeAddReward(Mathf.Clamp01((8f - dist) / 8f) * 0.01f);
+
+            // 2. Strong penalty if too far
+            if (dist > 10f)
             {
-                aiScript.SafeAddReward(-0.01f);
+                if (Vector3.Dot(moveScript.velocity.normalized, (aiScript.enemyAgent.transform.position - transform.position).normalized) > 0.5f)
+                    aiScript.SafeAddReward(0.001f);
+                else
+                    aiScript.SafeAddReward(-0.005f);
+                if (dist > 11f && ammo > 1)
+                {
+                    aiScript.SafeAddReward(0.003f);
+                }
+
             }
-            else if (aiTrainingMode && Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) > 10f)
+            if (dist < 3f)
             {
-                aiScript.SafeAddReward(-0.01f);
+                aiScript.SafeAddReward(-0.015f);
             }
-            else
+
+            // 3. Extra penalty if actively running away
+            Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
+            if (Vector3.Dot(moveScript.velocity.normalized, toEnemy) < -0.3f)
             {
-                aiScript.SafeAddReward(0.01f);
+                aiScript.SafeAddReward(-0.002f);
             }
 /*            if (aiTrainingMode)
             {
@@ -437,9 +445,13 @@ public class shootScript : NetworkBehaviour
             transform.eulerAngles = new Vector3(transform.eulerAngles.x, d, transform.eulerAngles.z);
         if (fireTime + unloadSpd < Time.time && superTime + superUnloadSpd < Time.time && ammo > 1 && NetworkServer.active && !dead && s == 1)
         {
+            if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 7)
+            {
+                aiScript.SafeAddReward(0.01f);
+            }
             Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
             float alignment = Vector3.Dot(transform.forward, toEnemy);
-            aiScript.SafeAddReward(alignment * 0.1f);
+            //aiScript.SafeAddReward(alignment * alignment * alignment * 0.15f);
             isShooting = true;
             fireTime = Time.time;
             ammo--;
@@ -851,7 +863,7 @@ public class shootScript : NetworkBehaviour
         newy.transform.position = transform.position + newy.transform.forward * y + newy.transform.right * x + Vector3.up * 0.5f;
         newy.transform.eulerAngles += new Vector3(0, dir, 0);
         bulletScript bulScript = newy.GetComponent<bulletScript>();
-        bulScript.playerNum = useId;
+        bulScript.playerNum = team;
         bulScript.speed = gameManager.speed[typ];
         bulScript.damage = gameManager.damage[typ];
         bulScript.life = life;
@@ -875,7 +887,7 @@ public class shootScript : NetworkBehaviour
         newy.transform.position = transform.position + newy.transform.forward * y + newy.transform.right * x + Vector3.up * 0.5f;
         newy.transform.eulerAngles += new Vector3(0, dir, 0);
         bulletScript bulScript = newy.GetComponent<bulletScript>();
-        bulScript.playerNum = useId;
+        bulScript.playerNum = team;
         bulScript.speed = gameManager.speed[typ];
         bulScript.damage = gameManager.damage[typ];
         bulScript.life = life;
