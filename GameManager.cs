@@ -279,7 +279,7 @@ public class GameManager : NetworkBehaviour
                 else
                 {
                     // Default static position
-                    enemyPos = new Vector3(10, 0, 48);
+                    enemyPos = new Vector3(10, 0, 48 + mainCharacter.transform.position.z);
                 }
 
                 e.transform.position = enemyPos;
@@ -540,44 +540,44 @@ public class GameManager : NetworkBehaviour
             controlling = !controlling;
             if (controlling)
             {
-                timer = 30000; //IF A KEY IS NOT HELD DOWN FOR A GIVEN TIME (0.1s) ONLY THEN SHOULD THE KEYUP BE SENT
+                timer = 60000; //IF A KEY IS NOT HELD DOWN FOR A GIVEN TIME (0.1s) ONLY THEN SHOULD THE KEYUP BE SENT
             }
         }
         if (controlling)
         {
             TestAgent ai = mainCharacter.GetComponent<TestAgent>();
-            Debug.Log(ai.moveScript.vertical + " " + ai.moveScript.horizontal + " " + ai.shooting);
+            Debug.Log(ai.vertical + " " + ai.horizontal + " " + ai.shooting);
 
-            if (ai.moveScript.vertical == 1)
+            if (ai.vertical == 1)
             {
                 SimulateKeyDown(VirtualKeyCode.VK_W);
             }
-            if (ai.moveScript.horizontal == -1)
+            if (ai.horizontal == -1)
             {
                 SimulateKeyDown(VirtualKeyCode.VK_A);
             }
-            if (ai.moveScript.vertical == -1)
+            if (ai.vertical == -1)
             {
                 SimulateKeyDown(VirtualKeyCode.VK_S);
             }
-            if (ai.moveScript.horizontal == 1)
+            if (ai.horizontal == 1)
             {
                 SimulateKeyDown(VirtualKeyCode.VK_D);
             }
 
-            if (ai.moveScript.vertical != 1)
+            if (ai.vertical != 1)
             {
                 SimulateKeyUp(VirtualKeyCode.VK_W);
             }
-            if (ai.moveScript.horizontal != -1)
+            if (ai.horizontal != -1)
             {
                 SimulateKeyUp(VirtualKeyCode.VK_A);
             }
-            if (ai.moveScript.vertical != -1)
+            if (ai.vertical != -1)
             {
                 SimulateKeyUp(VirtualKeyCode.VK_S);
             }
-            if (ai.moveScript.horizontal != 1)
+            if (ai.horizontal != 1)
             {
                 SimulateKeyUp(VirtualKeyCode.VK_D);
             }

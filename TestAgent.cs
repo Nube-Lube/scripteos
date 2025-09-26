@@ -17,6 +17,7 @@ public class TestAgent : Agent
     public string notes;
     public bool shooting;
     public int state;
+    public int horizontal, vertical;
 
     private float behaviorTimer = 0f;
     private const float behaviorDuration = 30f;
@@ -205,6 +206,8 @@ public class TestAgent : Agent
         {
             moveScript.horizontal = actions.DiscreteActions[0] - 1;
             moveScript.vertical = actions.DiscreteActions[1] - 1;
+            horizontal = actions.DiscreteActions[0] - 1;
+            vertical = actions.DiscreteActions[1] - 1;
             shooting = actions.DiscreteActions[2] == 1;
 
             float baseAngle = Quaternion.LookRotation(enemyAgent.transform.position - transform.position, Vector3.up).eulerAngles.y;

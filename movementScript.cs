@@ -147,6 +147,8 @@ public class movementScript : NetworkBehaviour
         {
             if (shootScript.aiTrainingMode)
             {
+                if (shootScript.gameManager.visioning)
+                    return;
                 /*if (Vector3.Distance(transform.position, shootScript.gameManager.agentPos + Vector3.right * shootScript.world * 30) > 4)
                     transform.position = shootScript.gameManager.agentPos + Vector3.right * shootScript.world * 30 + (transform.position - shootScript.gameManager.agentPos - Vector3.right * shootScript.world * 30) * 4 / Vector3.Distance(transform.position, shootScript.gameManager.agentPos + Vector3.right * shootScript.world * 30);*/
                 if (transform.position.z < 0)

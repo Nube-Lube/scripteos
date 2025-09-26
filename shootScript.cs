@@ -389,7 +389,11 @@ public class shootScript : NetworkBehaviour
             if (dist > 10f)
             {
                 if (Vector3.Dot(moveScript.velocity.normalized, (aiScript.enemyAgent.transform.position - transform.position).normalized) > 0.5f)
+                {
                     aiScript.SafeAddReward(0.001f);
+                    if (dist > 40)
+                        aiScript.SafeAddReward(0.002f);
+                }
                 else
                     aiScript.SafeAddReward(-0.005f);
                 if (dist > 11f && ammo > 1)
@@ -397,6 +401,10 @@ public class shootScript : NetworkBehaviour
                     aiScript.SafeAddReward(0.003f);
                 }
 
+            }
+            if (dist < 8f && ammo > 2.9f)
+            {
+                aiScript.SafeAddReward(-0.003f);
             }
             if (dist < 3f)
             {
