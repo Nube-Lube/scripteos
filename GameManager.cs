@@ -72,6 +72,9 @@ public class GameManager : NetworkBehaviour
     public Vector3 agentPos;
     public float detectSize, detectXOff, detectYOff, level, gcTimer;
     public bool firstFrame;
+    public float noEnemyDuration = 6f;   
+    private float noEnemyTimer = 0f;    
+    private System.Random rng = new System.Random();
     void Start()
     {
         gcTimer = 0;
@@ -533,16 +536,33 @@ public class GameManager : NetworkBehaviour
         {
             controlling = false;
         }
+
         if (mainCharacter == null)
             mainCharacter = GameObject.Find("AIPlayer");
+
         if (Input.GetKeyDown(KeyCode.M))
         {
-            controlling = !controlling;
             if (controlling)
             {
-                timer = 60000; //IF A KEY IS NOT HELD DOWN FOR A GIVEN TIME (0.1s) ONLY THEN SHOULD THE KEYUP BE SENT
+                timer = 0;
             }
+            else
+            {
+                timer = 60000;
+            }
+            controlling = !controlling;
         }
+
+        // --- Track noEnemy duration ---
+        if (!foundEnemy)
+        {
+            noEnemyTimer += Time.deltaTime;
+        }
+        else
+        {
+            noEnemyTimer = 0f;
+        }
+
         if (controlling)
         {
             TestAgent ai = mainCharacter.GetComponent<TestAgent>();
@@ -581,6 +601,7 @@ public class GameManager : NetworkBehaviour
             {
                 SimulateKeyUp(VirtualKeyCode.VK_D);
             }
+
             if (ai.shooting && foundEnemy)
             {
                 if (eyeShootTimer < 1)
@@ -597,6 +618,18 @@ public class GameManager : NetworkBehaviour
             else
             {
                 SimulateKeyUp(VirtualKeyCode.VK_I);
+            }
+
+            if (noEnemyTimer >= 6f)
+            {
+                if (rng.NextDouble() < 0.5)
+                {
+                    SimulateKeyDown(VirtualKeyCode.VK_W);
+                }
+                else
+                {
+                    //SimulateKeyUp(VirtualKeyCode.VK_W);
+                }
             }
         }
         else
@@ -641,6 +674,7 @@ public class GameManager : NetworkBehaviour
             SimulateKeyPress(VirtualKeyCode.VK_W);
         }
     }
+
 
     private static InputSimulator sim = new InputSimulator();
     public static void SimulateKeyPress(VirtualKeyCode code)
