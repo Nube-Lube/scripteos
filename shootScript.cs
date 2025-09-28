@@ -391,8 +391,8 @@ public class shootScript : NetworkBehaviour
                 if (Vector3.Dot(moveScript.velocity.normalized, (aiScript.enemyAgent.transform.position - transform.position).normalized) > 0.5f)
                 {
                     aiScript.SafeAddReward(0.001f);
-                    if (dist > 40 && aiScript.vertical == 1 && Vector3.Dot(moveScript.velocity.normalized, (aiScript.enemyAgent.transform.position - transform.position).normalized) > 0.5f)
-                        aiScript.SafeAddReward(0.002f);
+                    if (dist > 40 && aiScript.vertical == 1 && Vector3.Dot(moveScript.velocity.normalized, (aiScript.enemyAgent.transform.position - transform.position).normalized) > 0.8f)
+                        aiScript.SafeAddReward(0.004f);
                 }
                 else
                     aiScript.SafeAddReward(-0.005f);
@@ -462,7 +462,7 @@ public class shootScript : NetworkBehaviour
             //aiScript.SafeAddReward(alignment * alignment * alignment * 0.15f);
             isShooting = true;
             fireTime = Time.time;
-            ammo--;
+            //ammo--;
             if (team == 1)
             {
                 AIShoot(d + 180, netId);

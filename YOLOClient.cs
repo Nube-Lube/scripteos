@@ -27,6 +27,7 @@ public class YOLOClient : MonoBehaviour
         clientThread = new Thread(HandleConnection);
         clientThread.IsBackground = true;
         clientThread.Start();
+        Debug.Log($"[YOLOClient] Starting client thread. Connecting to {serverIP}:{serverPort}");
     }
 
     void Update()
@@ -36,11 +37,22 @@ public class YOLOClient : MonoBehaviour
 
         lock (this)
         {
-                /*            foreach (var bbox in currentBoundingBoxes)
-                                Debug.Log($"BBox: {bbox.bbox[0]}, {bbox.bbox[1]}, {bbox.bbox[2]}, {bbox.bbox[3]}");*/
+            if (currentBoundingBoxes.Count > 0)
+            {
+                foreach (var bbox in currentBoundingBoxes)
+                {
+                    Debug.Log(
+                        $"[YOLOClient] BBox - Label: {bbox.label}, Conf: {bbox.confidence:F2}, " +
+                        $"Coords: {string.Join(",", bbox.bbox)}"
+                    );
+                }
+            }
 
-                if (Time.time > buffer)
+            if (Time.time > buffer)
+            {
+                Debug.Log("[YOLOClient] Buffer expired, clearing boxes.");
                 ClearBoxes();
+            }
         }
     }
 
@@ -50,22 +62,31 @@ public class YOLOClient : MonoBehaviour
         {
             client = new TcpClient(serverIP, serverPort);
             reader = new StreamReader(client.GetStream());
+            Debug.Log("[YOLOClient] Connection established.");
 
             while (isRunning)
             {
                 string data = reader.ReadLine();
                 if (!string.IsNullOrEmpty(data))
+                {
+                    Debug.Log($"[YOLOClient] Raw data received: {data}");
                     HandleIncomingData(data);
+                }
+                else
+                {
+                    Debug.Log("[YOLOClient] Received empty line from server.");
+                }
             }
         }
         catch (Exception e)
         {
-            Debug.LogError($"[Thread] Error: {e.Message}");
+            Debug.LogError($"[YOLOClient] Connection error: {e.Message}");
         }
         finally
         {
             reader?.Close();
             client?.Close();
+            Debug.Log("[YOLOClient] Connection closed.");
         }
     }
 
@@ -73,21 +94,33 @@ public class YOLOClient : MonoBehaviour
     {
         try
         {
-            BoundingBox[] boxes = JsonUtility.FromJson<BoundingBoxArray>($"{{\"bboxes\":{json}}}").bboxes;
+            // Wrap into expected format
+            string wrappedJson = $"{{\"bboxes\":{json}}}";
+            Debug.Log($"[YOLOClient] Wrapped JSON for parsing: {wrappedJson}");
 
-            mainThreadActions.Enqueue(() =>
+            BoundingBox[] boxes = JsonUtility.FromJson<BoundingBoxArray>(wrappedJson).bboxes;
+
+            if (boxes != null && boxes.Length > 0)
             {
-                buffer = Time.time + 2f;
-                lock (this)
+                mainThreadActions.Enqueue(() =>
                 {
-                    currentBoundingBoxes.Clear();
-                    currentBoundingBoxes.AddRange(boxes);
-                }
-            });
+                    buffer = Time.time + 2f;
+                    lock (this)
+                    {
+                        currentBoundingBoxes.Clear();
+                        currentBoundingBoxes.AddRange(boxes);
+                        Debug.Log($"[YOLOClient] Parsed {boxes.Length} bounding boxes.");
+                    }
+                });
+            }
+            else
+            {
+                Debug.LogWarning("[YOLOClient] No bounding boxes parsed from JSON.");
+            }
         }
         catch (Exception e)
         {
-            Debug.LogError($"[Thread] JSON Error: {e.Message}");
+            Debug.LogError($"[YOLOClient] JSON parsing error: {e.Message}. Raw input: {json}");
         }
     }
 
@@ -104,6 +137,7 @@ public class YOLOClient : MonoBehaviour
     {
         isRunning = false;
         clientThread?.Join();
+        Debug.Log("[YOLOClient] Application quitting, thread stopped.");
     }
 
     [Serializable]

@@ -60,8 +60,13 @@ public class cameraScript : MonoBehaviour
         if (target != null)
         {
             team = target.gameObject.GetComponent<shootScript>().team;
-            move.x = 0;
-            move.y = 0;
+            if (!aiTrainingMode)
+                move.x = 0;
+            else 
+            {
+                move.x += (target.position.x - (transform.position.x + 10)) * spd;
+            }
+                move.y = 0;
             move *= 0.5f;
             move.z += (target.position.z - transform.position.z) * spd;
             if (team == 0)

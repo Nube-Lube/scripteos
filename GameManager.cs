@@ -282,7 +282,7 @@ public class GameManager : NetworkBehaviour
                 else
                 {
                     // Default static position
-                    enemyPos = new Vector3(10, 0, 48 + mainCharacter.transform.position.z);
+                    enemyPos = new Vector3(10/* + mainCharacter.transform.position.x*/, 0, 48 + mainCharacter.transform.position.z);
                 }
 
                 e.transform.position = enemyPos;
@@ -520,38 +520,109 @@ public class GameManager : NetworkBehaviour
 
     public IEnumerator control()
     {
-        while (!Input.GetKeyDown(KeyCode.O))
-        {
-            Invoke("getInputs", 0);
-            yield return new WaitForEndOfFrame();
-        }
+        float normalInterval = 0.05f;   // 20 Hz update rate
+        float cycleLength = 60f;        // cycle length for shift spam
+        float shiftDuration = 7f;       // duration of shift spam
+        float elapsed = 0f;
+        bool shifting = false;
+        timer = 72000;
 
-        yield return null;
+        bool emoting = false;
+        float emoteTimer = 0f;
+
+        while (true)
+        {
+            elapsed += normalInterval;
+
+            // --- Emote handling ---
+            if (!emoting)
+            {
+                // Start a weighted emote
+                StartCoroutine(DoEmote(GetWeightedEmote()));
+                emoting = true;
+                emoteTimer = UnityEngine.Random.Range(0.1f, 8f); // wait until next emote
+            }
+            else
+            {
+                emoteTimer -= normalInterval;
+                if (emoteTimer <= 0f)
+                    emoting = false;
+            }
+
+            // --- Shift spam cycle ---
+            if (false && (elapsed % cycleLength) < shiftDuration && timer > 0)
+            {
+                if (shifting)
+                    SimulateKeyUp(VirtualKeyCode.SHIFT);
+                else
+                    SimulateKeyDown(VirtualKeyCode.SHIFT);
+                shifting = !shifting;
+            }
+            else
+            {
+                // Normal input behavior
+                getInputs();
+                SimulateKeyUp(VirtualKeyCode.SHIFT);
+            }
+
+            yield return new WaitForSecondsRealtime(normalInterval);
+        }
     }
+
+    // --- Weighted emote selection ---
+    private VirtualKeyCode GetWeightedEmote()
+    {
+        float roll = UnityEngine.Random.value; // 0–1
+
+        if (roll < 0.20f) return VirtualKeyCode.OEM_MINUS; // -
+        if (roll < 0.40f) return VirtualKeyCode.OEM_PLUS;  // =
+        if (roll < 0.60f) return VirtualKeyCode.OEM_4;     // [
+
+        // Remaining 40% split evenly among 5 keys (8% each)
+        float subRoll = (roll - 0.60f) / 0.40f; // normalize to 0–1
+        int idx = Mathf.FloorToInt(subRoll * 5);
+
+        switch (idx)
+        {
+            case 0: return VirtualKeyCode.OEM_6; // ]
+            case 1: return VirtualKeyCode.OEM_5; // \
+            case 2: return VirtualKeyCode.OEM_1; // ;
+            case 3: return VirtualKeyCode.OEM_7; // '
+            default: return VirtualKeyCode.OEM_2; // /
+        }
+    }
+
+    // --- Emote coroutine ---
+    private IEnumerator DoEmote(VirtualKeyCode emoteKey)
+    {
+        // Press `
+        SimulateKeyDown(VirtualKeyCode.OEM_3); // `
+        yield return new WaitForSecondsRealtime(0.05f);
+        SimulateKeyUp(VirtualKeyCode.OEM_3);
+
+        yield return new WaitForSecondsRealtime(0.2f);
+
+        // Press chosen emote key
+        SimulateKeyDown(emoteKey);
+        yield return new WaitForSecondsRealtime(0.05f);
+        SimulateKeyUp(emoteKey);
+    }
+
+
+
 
     public void getInputs()
     {
         timer--;
-        if (timer <= 0)
+        if (false && timer <= 0)
         {
-            controlling = false;
+            return;
+            //controlling = false;
         }
 
         if (mainCharacter == null)
             mainCharacter = GameObject.Find("AIPlayer");
 
-        if (Input.GetKeyDown(KeyCode.M))
-        {
-            if (controlling)
-            {
-                timer = 0;
-            }
-            else
-            {
-                timer = 60000;
-            }
-            controlling = !controlling;
-        }
 
         // --- Track noEnemy duration ---
         if (!foundEnemy)
@@ -563,10 +634,9 @@ public class GameManager : NetworkBehaviour
             noEnemyTimer = 0f;
         }
 
-        if (controlling)
+        if (true || controlling)
         {
             TestAgent ai = mainCharacter.GetComponent<TestAgent>();
-            Debug.Log(ai.vertical + " " + ai.horizontal + " " + ai.shooting);
 
             if (ai.vertical == 1)
             {
@@ -602,7 +672,7 @@ public class GameManager : NetworkBehaviour
                 SimulateKeyUp(VirtualKeyCode.VK_D);
             }
 
-            if (ai.shooting && foundEnemy)
+            if (ai.shooting/* && (foundEnemy || noEnemyDuration > 15)*/)
             {
                 if (eyeShootTimer < 1)
                 {
@@ -619,20 +689,8 @@ public class GameManager : NetworkBehaviour
             {
                 SimulateKeyUp(VirtualKeyCode.VK_I);
             }
-
-            if (noEnemyTimer >= 6f)
-            {
-                if (rng.NextDouble() < 0.5)
-                {
-                    SimulateKeyDown(VirtualKeyCode.VK_W);
-                }
-                else
-                {
-                    //SimulateKeyUp(VirtualKeyCode.VK_W);
-                }
-            }
         }
-        else
+/*        else
         {
             if (Input.GetKey(KeyCode.P))
             {
@@ -667,12 +725,7 @@ public class GameManager : NetworkBehaviour
             {
                 SimulateKeyUp(VirtualKeyCode.VK_D);
             }
-        }
-
-        if (timer > 0)
-        {
-            SimulateKeyPress(VirtualKeyCode.VK_W);
-        }
+        }*/
     }
 
 
