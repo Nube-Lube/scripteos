@@ -606,6 +606,13 @@ public class GameManager : NetworkBehaviour
         SimulateKeyDown(emoteKey);
         yield return new WaitForSecondsRealtime(0.05f);
         SimulateKeyUp(emoteKey);
+        if (foundEnemy && false)
+        {
+            yield return new WaitForSecondsRealtime(0.1f);
+            SimulateKeyDown(emoteKey);
+            yield return new WaitForSecondsRealtime(0.05f);
+            SimulateKeyUp(emoteKey);
+        }
     }
 
 

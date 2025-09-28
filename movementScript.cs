@@ -120,12 +120,12 @@ public class movementScript : NetworkBehaviour
         }
         if (isLocalPlayer)
         {
-            velocity += new Vector3(move.x, 0, move.y);
+            velocity = new Vector3(move.x, 0, move.y);
             velocity *= 0.8f;
             if (shootScript.aiScript.state == 0)
                 velocity *= 0;
             if (!shootScript.dead)
-                transform.position += velocity / 11000;
+                transform.position += velocity / 12000;
         }
         else if (isAI)
         {

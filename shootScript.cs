@@ -453,16 +453,16 @@ public class shootScript : NetworkBehaviour
             transform.eulerAngles = new Vector3(transform.eulerAngles.x, d, transform.eulerAngles.z);
         if (fireTime + unloadSpd < Time.time && superTime + superUnloadSpd < Time.time && ammo > 1 && NetworkServer.active && !dead && s == 1)
         {
-            if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 7)
+            if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 9)
             {
-                aiScript.SafeAddReward(0.01f);
+                aiScript.SafeAddReward(0.03f);
             }
-            Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
+                Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
             float alignment = Vector3.Dot(transform.forward, toEnemy);
             //aiScript.SafeAddReward(alignment * alignment * alignment * 0.15f);
             isShooting = true;
             fireTime = Time.time;
-            //ammo--;
+            ammo-= 0.5f;
             if (team == 1)
             {
                 AIShoot(d + 180, netId);
@@ -931,7 +931,7 @@ public class shootScript : NetworkBehaviour
             moveScript.move = Vector3.zero;
         }
             if (isAI)
-            ammo = -2;
+            ammo = 3;
         if (aiTrainingMode)
         {
             transform.position = new Vector3(UnityEngine.Random.value * 20 + world * 30, 0, UnityEngine.Random.value * 32);
