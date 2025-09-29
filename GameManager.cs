@@ -684,17 +684,20 @@ public class GameManager : NetworkBehaviour
                 if (eyeShootTimer < 1)
                 {
                     SimulateKeyDown(VirtualKeyCode.VK_I);
+                    SimulateKeyDown(VirtualKeyCode.VK_V);
                     eyeShootTimer++;
                 }
                 else
                 {
                     SimulateKeyUp(VirtualKeyCode.VK_I);
+                    SimulateKeyUp(VirtualKeyCode.VK_V);
                     eyeShootTimer = 0;
                 }
             }
             else
             {
                 SimulateKeyUp(VirtualKeyCode.VK_I);
+                SimulateKeyUp(VirtualKeyCode.VK_V);
             }
         }
 /*        else

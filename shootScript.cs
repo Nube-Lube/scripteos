@@ -455,14 +455,18 @@ public class shootScript : NetworkBehaviour
         {
             if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 9)
             {
-                aiScript.SafeAddReward(0.03f);
+                aiScript.SafeAddReward(0.1f);
             }
-                Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
+            else if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) > 30)
+            {
+                aiScript.SafeAddReward(-1f);
+            }
+            Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
             float alignment = Vector3.Dot(transform.forward, toEnemy);
             //aiScript.SafeAddReward(alignment * alignment * alignment * 0.15f);
             isShooting = true;
             fireTime = Time.time;
-            ammo-= 0.5f;
+            //ammo-= 0.5f;
             if (team == 1)
             {
                 AIShoot(d + 180, netId);

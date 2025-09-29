@@ -131,7 +131,7 @@ public class TestAgent : Agent
         }
         else
         {
-            a.backboneControlled = UnityEngine.Random.value < -0.5f;
+            a.backboneControlled = UnityEngine.Random.value < 0.5f;
             if (enemyAgent != null && enemyAgent.GetComponent<TestAgent>()?.backboneControlled == true)
                 a.backboneControlled = false;
         }
