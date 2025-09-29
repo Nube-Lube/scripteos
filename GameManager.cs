@@ -282,7 +282,7 @@ public class GameManager : NetworkBehaviour
                 else
                 {
                     // Default static position
-                    enemyPos = new Vector3(10/* + mainCharacter.transform.position.x*/, 0, 48 + mainCharacter.transform.position.z);
+                    enemyPos = new Vector3(10/* + mainCharacter.transform.position.x*/, 0, 72 + mainCharacter.transform.position.z);
                 }
 
                 e.transform.position = enemyPos;
@@ -550,7 +550,7 @@ public class GameManager : NetworkBehaviour
             }
 
             // --- Shift spam cycle ---
-            if (false && (elapsed % cycleLength) < shiftDuration && timer > 0)
+            if ((elapsed % cycleLength) < shiftDuration && timer > 0)
             {
                 if (shifting)
                     SimulateKeyUp(VirtualKeyCode.SHIFT);
