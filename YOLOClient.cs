@@ -41,17 +41,6 @@ public class YOLOClient : MonoBehaviour
         {
             // Remove expired boxes
             currentBoundingBoxes.RemoveAll(b => Time.time > b.expireAt);
-
-            // (Optional) Debug logs
-            /*
-            foreach (var bbox in currentBoundingBoxes)
-            {
-                Debug.Log(
-                    $"[YOLOClient] ID:{bbox.id}, Label:{bbox.label}, Conf:{bbox.confidence:F2}, " +
-                    $"Coords:{string.Join(",", bbox.bbox)} (expires {bbox.expireAt:F2})"
-                );
-            }
-            */
         }
     }
 
@@ -71,7 +60,6 @@ public class YOLOClient : MonoBehaviour
         }
         catch (Exception e)
         {
-            Debug.LogError($"[YOLOClient] Connection error: {e.Message}");
         }
         finally
         {
@@ -118,7 +106,6 @@ public class YOLOClient : MonoBehaviour
         }
         catch (Exception e)
         {
-            Debug.LogError($"[YOLOClient] JSON parsing error: {e.Message}. Raw input: {json}");
         }
     }
 

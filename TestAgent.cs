@@ -27,7 +27,7 @@ public class TestAgent : Agent
     public bool farDummy = false;
 
     public bool backboneControlled = false, usingBackbone = true;
-    public enum BackboneBehaviorType { Strafe, ChargeAt, ChargeAway, ZigZag, StraightWithStutter, AdvanceUpMap }
+    public enum BackboneBehaviorType { Strafe, ChargeAt, ChargeAway, ZigZag, StraightWithStutter, AdvanceUpMap, ErraticTeleport }
     public BackboneBehaviorType activeBehavior;
 
     public bool hybridMode = false;
@@ -40,6 +40,10 @@ public class TestAgent : Agent
 
     private DecisionRequester dr;
     private BehaviorParameters bp;
+
+    // erratic control
+    private float erraticTimer = 0f;
+    private float nextTeleportTime = 0f;
 
     private void Awake()
     {
@@ -58,7 +62,6 @@ public class TestAgent : Agent
         if (gameObject.tag != "player") return;
 
         bool visioning = shootScript.gameManager.visioning;
-
         UpdateEnemy(visioning);
 
         if (backboneControlled)
@@ -131,7 +134,8 @@ public class TestAgent : Agent
         }
         else
         {
-            a.backboneControlled = UnityEngine.Random.value < 0.5f;
+            // Backbone chance raised to 70%
+            a.backboneControlled = UnityEngine.Random.value < 0.7f;
             if (enemyAgent != null && enemyAgent.GetComponent<TestAgent>()?.backboneControlled == true)
                 a.backboneControlled = false;
         }
@@ -151,6 +155,8 @@ public class TestAgent : Agent
             a.behaviorTimer = 0f;
             a.hybridTimer = 0f;
             a.stutterCooldown = 0f;
+            a.erraticTimer = 0f;
+            a.nextTeleportTime = 0f;
         }
 
         if (a.bp != null)
@@ -176,7 +182,6 @@ public class TestAgent : Agent
         }
 
         a.state = UnityEngine.Random.Range(0, 10);
-
         originalPositionSaved = false;
     }
 
@@ -209,6 +214,7 @@ public class TestAgent : Agent
             horizontal = actions.DiscreteActions[0] - 1;
             vertical = actions.DiscreteActions[1] - 1;
             shooting = actions.DiscreteActions[2] == 1;
+            Debug.Log("H: " + horizontal + " V: " + vertical + " Shoot: " + shooting);
 
             float baseAngle = Quaternion.LookRotation(enemyAgent.transform.position - transform.position, Vector3.up).eulerAngles.y;
             float rotationOffset = 0 * 180f + (naughty ? 180f : 0f);
@@ -243,7 +249,7 @@ public class TestAgent : Agent
             bool useNormalObservations = shootScript.gameManager.dummyEye || !shootScript.gameManager.visioning;
             Vector3 enemyVel = useNormalObservations
                 ? enemyAgent.GetComponent<movementScript>().velocity
-                : enemyAgent.GetComponent<soypro>().velocity;
+                : enemyAgent.GetComponent<soypro>().velocity * 100;
 
             sensor.AddObservation(enemyVel.x / 20f);
             sensor.AddObservation(enemyVel.z / 20f);
@@ -258,7 +264,6 @@ public class TestAgent : Agent
             for (int i = 0; i < 7; i++) sensor.AddObservation(0f);
         }
 
-        // Optimized bullet search within 20 units
         GameObject nearestBullet = FindNearestBullet(20f);
 
         if (nearestBullet != null)
@@ -286,7 +291,6 @@ public class TestAgent : Agent
             notes += "\nMIND CONTROLLED";
     }
 
-    // Helper method: finds nearest bullet within radius
     private GameObject FindNearestBullet(float radius)
     {
         GameObject[] bullets = GameObject.FindGameObjectsWithTag(
@@ -312,7 +316,6 @@ public class TestAgent : Agent
 
         return nearest;
     }
-
 
     public override void Heuristic(in ActionBuffers actionsOut)
     {
@@ -378,6 +381,10 @@ public class TestAgent : Agent
             case BackboneBehaviorType.StraightWithStutter:
                 MoveStraightWithStutter();
                 break;
+
+            case BackboneBehaviorType.ErraticTeleport:
+                DoErraticTeleportBehavior();
+                break;
         }
 
         AimAndShootAtEnemy();
@@ -418,6 +425,36 @@ public class TestAgent : Agent
         {
             moveScript.horizontal = dir.x >= 0 ? 1 : -1;
             moveScript.vertical = dir.z >= 0 ? 1 : -1;
+        }
+    }
+
+    private void DoErraticTeleportBehavior()
+    {
+        erraticTimer += Time.fixedDeltaTime;
+
+        // frantic movement
+        moveScript.horizontal = UnityEngine.Random.Range(-1, 2);
+        moveScript.vertical = UnityEngine.Random.Range(-1, 2);
+
+        // small jitter teleports
+        if (erraticTimer >= nextTeleportTime)
+        {
+            float jitterX = UnityEngine.Random.Range(-1f, 1f);
+            float jitterZ = UnityEngine.Random.Range(-1f, 1f);
+            transform.position += new Vector3(jitterX, 0f, jitterZ);
+
+            nextTeleportTime = erraticTimer + UnityEngine.Random.Range(0.2f, 0.6f);
+        }
+
+        // occasional big blinks
+        if (UnityEngine.Random.value < 0.02f)
+        {
+            Vector3 blink = new Vector3(
+                UnityEngine.Random.Range(-3f, 3f),
+                0f,
+                UnityEngine.Random.Range(-3f, 3f)
+            );
+            transform.position += blink;
         }
     }
 

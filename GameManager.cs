@@ -318,7 +318,6 @@ public class GameManager : NetworkBehaviour
                 if (float.TryParse(value, out float debug))
                 {
                     // Store or apply difficulty here
-                    Debug.Log($"Difficulty set from command line: {debug}");
                     // Example: pass to a static config or apply directly
                     level = debug;
                 }

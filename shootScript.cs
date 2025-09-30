@@ -455,7 +455,7 @@ public class shootScript : NetworkBehaviour
         {
             if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 9)
             {
-                aiScript.SafeAddReward(0.05f * (10 - Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position)));
+                aiScript.SafeAddReward(0.1f * (10 - Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position)));
             }
             else if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) > 30)
             {
