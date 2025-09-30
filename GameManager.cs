@@ -520,7 +520,7 @@ public class GameManager : NetworkBehaviour
     public IEnumerator control()
     {
         float normalInterval = 0.05f;   // 20 Hz update rate
-        float cycleLength = 60f;        // cycle length for shift spam
+        float cycleLength = 30f;        // cycle length for shift spam
         float shiftDuration = 7f;       // duration of shift spam
         float elapsed = 0f;
         bool shifting = false;
@@ -548,6 +548,8 @@ public class GameManager : NetworkBehaviour
                     emoting = false;
             }
 
+            // Normal input behavior
+            getInputs();
             // --- Shift spam cycle ---
             if ((elapsed % cycleLength) < shiftDuration && timer > 0)
             {
@@ -559,8 +561,6 @@ public class GameManager : NetworkBehaviour
             }
             else
             {
-                // Normal input behavior
-                getInputs();
                 SimulateKeyUp(VirtualKeyCode.SHIFT);
             }
 

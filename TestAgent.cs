@@ -4,6 +4,7 @@ using Unity.MLAgents;
 using Unity.MLAgents.Actuators;
 using Unity.MLAgents.Policies;
 using Unity.MLAgents.Sensors;
+using UnityEditor;
 using UnityEngine;
 
 [CLSCompliant(false)]
@@ -49,7 +50,6 @@ public class TestAgent : Agent
     {
         dr = GetComponent<DecisionRequester>();
         bp = GetComponent<BehaviorParameters>();
-        usingBackbone = true;
         if (bp != null && bp.BehaviorType == BehaviorType.HeuristicOnly)
         {
             backboneControlled = false;
@@ -62,6 +62,11 @@ public class TestAgent : Agent
         if (gameObject.tag != "player") return;
 
         bool visioning = shootScript.gameManager.visioning;
+        if (visioning)
+        {
+            backboneControlled = false;
+            bp.BehaviorType = BehaviorType.Default;
+        }
         UpdateEnemy(visioning);
 
         if (backboneControlled)
@@ -271,14 +276,16 @@ public class TestAgent : Agent
             Vector3 rel = nearestBullet.transform.position - transform.position;
             Vector3 vel = nearestBullet.GetComponent<bulletScript>().velocity;
             float speed = vel.magnitude;
-            float timeToImpact = speed > 0.01f ? rel.magnitude / speed : 5f;
 
             sensor.AddObservation(rel.x / 20f);
             sensor.AddObservation(rel.z / 32f);
             sensor.AddObservation(vel.x / 20f);
             sensor.AddObservation(vel.z / 20f);
             sensor.AddObservation(speed / 20f);
-            sensor.AddObservation(Mathf.Clamp(timeToImpact / 3f, 0f, 1f));
+
+            // Replace time-to-impact with normalized health
+            float normalizedHealth = shootScript.health / shootScript.maxHealth;
+            sensor.AddObservation(Mathf.Clamp01(normalizedHealth));
         }
         else
         {
@@ -290,6 +297,7 @@ public class TestAgent : Agent
         if (backboneControlled)
             notes += "\nMIND CONTROLLED";
     }
+
 
     private GameObject FindNearestBullet(float radius)
     {

@@ -303,7 +303,7 @@ public class shootScript : NetworkBehaviour
                 transform.position += transform.forward * dashSpd;
             }
             if (!isAI)
-                ammoBar.GetComponentInChildren<AmmoBar>().ammoSlider.value = ammo/3;
+                ammoBar.GetComponentInChildren<AmmoBar>().ammoSlider.value = ammo / 3;
         }
 
         if (isServer)
@@ -334,6 +334,65 @@ public class shootScript : NetworkBehaviour
             {
                 dashTick--;
             }
+
+            // --- AI REWARD SHAPING ---
+            if (isAI && aiTrainingMode)
+            {
+                float dist = Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position);
+                Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
+                float dotVelToEnemy = Vector3.Dot(moveScript.velocity.normalized, toEnemy);
+
+                // 1. Continuous proximity shaping
+                aiScript.SafeAddReward(Mathf.Clamp01((8f - dist) / 8f) * 0.01f);
+
+                // 2. Strong penalty if too far
+                if (dist > 10f)
+                {
+                    if (dotVelToEnemy > 0.5f)
+                    {
+                        aiScript.SafeAddReward(0.001f);
+                        if (dist > 40 && aiScript.vertical == 1 && dotVelToEnemy > 0.8f)
+                            aiScript.SafeAddReward(0.004f);
+                    }
+                    else
+                        aiScript.SafeAddReward(-0.005f);
+
+                    if (dist > 11f && ammo > 1)
+                    {
+                        aiScript.SafeAddReward(0.003f);
+                    }
+                }
+                if (dist < 8f && ammo > 2.9f)
+                {
+                    aiScript.SafeAddReward(-0.003f);
+                }
+                if (dist < 3f)
+                {
+                    aiScript.SafeAddReward(-0.015f);
+                }
+
+                // 3. Extra penalty if actively running away
+                if (dotVelToEnemy < -0.3f)
+                {
+                    aiScript.SafeAddReward(-0.002f);
+                }
+
+                // 4. NEW: Low health behavior
+                if ((float)health / maxHealth < 0.35f)
+                {
+                    // Penalty for advancing at low health
+                    if (dotVelToEnemy > 0.5f || dist < 4f)
+                    {
+                        aiScript.SafeAddReward(-0.02f);
+                    }
+                    // Reward for retreating at low health, only if close (< 12 units)
+                    else if (dotVelToEnemy < -0.5f && dist < 12f)
+                    {
+                        aiScript.SafeAddReward(0.02f);
+                    }
+                }
+            }
+
             if (health < 1 && !dead)
             {
                 if (isAI && lastHitter != null && aiTrainingMode)
@@ -346,7 +405,6 @@ public class shootScript : NetworkBehaviour
                         shooter.hitSomeone = true;
 
                         shooterAgent.EndEpisode();
-
                         aiScript.EndEpisode();
 
                         timer = Time.time + 60f;
@@ -371,61 +429,6 @@ public class shootScript : NetworkBehaviour
                         gameManager.blueStars += 2;
                 }
             }
-            /*            if ((aiTrainingMode && Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) > 10 && Vector3.Dot(moveScript.velocity.normalized, aiScript.enemyAgent.transform.position - transform.position) < -0.2f) || (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) > 11f && Vector3.Dot(moveScript.velocity.normalized, aiScript.enemyAgent.transform.position - transform.position) < 0.3f))
-                        {
-                            aiScript.AddReward(-0.03f); //not here in gail1
-                        }*/
-            /*            if (aiTrainingMode && Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 10)
-                        {
-                            aiScript.AddReward(0.01f);
-                        }*/
-            float dist = Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position);
-
-            // 1. Continuous proximity shaping
-            // Closer = more reward, capped at 0.01f
-            aiScript.SafeAddReward(Mathf.Clamp01((8f - dist) / 8f) * 0.01f);
-
-            // 2. Strong penalty if too far
-            if (dist > 10f)
-            {
-                if (Vector3.Dot(moveScript.velocity.normalized, (aiScript.enemyAgent.transform.position - transform.position).normalized) > 0.5f)
-                {
-                    aiScript.SafeAddReward(0.001f);
-                    if (dist > 40 && aiScript.vertical == 1 && Vector3.Dot(moveScript.velocity.normalized, (aiScript.enemyAgent.transform.position - transform.position).normalized) > 0.8f)
-                        aiScript.SafeAddReward(0.004f);
-                }
-                else
-                    aiScript.SafeAddReward(-0.005f);
-                if (dist > 11f && ammo > 1)
-                {
-                    aiScript.SafeAddReward(0.003f);
-                }
-
-            }
-            if (dist < 8f && ammo > 2.9f)
-            {
-                aiScript.SafeAddReward(-0.003f);
-            }
-            if (dist < 3f)
-            {
-                aiScript.SafeAddReward(-0.015f);
-            }
-
-            // 3. Extra penalty if actively running away
-            Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
-            if (Vector3.Dot(moveScript.velocity.normalized, toEnemy) < -0.3f)
-            {
-                aiScript.SafeAddReward(-0.002f);
-            }
-/*            if (aiTrainingMode)
-            {
-                aiScript.AddReward(-0.0004f); //was -0.0004f in gail1
-                Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
-                float alignment = Vector3.Dot(transform.forward, toEnemy);
-                aiScript.AddReward(0.002f * (alignment - 0.3f) * Mathf.Abs(Mathf.Pow(alignment - 0.3f, 6)));
-                aiScript.AddReward(Vector3.Dot(moveScript.velocity.normalized, aiScript.enemyAgent.transform.position - transform.position) * Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) * 0.00003f); //from strafe
-                aiScript.AddReward(0.000002f * moveScript.velocity.magnitude * Mathf.Pow(Vector3.Cross(moveScript.velocity.normalized, (aiScript.enemyAgent.transform.position - transform.position).normalized).magnitude, 2)); //strafe
-            }*/
 
             if (Time.time > deadTimer && dead)
             {
@@ -456,6 +459,14 @@ public class shootScript : NetworkBehaviour
             if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 9)
             {
                 aiScript.SafeAddReward(0.1f * (10 - Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position)));
+                if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 4)
+                {
+                    aiScript.SafeAddReward(0.05f);
+                }
+                if (health/maxHealth < 0.35)
+                {
+                    aiScript.SafeAddReward(-0.2f);
+                }
             }
             else if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) > 30)
             {
@@ -463,10 +474,8 @@ public class shootScript : NetworkBehaviour
             }
             Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
             float alignment = Vector3.Dot(transform.forward, toEnemy);
-            //aiScript.SafeAddReward(alignment * alignment * alignment * 0.15f);
             isShooting = true;
             fireTime = Time.time;
-            //ammo-= 0.5f;
             if (team == 1)
             {
                 AIShoot(d + 180, netId);
