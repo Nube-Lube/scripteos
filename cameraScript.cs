@@ -74,7 +74,7 @@ public class cameraScript : MonoBehaviour
                 myCamera.transform.localPosition = new Vector3(10, 27 * dist, -14 * dist);
                 myCamera.transform.eulerAngles = new Vector3(60, 0, 0);
                 myCamera.transform.localPosition += new Vector3(shake, 0, shake);
-                if (transform.position.z < -2 * dist)
+                if (false && transform.position.z < -2 * dist)
                     transform.position = new Vector3(0, 0, -2 * dist);
             }
             else if (team == 1)

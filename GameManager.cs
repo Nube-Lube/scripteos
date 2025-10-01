@@ -152,7 +152,7 @@ public class GameManager : NetworkBehaviour
     private Vector3 lastSeenEnemyPos = Vector3.zero;
     private float lastSeenTime = -999f;
     private int enemyVisibleFrames = 0;
-    [SerializeField] private int minEnemyFrames = 5; // must persist this many frames before trusted
+    [SerializeField] private int minEnemyFrames = 50; // must persist this many frames before trusted
 
     private void FixedUpdate()
     {
