@@ -149,16 +149,16 @@ public class movementScript : NetworkBehaviour
             {
                 if (shootScript.gameManager.visioning)
                     return;
-                /*if (Vector3.Distance(transform.position, shootScript.gameManager.agentPos + Vector3.right * shootScript.world * 30) > 4)
-                    transform.position = shootScript.gameManager.agentPos + Vector3.right * shootScript.world * 30 + (transform.position - shootScript.gameManager.agentPos - Vector3.right * shootScript.world * 30) * 4 / Vector3.Distance(transform.position, shootScript.gameManager.agentPos + Vector3.right * shootScript.world * 30);*/
+                /*if (Vector3.Distance(transform.position, shootScript.gameManager.agentPos + Vector3.right * shootScript.world * 200) > 4)
+                    transform.position = shootScript.gameManager.agentPos + Vector3.right * shootScript.world * 200 + (transform.position - shootScript.gameManager.agentPos - Vector3.right * shootScript.world * 200) * 4 / Vector3.Distance(transform.position, shootScript.gameManager.agentPos + Vector3.right * shootScript.world * 200);*/
                 if (transform.position.z < 0)
                     transform.position = new Vector3(transform.position.x, transform.position.y, 0);
                 if (transform.position.z > 17)
                     transform.position = new Vector3(transform.position.x, transform.position.y, 17);
-                if (transform.position.x < 0 + shootScript.world * 30)
-                    transform.position = new Vector3(0 + shootScript.world * 30, transform.position.y, transform.position.z);
-                if (transform.position.x > 17 + shootScript.world * 30)
-                    transform.position = new Vector3(17 + shootScript.world * 30, transform.position.y, transform.position.z);
+                if (transform.position.x < 0 + shootScript.world * 200)
+                    transform.position = new Vector3(0 + shootScript.world * 200, transform.position.y, transform.position.z);
+                if (transform.position.x > 17 + shootScript.world * 200)
+                    transform.position = new Vector3(17 + shootScript.world * 200, transform.position.y, transform.position.z);
             }
             else
             {

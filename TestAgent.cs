@@ -486,34 +486,48 @@ public class TestAgent : Agent
         {
             originalPosition = transform.position;
             originalPositionSaved = true;
+
+            int enemyTeam = -1;
+            if (enemyAgent != null)
+            {
+                var es = enemyAgent.GetComponent<shootScript>();
+                if (es != null) enemyTeam = es.team;
+            }
+
+            if (enemyTeam == -1)
+            {
+                enemyTeam = (shootScript != null && shootScript.team == 0) ? 1 : 0;
+            }
+
+            // --- NEW BEHAVIOR, but only chosen ONCE ---
+            if (UnityEngine.Random.value < 0.5f)
+            {
+                // 50% chance: place 72 tiles away in a random direction
+                float angle = UnityEngine.Random.Range(0f, 360f);
+                Vector3 offset = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 72f;
+                transform.position = originalPosition + offset;
+            }
+            else
+            {
+                // 50% chance: keep the original "advance up map" straight positioning
+                float targetZ = (enemyTeam == 0) ? 72f : -40f;
+                transform.position = new Vector3(transform.position.x, 0f, targetZ);
+            }
+
+            // Reset movement so they don’t slide
+            if (moveScript != null)
+            {
+                moveScript.velocity = Vector3.zero;
+                moveScript.move = Vector3.zero;
+                moveScript.horizontal = 0;
+                moveScript.vertical = 0;
+            }
+
+            farDummy = true;
+            shooting = false;
         }
 
-        int enemyTeam = -1;
-        if (enemyAgent != null)
-        {
-            var es = enemyAgent.GetComponent<shootScript>();
-            if (es != null) enemyTeam = es.team;
-        }
-
-        if (enemyTeam == -1)
-        {
-            enemyTeam = (shootScript != null && shootScript.team == 0) ? 1 : 0;
-        }
-
-        float targetZ = (enemyTeam == 0) ? 72f : -40f;
-        transform.position = new Vector3(transform.position.x, 0f, targetZ);
-
-        if (moveScript != null)
-        {
-            moveScript.velocity = Vector3.zero;
-            moveScript.move = Vector3.zero;
-            moveScript.horizontal = 0;
-            moveScript.vertical = 0;
-        }
-
-        farDummy = true;
-        shooting = false;
-
+        // Timer control (unchanged)
         behaviorTimer += Time.fixedDeltaTime;
         if (behaviorTimer >= behaviorDuration)
         {
@@ -524,6 +538,7 @@ public class TestAgent : Agent
             hybridTimer = 0f;
         }
     }
+
 
     private void RestoreOriginalPositionIfNeeded()
     {

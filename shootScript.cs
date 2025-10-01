@@ -351,7 +351,7 @@ public class shootScript : NetworkBehaviour
                     if (dotVelToEnemy > 0.5f)
                     {
                         aiScript.SafeAddReward(0.001f);
-                        if (dist > 40 && aiScript.vertical == 1 && dotVelToEnemy > 0.8f)
+                        if (dist > 40 && dotVelToEnemy > 0.8f)
                             aiScript.SafeAddReward(0.004f);
                     }
                     else
@@ -947,17 +947,17 @@ public class shootScript : NetworkBehaviour
             ammo = 3;
         if (aiTrainingMode)
         {
-            transform.position = new Vector3(UnityEngine.Random.value * 20 + world * 30, 0, UnityEngine.Random.value * 32);
+            transform.position = new Vector3(UnityEngine.Random.value * 20 + world * 200, 0, UnityEngine.Random.value * 32);
         }
         else
         {
             if (team == 0)
             {
-                transform.position = new Vector3(10 + world * 30, 0, 0);
+                transform.position = new Vector3(10 + world * 200, 0, 0);
             }
             else
             {
-                transform.position = new Vector3(10 + world * 30, 0, 32);
+                transform.position = new Vector3(10 + world * 200, 0, 32);
             }
         }
     }
