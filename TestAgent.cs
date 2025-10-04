@@ -214,23 +214,39 @@ public class TestAgent : Agent
 
         if (shootScript != null && moveScript != null && enemyAgent != null)
         {
+            // --- Movement ---
             moveScript.horizontal = actions.DiscreteActions[0] - 1;
             moveScript.vertical = actions.DiscreteActions[1] - 1;
             horizontal = actions.DiscreteActions[0] - 1;
             vertical = actions.DiscreteActions[1] - 1;
-            shooting = actions.DiscreteActions[2] == 1;
-            Debug.Log("H: " + horizontal + " V: " + vertical + " Shoot: " + shooting);
 
+            // --- Shooting button ---
+            shooting = actions.DiscreteActions[2] == 1;
+
+            //Debug.Log("H: " + horizontal + " V: " + vertical + " Shoot: " + shooting);
+
+            // --- Compute base angle to enemy ---
             float baseAngle = Quaternion.LookRotation(enemyAgent.transform.position - transform.position, Vector3.up).eulerAngles.y;
-            float rotationOffset = 0 * 180f + (naughty ? 180f : 0f);
+            float rotationOffset = (naughty ? 180f : 0f);
             float desiredAngle = baseAngle + rotationOffset;
 
-            float passAngle = desiredAngle - (shootScript.team == 1 ? 180f : 0f);
+            // --- Apply continuous action[0] for ±30° adjustment ---
+            float aimAdjustment = 0f;
+            if (actions.ContinuousActions.Length > 0)
+            {
+                // Continuous action normalized in [-1,1]
+                aimAdjustment = Mathf.Clamp(actions.ContinuousActions[0], -1f, 1f) * 30f;
+            }
+
+            // --- Final angle accounting for team ---
+            float passAngle = desiredAngle + aimAdjustment - (shootScript.team == 1 ? 180f : 0f);
             passAngle = Mathf.Repeat(passAngle, 360f);
 
+            // --- Fire ---
             shootScript.AIFire(passAngle, actions.DiscreteActions[2]);
         }
     }
+
 
     public override void CollectObservations(VectorSensor sensor)
     {

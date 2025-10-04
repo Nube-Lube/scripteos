@@ -279,7 +279,7 @@ public class shootScript : NetworkBehaviour
                     gameManager.enemyBountyText.text = aiScript.notes;//"Dist: " + ((int)(Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) * 1000)) / 1000 + ", Reward: " + aiScript.GetCumulativeReward() + ", Do: " + aiScript.output;
                 }
             }
-            if (aiScript.shooting)
+            if (aiScript.shooting && gameManager.visioning)
             {
                 Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
                 float maxAngle = 4f;
