@@ -156,6 +156,7 @@ public class shootScript : NetworkBehaviour
 
     void Update()
     {
+        
         Init();
         if ((isLocalPlayer || isAI) && !dead)
         {
@@ -278,6 +279,15 @@ public class shootScript : NetworkBehaviour
                     gameManager.enemyBountyText.text = aiScript.notes;//"Dist: " + ((int)(Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) * 1000)) / 1000 + ", Reward: " + aiScript.GetCumulativeReward() + ", Do: " + aiScript.output;
                 }
             }
+            if (aiScript.shooting)
+            {
+                Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
+                float maxAngle = 4f;
+                float randomAngle = UnityEngine.Random.Range(-maxAngle, maxAngle);
+                Quaternion rot = Quaternion.Euler(0f, randomAngle, 0f);
+                Vector3 shotDir = rot * toEnemy;
+                gameManager.SendShot((int)(shotDir.x * 100), (int)(shotDir.z * 100));
+            }
         }
 
     }
@@ -351,8 +361,8 @@ public class shootScript : NetworkBehaviour
                     if (dotVelToEnemy > 0.5f)
                     {
                         aiScript.SafeAddReward(0.001f);
-                        if (dist > 40 && dotVelToEnemy > 0.8f)
-                            aiScript.SafeAddReward(0.004f);
+                        if (dist > 40 && dotVelToEnemy > 0.8f && health/maxHealth > 0.35)
+                            aiScript.SafeAddReward(0.008f);
                     }
                     else
                         aiScript.SafeAddReward(-0.005f);
@@ -372,7 +382,7 @@ public class shootScript : NetworkBehaviour
                 }
 
                 // 3. Extra penalty if actively running away
-                if (dotVelToEnemy < -0.3f)
+                if (dotVelToEnemy < -0.3f && health/maxHealth > 0.35)
                 {
                     aiScript.SafeAddReward(-0.002f);
                 }
@@ -381,14 +391,14 @@ public class shootScript : NetworkBehaviour
                 if ((float)health / maxHealth < 0.35f)
                 {
                     // Penalty for advancing at low health
-                    if (dotVelToEnemy > 0.5f || dist < 4f)
+                    if (dotVelToEnemy > 0.5f || dist < 11f)
                     {
-                        aiScript.SafeAddReward(-0.02f);
+                        aiScript.SafeAddReward(-0.005f);
                     }
                     // Reward for retreating at low health, only if close (< 12 units)
-                    else if (dotVelToEnemy < -0.5f && dist < 12f)
+                    else if (dotVelToEnemy < -0.5f && dist < 11f)
                     {
-                        aiScript.SafeAddReward(0.02f);
+                        aiScript.SafeAddReward(0.005f);
                     }
                 }
             }
@@ -454,6 +464,7 @@ public class shootScript : NetworkBehaviour
         }
         else
             transform.eulerAngles = new Vector3(transform.eulerAngles.x, d, transform.eulerAngles.z);
+
         if (fireTime + unloadSpd < Time.time && superTime + superUnloadSpd < Time.time && ammo > 1 && NetworkServer.active && !dead && s == 1)
         {
             if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 9)
@@ -486,6 +497,7 @@ public class shootScript : NetworkBehaviour
                 AIShoot(d, netId);
                 AIDir = d;
             }
+
             regenTimer = Time.time;
         }
     }

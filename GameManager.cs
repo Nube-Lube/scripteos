@@ -1,5 +1,6 @@
 using Mirror;
 using Mirror.BouncyCastle.Asn1.Mozilla;
+using Mirror.Examples.PredictionBenchmark;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -19,7 +20,7 @@ using WindowsInput.Native;
 public class GameManager : NetworkBehaviour
 {
     [Header("variable")]
-    public float variable;
+    public int variable, variable2;
     [Header("References")]
     public YOLOClient yoloClient;
     public MakeUI makeUI;
@@ -72,11 +73,16 @@ public class GameManager : NetworkBehaviour
     public Vector3 agentPos;
     public float detectSize, detectXOff, detectYOff, level, gcTimer;
     public bool firstFrame;
-    public float noEnemyDuration = 6f;   
+    public float noEnemyDuration = 6f;
+    [SerializeField] private float shotCooldown; // default 0.5s between shots
+    public float lastShotTime = -999f;
     private float noEnemyTimer = 0f;    
     private System.Random rng = new System.Random();
+    private WindowInputSender bluestacksInput;
     void Start()
     {
+        bluestacksInput = gameObject.GetComponent<WindowInputSender>();
+
         gcTimer = 0;
         Init();
         firstFrame = true;
@@ -86,13 +92,11 @@ public class GameManager : NetworkBehaviour
             fadeInPanel.GetComponent<Animation>().Play();
         }
         //FillEmptyGame();
-
         if (AIControl)
         {
             controlling = false;
             StartCoroutine("control");
         }
-
     }
 
     // Update is called once per frame
@@ -100,9 +104,9 @@ public class GameManager : NetworkBehaviour
     {
         if (Time.realtimeSinceStartup > gcTimer)
         {
-            System.GC.Collect();
-            Resources.UnloadUnusedAssets();
-            gcTimer = Time.realtimeSinceStartup + 30;
+/*            System.GC.Collect();
+            Resources.UnloadUnusedAssets();*/
+            gcTimer = Time.realtimeSinceStartup + 1;
         }
         if (Input.GetKeyDown(KeyCode.Escape))
         {
@@ -257,7 +261,7 @@ public class GameManager : NetworkBehaviour
                 Vector3 enemyPos = new Vector3(10, 0, 72 + playerWorld.z); // fallback
 
                 // If we have a trusted last seen enemy pos
-                if (Time.time - lastSeenTime < 10f) // expires after 6s
+                if (Time.time - lastSeenTime < 5f) // expires after 6s
                 {
                     Vector3 toEnemy = lastSeenEnemyPos - playerWorld;
                     float distTiles = toEnemy.magnitude / detectSize;
@@ -265,7 +269,7 @@ public class GameManager : NetworkBehaviour
                     if (distTiles > 10f)
                     {
                         Vector3 dir = toEnemy.normalized;
-                        enemyPos = playerWorld + dir * 72f;
+                        enemyPos = playerWorld + dir * 72;
                     }
                 }
 
@@ -282,6 +286,8 @@ public class GameManager : NetworkBehaviour
             if (blueStars > 19) winBlue();
             else if (redStars > 19) winRed();
         }
+
+        HandleEyeTest();
     }
 
 
@@ -500,6 +506,39 @@ public class GameManager : NetworkBehaviour
         }
     }
 
+    private Vector3 eyeTestPos; // persistent position
+
+    private void HandleEyeTest()
+    {
+        if (!eyeTest || activeObjects.Count == 0) return;
+
+        GameObject soy = activeObjects[0];
+        if (soy == null) return;
+
+        // Initialize position on first call
+        if (eyeTestPos == Vector3.zero)
+            eyeTestPos = soy.transform.position;
+
+        Vector3 move = Vector3.zero;
+
+        if (Input.GetKey(KeyCode.UpArrow)) move += Vector3.forward * eyeTestSpeed;
+        if (Input.GetKey(KeyCode.DownArrow)) move += Vector3.back * eyeTestSpeed;
+        if (Input.GetKey(KeyCode.LeftArrow)) move += Vector3.left * eyeTestSpeed;
+        if (Input.GetKey(KeyCode.RightArrow)) move += Vector3.right * eyeTestSpeed;
+
+        // Apply movement to the persistent position
+        eyeTestPos += move;
+
+        // Clamp position if needed (optional)
+        // eyeTestPos.x = Mathf.Clamp(eyeTestPos.x, -50f, 50f);
+        // eyeTestPos.z = Mathf.Clamp(eyeTestPos.z, -50f, 50f);
+
+        // Move soypro to the updated position
+        soy.transform.position = eyeTestPos;
+        soy.GetComponent<soypro>().UpdatePosition(eyeTestPos);
+    }
+
+
     public IEnumerator control()
     {
         float normalInterval = 0.05f;   // 20 Hz update rate
@@ -534,7 +573,7 @@ public class GameManager : NetworkBehaviour
             // Normal input behavior
             getInputs();
             // --- Shift spam cycle ---
-            if ((elapsed % cycleLength) < shiftDuration && timer > 0)
+            if ((elapsed % cycleLength) < shiftDuration && timer > 60)
             {
                 if (shifting)
                     SimulateKeyUp(VirtualKeyCode.SHIFT);
@@ -573,6 +612,7 @@ public class GameManager : NetworkBehaviour
             default: return VirtualKeyCode.OEM_2; // /
         }
     }
+
 
     // --- Emote coroutine ---
     private IEnumerator DoEmote(VirtualKeyCode emoteKey)
@@ -661,7 +701,7 @@ public class GameManager : NetworkBehaviour
                 SimulateKeyUp(VirtualKeyCode.VK_D);
             }
 
-            if (ai.shooting/* && (foundEnemy || noEnemyDuration > 15)*/)
+/*            if (ai.shooting)
             {
                 if (eyeShootTimer < 1)
                 {
@@ -680,44 +720,42 @@ public class GameManager : NetworkBehaviour
             {
                 SimulateKeyUp(VirtualKeyCode.VK_I);
                 SimulateKeyUp(VirtualKeyCode.VK_V);
-            }
+            }*/
         }
-/*        else
-        {
-            if (Input.GetKey(KeyCode.P))
-            {
-                SimulateKeyDown(VirtualKeyCode.VK_W);
-            }
-            if (Input.GetKey(KeyCode.L))
-            {
-                SimulateKeyDown(VirtualKeyCode.VK_A);
-            }
-            if (Input.GetKey(KeyCode.Semicolon))
-            {
-                SimulateKeyDown(VirtualKeyCode.VK_S);
-            }
-            if (Input.GetKey(KeyCode.Quote))
-            {
-                SimulateKeyDown(VirtualKeyCode.VK_D);
-            }
+    }
 
-            if (!Input.GetKeyUp(KeyCode.P))
-            {
-                SimulateKeyUp(VirtualKeyCode.VK_W);
-            }
-            if (!Input.GetKeyUp(KeyCode.L))
-            {
-                SimulateKeyUp(VirtualKeyCode.VK_A);
-            }
-            if (!Input.GetKeyUp(KeyCode.Semicolon))
-            {
-                SimulateKeyUp(VirtualKeyCode.VK_S);
-            }
-            if (!Input.GetKeyUp(KeyCode.Quote))
-            {
-                SimulateKeyUp(VirtualKeyCode.VK_D);
-            }
-        }*/
+    public void SendClick()
+    {
+        bluestacksInput.SendLeftClick(variable, variable2);
+    }
+    public void SendShot(int x, int y)
+    {
+        // Check cooldown
+        if (Time.time - lastShotTime < shotCooldown)
+        {
+            return;
+        }
+        lastShotTime = Time.time;
+
+        // Run coroutine that does drag + presses keys after
+        StartCoroutine(SendShotRoutine(x, y));
+    }
+
+    private IEnumerator SendShotRoutine(int x, int y)
+    {
+        // Perform the drag first
+        yield return StartCoroutine(bluestacksInput.SendMouseDrag(
+            variable,
+            variable2,
+            variable + x,
+            variable2 - y,
+            0.04f,
+            0.02f
+        ));
+
+        // Now press keys AFTER drag finishes
+        SimulateKeyPress(VirtualKeyCode.VK_I);
+        SimulateKeyPress(VirtualKeyCode.VK_V);
     }
 
 

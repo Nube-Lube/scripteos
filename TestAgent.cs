@@ -539,7 +539,6 @@ public class TestAgent : Agent
         }
     }
 
-
     private void RestoreOriginalPositionIfNeeded()
     {
         if (originalPositionSaved)
