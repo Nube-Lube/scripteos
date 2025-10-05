@@ -19,6 +19,7 @@ public class TestAgent : Agent
     public bool shooting;
     public int state;
     public int horizontal, vertical;
+    public float aim;
 
     private float behaviorTimer = 0f;
     private const float behaviorDuration = 30f;
@@ -219,6 +220,7 @@ public class TestAgent : Agent
             moveScript.vertical = actions.DiscreteActions[1] - 1;
             horizontal = actions.DiscreteActions[0] - 1;
             vertical = actions.DiscreteActions[1] - 1;
+            aim = actions.ContinuousActions.Length > 0 ? Mathf.Clamp(actions.ContinuousActions[0], -1f, 1f) : 0f;
 
             // --- Shooting button ---
             shooting = actions.DiscreteActions[2] == 1;
@@ -311,6 +313,10 @@ public class TestAgent : Agent
         Debug.Log((enemyAgent != null ? Vector3.Distance(transform.position, enemyAgent.transform.position) : -1f));
         notes += "\nReward: " + Mathf.Round(GetCumulativeReward() * 1000) / 1000f;
         notes += "\nHealth: " + shootScript.health;
+        notes += (
+$"Move(H:{horizontal}, V:{vertical}), " +
+$"\nShoot:{shooting}, " +
+$"\nAngle:{aim:F1}");
         if (backboneControlled)
             notes += "\nMIND CONTROLLED";
     }

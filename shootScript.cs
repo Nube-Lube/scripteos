@@ -492,9 +492,9 @@ public class shootScript : NetworkBehaviour
                     aiScript.SafeAddReward(-0.2f);
                 }
             }
-            else if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) > 13)
+            else if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) > 15)
             {
-                aiScript.SafeAddReward(-3f);
+                aiScript.SafeAddReward(-2f);
             }
             Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
             float alignment = Vector3.Dot(transform.forward, toEnemy);
