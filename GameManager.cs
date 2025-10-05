@@ -250,7 +250,7 @@ public class GameManager : NetworkBehaviour
                     case 2: activeObjects[i].tag = "enemy"; activeObjects[i].GetComponent<MeshRenderer>().material.color = Color.red; break;
                 }
             }
-
+            mainCharacter.GetComponent<shootScript>().health = 7400;
             // --- Fake enemy logic ---
             if (!foundEnemy)
             {
@@ -270,6 +270,7 @@ public class GameManager : NetworkBehaviour
                     {
                         Vector3 dir = toEnemy.normalized;
                         enemyPos = playerWorld + dir * 72;
+                        mainCharacter.GetComponent<shootScript>().health = 2000;
                     }
                 }
 

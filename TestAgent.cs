@@ -307,7 +307,8 @@ public class TestAgent : Agent
         {
             for (int j = 0; j < 6; j++) sensor.AddObservation(0f);
         }
-
+        notes += "\nDistance to Enemy: " + (enemyAgent != null ? Vector3.Distance(transform.position, enemyAgent.transform.position) : -1f);
+        Debug.Log((enemyAgent != null ? Vector3.Distance(transform.position, enemyAgent.transform.position) : -1f));
         notes += "\nReward: " + Mathf.Round(GetCumulativeReward() * 1000) / 1000f;
         notes += "\nHealth: " + shootScript.health;
         if (backboneControlled)

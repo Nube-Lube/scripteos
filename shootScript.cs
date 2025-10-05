@@ -401,6 +401,19 @@ public class shootScript : NetworkBehaviour
                         aiScript.SafeAddReward(0.005f);
                     }
                 }
+
+                float horizontalDist = Mathf.Abs(transform.position.x - aiScript.enemyAgent.transform.position.x);
+
+                if (horizontalDist > 4f)
+                {
+                    float moveDirX = moveScript.velocity.normalized.x;
+                    float signToEnemy = Mathf.Sign(aiScript.enemyAgent.transform.position.x - transform.position.x);
+
+                    if (Mathf.Sign(moveDirX) == signToEnemy && Mathf.Abs(moveDirX) > 0.2f)
+                    {
+                        aiScript.SafeAddReward(0.005f); // moderate reward per step
+                    }
+                }
             }
 
             if (health < 1 && !dead)
@@ -479,9 +492,9 @@ public class shootScript : NetworkBehaviour
                     aiScript.SafeAddReward(-0.2f);
                 }
             }
-            else if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) > 30)
+            else if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) > 13)
             {
-                aiScript.SafeAddReward(-1f);
+                aiScript.SafeAddReward(-3f);
             }
             Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
             float alignment = Vector3.Dot(transform.forward, toEnemy);
