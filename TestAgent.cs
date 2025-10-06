@@ -220,7 +220,7 @@ public class TestAgent : Agent
             moveScript.vertical = actions.DiscreteActions[1] - 1;
             horizontal = actions.DiscreteActions[0] - 1;
             vertical = actions.DiscreteActions[1] - 1;
-            aim = actions.ContinuousActions.Length > 0 ? Mathf.Clamp(actions.ContinuousActions[0], -1f, 1f) : 0f;
+            aim = actions.ContinuousActions[0];
 
             // --- Shooting button ---
             shooting = actions.DiscreteActions[2] == 1;
