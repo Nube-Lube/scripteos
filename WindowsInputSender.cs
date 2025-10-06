@@ -32,6 +32,10 @@ public class WindowInputSender : MonoBehaviour
     private const uint WM_RBUTTONDOWN = 0x0204;
     private const uint WM_RBUTTONUP = 0x0205;
 
+    // Keyboard messages
+    private const uint WM_KEYDOWN = 0x0100;
+    private const uint WM_KEYUP = 0x0101;
+
     private IntPtr targetHwnd;
     private IntPtr childHwnd;
 
@@ -92,7 +96,6 @@ public class WindowInputSender : MonoBehaviour
         return IntPtr.Zero;
     }
 
-
     // Optional: get window text using user32
     [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
     private static extern int GetWindowText(IntPtr hWnd, System.Text.StringBuilder lpString, int nMaxCount);
@@ -120,6 +123,7 @@ public class WindowInputSender : MonoBehaviour
         if (childHwnd == IntPtr.Zero) return;
         PostMessage(childHwnd, WM_MOUSEMOVE, IntPtr.Zero, ToClientLParam(x, y));
     }
+
     public IEnumerator SendMouseDrag(int x0, int y0, int x1, int y1, float duration, float holdTime = 0f)
     {
         if (childHwnd == IntPtr.Zero) yield break;
@@ -146,7 +150,6 @@ public class WindowInputSender : MonoBehaviour
         PostMessage(childHwnd, WM_LBUTTONUP, IntPtr.Zero, ToClientLParam(x1, y1));
     }
 
-
     public void SendLeftClick(int x, int y)
     {
         if (childHwnd == IntPtr.Zero) return;
@@ -167,13 +170,25 @@ public class WindowInputSender : MonoBehaviour
     public void SendKeyDown(KeyCode key)
     {
         if (childHwnd == IntPtr.Zero) return;
-        PostMessage(childHwnd, 0x0100, (IntPtr)KeyCodeToVK(key), IntPtr.Zero); // WM_KEYDOWN
+        PostMessage(childHwnd, WM_KEYDOWN, (IntPtr)KeyCodeToVK(key), IntPtr.Zero);
     }
 
     public void SendKeyUp(KeyCode key)
     {
         if (childHwnd == IntPtr.Zero) return;
-        PostMessage(childHwnd, 0x0101, (IntPtr)KeyCodeToVK(key), IntPtr.Zero); // WM_KEYUP
+        PostMessage(childHwnd, WM_KEYUP, (IntPtr)KeyCodeToVK(key), IntPtr.Zero);
+    }
+
+    public void SendKeyPress(KeyCode key, float delay = 0.05f)
+    {
+        StartCoroutine(KeyPressCoroutine(key, delay));
+    }
+
+    private IEnumerator KeyPressCoroutine(KeyCode key, float delay)
+    {
+        SendKeyDown(key);
+        yield return new WaitForSecondsRealtime(delay);
+        SendKeyUp(key);
     }
 
     private int KeyCodeToVK(KeyCode key)
@@ -192,7 +207,21 @@ public class WindowInputSender : MonoBehaviour
             case KeyCode.RightControl: return 0xA3;
             case KeyCode.LeftAlt: return 0xA4;
             case KeyCode.RightAlt: return 0xA5;
+            case KeyCode.I: return 0x49;       // Added I
+            case KeyCode.V: return 0x56;       // Added V
+            case KeyCode.R: return 0x52;       // Added R
+            case KeyCode.H: return 0x48;
+            case KeyCode.BackQuote: return 0xC0;
+            case KeyCode.Minus: return 0xBD;
+            case KeyCode.Equals: return 0xBB;
+            case KeyCode.LeftBracket: return 0xDB;
+            case KeyCode.RightBracket: return 0xDD;
+            case KeyCode.Backslash: return 0xDC;
+            case KeyCode.Semicolon: return 0xBA;
+            case KeyCode.Quote: return 0xDE;
+            case KeyCode.Slash: return 0xBF;
             default: return (int)key;
         }
     }
+
 }

@@ -13,7 +13,6 @@ using UnityEngine;
 using UnityEngine.Assertions.Must;
 using UnityEngine.UI;
 using UnityEngine.UIElements;
-using WindowsInput;
 using WindowsInput.Native;
 
 [CLSCompliant(false)]
@@ -79,6 +78,7 @@ public class GameManager : NetworkBehaviour
     private float noEnemyTimer = 0f;    
     private System.Random rng = new System.Random();
     private WindowInputSender bluestacksInput;
+
     void Start()
     {
         bluestacksInput = gameObject.GetComponent<WindowInputSender>();
@@ -99,13 +99,10 @@ public class GameManager : NetworkBehaviour
         }
     }
 
-    // Update is called once per frame
     void Update()
     {
         if (Time.realtimeSinceStartup > gcTimer)
         {
-/*            System.GC.Collect();
-            Resources.UnloadUnusedAssets();*/
             gcTimer = Time.realtimeSinceStartup + 1;
         }
         if (Input.GetKeyDown(KeyCode.Escape))
@@ -145,8 +142,6 @@ public class GameManager : NetworkBehaviour
         if (firstFrame && isServer && !cam.GetComponent<cameraScript>().aiTrainingMode && !AIControl)
         {
             FillEmptyGame();
-/*            GameObject g = Instantiate(aiPlayer);
-            NetworkServer.Spawn(g);*/
         }
         if (firstFrame)
             firstFrame = false;
@@ -164,7 +159,6 @@ public class GameManager : NetworkBehaviour
         {
             foundEnemy = false;
 
-            // Check if any enemy (label == 2) exists
             foreach (YOLOClient.BoundingBox box in yoloClient.currentBoundingBoxes)
             {
                 if (box.label == 2)
@@ -174,7 +168,6 @@ public class GameManager : NetworkBehaviour
                 }
             }
 
-            // Spawn/despawn objects to match YOLO count (+1 if no enemy found)
             if (!foundEnemy && activeObjects.Count <= yoloClient.currentBoundingBoxes.Count)
             {
                 activeObjects.Add(Instantiate(proGamer));
@@ -189,7 +182,6 @@ public class GameManager : NetworkBehaviour
                 activeObjects.Add(Instantiate(proGamer));
             }
 
-            // --- RELATIVE POSITIONING LOGIC ---
             Vector2 playerPos = Vector2.zero;
             bool playerFound = false;
             foreach (var box in yoloClient.currentBoundingBoxes)
@@ -230,7 +222,6 @@ public class GameManager : NetworkBehaviour
                     activeObjects[i].transform.position = targetPos;
                     activeObjects[i].GetComponent<soypro>().UpdatePosition(targetPos);
 
-                    // --- Record enemy sightings ---
                     if (box.label == 2)
                     {
                         enemyVisibleFrames++;
@@ -242,7 +233,6 @@ public class GameManager : NetworkBehaviour
                     }
                 }
 
-                // Tag + color assignment
                 switch (box.label)
                 {
                     case 0: activeObjects[i].tag = "detectois"; activeObjects[i].GetComponent<MeshRenderer>().material.color = Color.green; break;
@@ -251,17 +241,16 @@ public class GameManager : NetworkBehaviour
                 }
             }
             mainCharacter.GetComponent<shootScript>().health = 7400;
-            // --- Fake enemy logic ---
+
             if (!foundEnemy)
             {
-                enemyVisibleFrames = 0; // reset counter
+                enemyVisibleFrames = 0;
                 GameObject e = activeObjects[activeObjects.Count - 1];
 
                 Vector3 playerWorld = chained ? mainCharacter.transform.position : Vector3.zero;
-                Vector3 enemyPos = new Vector3(10, 0, 72 + playerWorld.z); // fallback
+                Vector3 enemyPos = new Vector3(10, 0, 72 + playerWorld.z);
 
-                // If we have a trusted last seen enemy pos
-                if (Time.time - lastSeenTime < 5f) // expires after 6s
+                if (Time.time - lastSeenTime < 5f)
                 {
                     Vector3 toEnemy = lastSeenEnemyPos - playerWorld;
                     float distTiles = toEnemy.magnitude / detectSize;
@@ -281,7 +270,6 @@ public class GameManager : NetworkBehaviour
             }
         }
 
-        // --- Win condition ---
         if (isServer)
         {
             if (blueStars > 19) winBlue();
@@ -290,11 +278,6 @@ public class GameManager : NetworkBehaviour
 
         HandleEyeTest();
     }
-
-
-
-
-
 
     void Awake()
     {
@@ -307,14 +290,11 @@ public class GameManager : NetworkBehaviour
                 string value = arg.Split('=')[1];
                 if (float.TryParse(value, out float debug))
                 {
-                    // Store or apply difficulty here
-                    // Example: pass to a static config or apply directly
                     level = debug;
                 }
             }
         }
     }
-
 
     public void Init()
     {
@@ -335,16 +315,8 @@ public class GameManager : NetworkBehaviour
             explain = GameObject.FindWithTag("explain").GetComponent<TMP_Text>();
             switch (mode)
             {
-                case 0:
-                    {
-                        explain.text = "Capture the Hot Zone!";
-                        break;
-                    }
-                case 1:
-                    {
-                        explain.text = "Defeat enemies for stars!";
-                        break;
-                    }
+                case 0: explain.text = "Capture the Hot Zone!"; break;
+                case 1: explain.text = "Defeat enemies for stars!"; break;
             }
         }
     }
@@ -397,7 +369,6 @@ public class GameManager : NetworkBehaviour
             shot.AIPlayerReset(1, redTeam);
             NetworkServer.Spawn(g);
         }
-
     }
 
     [Command(requiresAuthority = false)]
@@ -445,8 +416,7 @@ public class GameManager : NetworkBehaviour
 
     public void winBlue()
     {
-        if (gameWon)
-            return;
+        if (gameWon) return;
         winner = 0;
         doClientWin(0);
         Invoke("StopClients", 3);
@@ -454,8 +424,7 @@ public class GameManager : NetworkBehaviour
     }
     public void winRed()
     {
-        if (gameWon)
-            return;
+        if (gameWon) return;
         winner = 1;
         doClientWin(1);
         Invoke("StopClients", 3);
@@ -474,40 +443,23 @@ public class GameManager : NetworkBehaviour
     }
 
     [ClientRpc]
-
     public void doClientWin(int w)
     {
         winText.enabled = true;
         switch (mode)
         {
             case 0:
-                {
-                    if (w == myPlayer.GetComponent<shootScript>().team)
-                    {
-                        winText.text = "Team captured Hot Zone!";
-                    }
-                    else
-                    {
-                        winText.text = "Enemy captured Hot Zone!";
-                    }
-                    break;
-                }
+                winText.text = w == myPlayer.GetComponent<shootScript>().team ?
+                    "Team captured Hot Zone!" : "Enemy captured Hot Zone!";
+                break;
             case 1:
-                {
-                    if (w == myPlayer.GetComponent<shootScript>().team)
-                    {
-                        winText.text = "Team collected 20 stars!";
-                    }
-                    else
-                    {
-                        winText.text = "Enemy collected 20 stars!";
-                    }
-                    break;
-                }
+                winText.text = w == myPlayer.GetComponent<shootScript>().team ?
+                    "Team collected 20 stars!" : "Enemy collected 20 stars!";
+                break;
         }
     }
 
-    private Vector3 eyeTestPos; // persistent position
+    private Vector3 eyeTestPos;
 
     private void HandleEyeTest()
     {
@@ -516,7 +468,6 @@ public class GameManager : NetworkBehaviour
         GameObject soy = activeObjects[0];
         if (soy == null) return;
 
-        // Initialize position on first call
         if (eyeTestPos == Vector3.zero)
             eyeTestPos = soy.transform.position;
 
@@ -527,24 +478,17 @@ public class GameManager : NetworkBehaviour
         if (Input.GetKey(KeyCode.LeftArrow)) move += Vector3.left * eyeTestSpeed;
         if (Input.GetKey(KeyCode.RightArrow)) move += Vector3.right * eyeTestSpeed;
 
-        // Apply movement to the persistent position
         eyeTestPos += move;
 
-        // Clamp position if needed (optional)
-        // eyeTestPos.x = Mathf.Clamp(eyeTestPos.x, -50f, 50f);
-        // eyeTestPos.z = Mathf.Clamp(eyeTestPos.z, -50f, 50f);
-
-        // Move soypro to the updated position
         soy.transform.position = eyeTestPos;
         soy.GetComponent<soypro>().UpdatePosition(eyeTestPos);
     }
 
-
     public IEnumerator control()
     {
-        float normalInterval = 0.05f;   // 20 Hz update rate
-        float cycleLength = 30f;        // cycle length for shift spam
-        float shiftDuration = 7f;       // duration of shift spam
+        float normalInterval = 0.05f;
+        float cycleLength = 30f;
+        float shiftDuration = 7f;
         float elapsed = 0f;
         bool shifting = false;
         timer = 72000;
@@ -556,13 +500,11 @@ public class GameManager : NetworkBehaviour
         {
             elapsed += normalInterval;
 
-            // --- Emote handling ---
             if (!emoting)
             {
-                // Start a weighted emote
                 StartCoroutine(DoEmote(GetWeightedEmote()));
                 emoting = true;
-                emoteTimer = UnityEngine.Random.Range(0.1f, 8f); // wait until next emote
+                emoteTimer = UnityEngine.Random.Range(0.1f, 3f);
             }
             else
             {
@@ -571,157 +513,83 @@ public class GameManager : NetworkBehaviour
                     emoting = false;
             }
 
-            // Normal input behavior
             getInputs();
-            // --- Shift spam cycle ---
+
             if ((elapsed % cycleLength) < shiftDuration && timer > 60)
             {
                 if (shifting)
-                    SimulateKeyUp(VirtualKeyCode.SHIFT);
+                    SimulateKeyUp(KeyCode.H);
                 else
-                    SimulateKeyDown(VirtualKeyCode.SHIFT);
+                    SimulateKeyDown(KeyCode.H);
                 shifting = !shifting;
             }
             else
             {
-                SimulateKeyUp(VirtualKeyCode.SHIFT);
+                SimulateKeyUp(KeyCode.H);
             }
 
             yield return new WaitForSecondsRealtime(normalInterval);
         }
     }
 
-    // --- Weighted emote selection ---
-    private VirtualKeyCode GetWeightedEmote()
+    private KeyCode GetWeightedEmote()
     {
-        float roll = UnityEngine.Random.value; // 0–1
+        float roll = UnityEngine.Random.value;
 
-        if (roll < 0.20f) return VirtualKeyCode.OEM_MINUS; // -
-        if (roll < 0.40f) return VirtualKeyCode.OEM_PLUS;  // =
-        if (roll < 0.60f) return VirtualKeyCode.OEM_4;     // [
+        if (roll < 0.20f) return KeyCode.Minus;
+        if (roll < 0.40f) return KeyCode.Equals;
+        if (roll < 0.60f) return KeyCode.LeftBracket;
 
-        // Remaining 40% split evenly among 5 keys (8% each)
-        float subRoll = (roll - 0.60f) / 0.40f; // normalize to 0–1
+        float subRoll = (roll - 0.60f) / 0.40f;
         int idx = Mathf.FloorToInt(subRoll * 5);
 
         switch (idx)
         {
-            case 0: return VirtualKeyCode.OEM_6; // ]
-            case 1: return VirtualKeyCode.OEM_5; // \
-            case 2: return VirtualKeyCode.OEM_1; // ;
-            case 3: return VirtualKeyCode.OEM_7; // '
-            default: return VirtualKeyCode.OEM_2; // /
+            case 0: return KeyCode.RightBracket;
+            case 1: return KeyCode.Backslash;
+            case 2: return KeyCode.Semicolon;
+            case 3: return KeyCode.Quote;
+            default: return KeyCode.Slash;
         }
     }
 
-
-    // --- Emote coroutine ---
-    private IEnumerator DoEmote(VirtualKeyCode emoteKey)
+    private IEnumerator DoEmote(KeyCode emoteKey)
     {
-        // Press `
-        SimulateKeyDown(VirtualKeyCode.OEM_3); // `
+        SimulateKeyDown(KeyCode.BackQuote);
         yield return new WaitForSecondsRealtime(0.05f);
-        SimulateKeyUp(VirtualKeyCode.OEM_3);
+        SimulateKeyUp(KeyCode.BackQuote);
 
         yield return new WaitForSecondsRealtime(0.2f);
 
-        // Press chosen emote key
         SimulateKeyDown(emoteKey);
         yield return new WaitForSecondsRealtime(0.05f);
         SimulateKeyUp(emoteKey);
-        if (foundEnemy && false)
-        {
-            yield return new WaitForSecondsRealtime(0.1f);
-            SimulateKeyDown(emoteKey);
-            yield return new WaitForSecondsRealtime(0.05f);
-            SimulateKeyUp(emoteKey);
-        }
     }
-
-
-
 
     public void getInputs()
     {
         timer--;
-        if (false && timer <= 0)
-        {
-            return;
-            //controlling = false;
-        }
+        if (false && timer <= 0) return;
 
         if (mainCharacter == null)
             mainCharacter = GameObject.Find("AIPlayer");
 
-
-        // --- Track noEnemy duration ---
-        if (!foundEnemy)
-        {
-            noEnemyTimer += Time.deltaTime;
-        }
-        else
-        {
-            noEnemyTimer = 0f;
-        }
+        if (!foundEnemy) noEnemyTimer += Time.deltaTime;
+        else noEnemyTimer = 0f;
 
         if (true || controlling)
         {
             TestAgent ai = mainCharacter.GetComponent<TestAgent>();
 
-            if (ai.vertical == 1)
-            {
-                SimulateKeyDown(VirtualKeyCode.VK_W);
-            }
-            if (ai.horizontal == -1)
-            {
-                SimulateKeyDown(VirtualKeyCode.VK_A);
-            }
-            if (ai.vertical == -1)
-            {
-                SimulateKeyDown(VirtualKeyCode.VK_S);
-            }
-            if (ai.horizontal == 1)
-            {
-                SimulateKeyDown(VirtualKeyCode.VK_D);
-            }
+            if (ai.vertical == 1) SimulateKeyDown(KeyCode.W);
+            if (ai.horizontal == -1) SimulateKeyDown(KeyCode.A);
+            if (ai.vertical == -1) SimulateKeyDown(KeyCode.S);
+            if (ai.horizontal == 1) SimulateKeyDown(KeyCode.D);
 
-            if (ai.vertical != 1)
-            {
-                SimulateKeyUp(VirtualKeyCode.VK_W);
-            }
-            if (ai.horizontal != -1)
-            {
-                SimulateKeyUp(VirtualKeyCode.VK_A);
-            }
-            if (ai.vertical != -1)
-            {
-                SimulateKeyUp(VirtualKeyCode.VK_S);
-            }
-            if (ai.horizontal != 1)
-            {
-                SimulateKeyUp(VirtualKeyCode.VK_D);
-            }
-
-/*            if (ai.shooting)
-            {
-                if (eyeShootTimer < 1)
-                {
-                    SimulateKeyDown(VirtualKeyCode.VK_I);
-                    SimulateKeyDown(VirtualKeyCode.VK_V);
-                    eyeShootTimer++;
-                }
-                else
-                {
-                    SimulateKeyUp(VirtualKeyCode.VK_I);
-                    SimulateKeyUp(VirtualKeyCode.VK_V);
-                    eyeShootTimer = 0;
-                }
-            }
-            else
-            {
-                SimulateKeyUp(VirtualKeyCode.VK_I);
-                SimulateKeyUp(VirtualKeyCode.VK_V);
-            }*/
+            if (ai.vertical != 1) SimulateKeyUp(KeyCode.W);
+            if (ai.horizontal != -1) SimulateKeyUp(KeyCode.A);
+            if (ai.vertical != -1) SimulateKeyUp(KeyCode.S);
+            if (ai.horizontal != 1) SimulateKeyUp(KeyCode.D);
         }
     }
 
@@ -750,29 +618,40 @@ public class GameManager : NetworkBehaviour
             variable2,
             variable + x,
             variable2 - y,
-            0.04f,
+            0.02f,
             0.02f
         ));
 
-        // Now press keys AFTER drag finishes
-        SimulateKeyPress(VirtualKeyCode.VK_I);
-        SimulateKeyPress(VirtualKeyCode.VK_V);
+        // Now press keys AFTER drag finishes, one after the other
+        yield return StartCoroutine(PressKey(bluestacksInput, KeyCode.R, 0.01f));
+        yield return StartCoroutine(PressKey(bluestacksInput, KeyCode.I, 0.01f));
+        yield return StartCoroutine(PressKey(bluestacksInput, KeyCode.V, 0.01f));
+    }
+
+    // Coroutine helper for pressing a key with proper down & up
+    private IEnumerator PressKey(WindowInputSender inputSender, KeyCode key, float holdTime = 0.05f)
+    {
+        inputSender.SendKeyDown(key);
+        yield return new WaitForSecondsRealtime(holdTime);
+        inputSender.SendKeyUp(key);
     }
 
 
-    private static InputSimulator sim = new InputSimulator();
-    public static void SimulateKeyPress(VirtualKeyCode code)
+    public void SimulateKeyPress(KeyCode key)
     {
-        sim.Keyboard.KeyDown(code);
-        sim.Keyboard.KeyUp(code);
-    }
-    public static void SimulateKeyDown(VirtualKeyCode code)
-    {
-        sim.Keyboard.KeyDown(code);
+        if (bluestacksInput != null)
+            bluestacksInput.SendKeyPress(key);
     }
 
-    public static void SimulateKeyUp(VirtualKeyCode code)
+    public void SimulateKeyDown(KeyCode key)
     {
-        sim.Keyboard.KeyUp(code);
+        if (bluestacksInput != null)
+            bluestacksInput.SendKeyDown(key);
+    }
+
+    public void SimulateKeyUp(KeyCode key)
+    {
+        if (bluestacksInput != null)
+            bluestacksInput.SendKeyUp(key);
     }
 }

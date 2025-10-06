@@ -287,6 +287,10 @@ public class shootScript : NetworkBehaviour
                 Quaternion rot = Quaternion.Euler(0f, randomAngle, 0f);
                 Vector3 shotDir = rot * toEnemy;
                 gameManager.SendShot((int)(shotDir.x * 100), (int)(shotDir.z * 100));
+
+                float aimAlignment = Vector3.Dot(toEnemy, shotDir); // [-1,1]
+                float aimReward = aimAlignment * aimAlignment * aimAlignment - 0.3f;      // only reward if >= 0
+                aiScript.AddReward(aimReward * 1.5f);
             }
         }
 
@@ -498,6 +502,7 @@ public class shootScript : NetworkBehaviour
             }
             Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
             float alignment = Vector3.Dot(transform.forward, toEnemy);
+            aiScript.SafeAddReward((alignment * alignment * alignment - 0.3f) * 2f);
             isShooting = true;
             fireTime = Time.time;
             if (team == 1)
