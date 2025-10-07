@@ -366,7 +366,7 @@ public class shootScript : NetworkBehaviour
                     {
                         aiScript.SafeAddReward(0.001f);
                         if (dist > 40 && dotVelToEnemy > 0.8f && health/maxHealth > 0.35)
-                            aiScript.SafeAddReward(0.008f);
+                            aiScript.SafeAddReward(0.08f);
                     }
                     else
                         aiScript.SafeAddReward(-0.005f);
@@ -502,7 +502,8 @@ public class shootScript : NetworkBehaviour
             }
             Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
             float alignment = Vector3.Dot(transform.forward, toEnemy);
-            aiScript.SafeAddReward((alignment * alignment * alignment - 0.3f) * 5f);
+            if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 15)
+                aiScript.SafeAddReward((alignment * alignment * alignment - 0.3f) * 5f);
             isShooting = true;
             fireTime = Time.time;
             if (team == 1)
