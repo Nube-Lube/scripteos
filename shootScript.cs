@@ -9,7 +9,6 @@ using Unity.VisualScripting;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
-using static UnityEditor.Searcher.SearcherWindow.Alignment;
 using static UnityEngine.Rendering.DebugUI.Table;
 
 [CLSCompliant(false)]
@@ -282,10 +281,9 @@ public class shootScript : NetworkBehaviour
             }
             if (aiScript.shooting && gameManager.visioning)
             {
-                Debug.Log("H: " + aiScript.horizontal + " V: " + aiScript.vertical + " Angle: " + aiScript.aim);
+                Debug.Log("H: " + aiScript.horizontal + " V: " + aiScript.vertical + " Angle: " + aiScript.aim + " Distance: " + (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position)));
                 Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
-                float maxAngle = 4f;
-                float randomAngle = aiScript.aim * 15;//UnityEngine.Random.Range(-maxAngle, maxAngle);
+                float randomAngle = aiScript.aim * 60;//UnityEngine.Random.Range(-maxAngle, maxAngle);
                 Quaternion rot = Quaternion.Euler(0f, randomAngle, 0f);
                 Vector3 shotDir = rot * toEnemy;
                 gameManager.SendShot((int)(shotDir.x * 100), (int)(shotDir.z * 100));
@@ -498,7 +496,7 @@ public class shootScript : NetworkBehaviour
                     aiScript.SafeAddReward(-0.2f);
                 }
             }
-            else if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) > 15)
+            else if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) > 11)
             {
                 aiScript.SafeAddReward(-2f);
             }

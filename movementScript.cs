@@ -62,7 +62,7 @@ public class movementScript : NetworkBehaviour
         {
             DoAI();
         }
-        if (false)
+        if (true)
         {
             if (shootScript.aiTrainingMode)
                 return;

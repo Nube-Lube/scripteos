@@ -127,10 +127,10 @@ public class WindowInputSender : MonoBehaviour
         // Step 1: press down at start
         PostMessage(childHwnd, WM_LBUTTONDOWN, (IntPtr)1, ToClientLParam(x0, y0));
 
-        int steps = Mathf.Max(5, Mathf.RoundToInt(duration / 0.02f)); // ~100fps movement
+        int steps = Mathf.Max(5, Mathf.RoundToInt(duration / 0.01f)); // ~100fps movement
         for (int i = 0; i <= steps; i++)
         {
-            yield return new WaitForSecondsRealtime(0.02f); // 10ms per step
+            yield return new WaitForSecondsRealtime(0.01f); // 10ms per step
             float t = i / (float)steps;
             int xi = Mathf.RoundToInt(Mathf.Lerp(x0, x1, t));
             int yi = Mathf.RoundToInt(Mathf.Lerp(y0, y1, t));

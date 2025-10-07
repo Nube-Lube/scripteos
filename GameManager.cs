@@ -623,10 +623,11 @@ public class GameManager : NetworkBehaviour
             0.02f
         ));
 
+        yield return new WaitForSeconds(0.02f);
         // Now press keys AFTER drag finishes, one after the other
-        /*yield return StartCoroutine(PressKey(bluestacksInput, KeyCode.R, 0.01f));
-        yield return StartCoroutine(PressKey(bluestacksInput, KeyCode.I, 0.01f));
-        yield return StartCoroutine(PressKey(bluestacksInput, KeyCode.V, 0.01f));*/
+        StartCoroutine(PressKey(bluestacksInput, KeyCode.R, 0.02f));
+        StartCoroutine(PressKey(bluestacksInput, KeyCode.I, 0.02f));
+        StartCoroutine(PressKey(bluestacksInput, KeyCode.V, 0.02f));
     }
 
     // Coroutine helper for pressing a key with proper down & up
