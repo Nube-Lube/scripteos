@@ -225,7 +225,6 @@ public class TestAgent : Agent
             // --- Shooting button ---
             shooting = actions.DiscreteActions[2] == 1;
 
-            //Debug.Log("H: " + horizontal + " V: " + vertical + " Shoot: " + shooting);
 
             // --- Compute base angle to enemy ---
             float baseAngle = Quaternion.LookRotation(enemyAgent.transform.position - transform.position, Vector3.up).eulerAngles.y;
@@ -237,7 +236,7 @@ public class TestAgent : Agent
             if (actions.ContinuousActions.Length > 0)
             {
                 // Continuous action normalized in [-1,1]
-                aimAdjustment = Mathf.Clamp(actions.ContinuousActions[0], -1f, 1f) * 30f;
+                aimAdjustment = Mathf.Clamp(actions.ContinuousActions[0], -1f, 1f) * 60f;
             }
 
             // --- Final angle accounting for team ---
@@ -310,7 +309,6 @@ public class TestAgent : Agent
             for (int j = 0; j < 6; j++) sensor.AddObservation(0f);
         }
         notes += "\nDistance to Enemy: " + (enemyAgent != null ? Vector3.Distance(transform.position, enemyAgent.transform.position) : -1f);
-        Debug.Log((enemyAgent != null ? Vector3.Distance(transform.position, enemyAgent.transform.position) : -1f));
         notes += "\nReward: " + Mathf.Round(GetCumulativeReward() * 1000) / 1000f;
         notes += "\nHealth: " + shootScript.health;
         notes += (

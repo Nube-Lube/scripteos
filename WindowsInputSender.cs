@@ -43,12 +43,8 @@ public class WindowInputSender : MonoBehaviour
     [SerializeField] private string windowTitle = "BlueStacks App Player";
     [SerializeField] private string childWindowTitle = "HD-Player";
 
-    void Start()
-    {
-        StartCoroutine(InitializeWindow());
-    }
 
-    private IEnumerator InitializeWindow()
+    public IEnumerator InitializeWindow()
     {
         int attempts = 0;
         while (targetHwnd == IntPtr.Zero && attempts < 10)

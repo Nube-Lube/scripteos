@@ -9,6 +9,7 @@ using Unity.VisualScripting;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
+using static UnityEditor.Searcher.SearcherWindow.Alignment;
 using static UnityEngine.Rendering.DebugUI.Table;
 
 [CLSCompliant(false)]
@@ -281,9 +282,10 @@ public class shootScript : NetworkBehaviour
             }
             if (aiScript.shooting && gameManager.visioning)
             {
+                Debug.Log("H: " + aiScript.horizontal + " V: " + aiScript.vertical + " Angle: " + aiScript.aim);
                 Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
                 float maxAngle = 4f;
-                float randomAngle = UnityEngine.Random.Range(-maxAngle, maxAngle);
+                float randomAngle = aiScript.aim * 15;//UnityEngine.Random.Range(-maxAngle, maxAngle);
                 Quaternion rot = Quaternion.Euler(0f, randomAngle, 0f);
                 Vector3 shotDir = rot * toEnemy;
                 gameManager.SendShot((int)(shotDir.x * 100), (int)(shotDir.z * 100));
@@ -503,7 +505,7 @@ public class shootScript : NetworkBehaviour
             Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
             float alignment = Vector3.Dot(transform.forward, toEnemy);
             if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 10)
-                aiScript.SafeAddReward((alignment * alignment * alignment - 0.3f) * 5f);
+                aiScript.SafeAddReward((alignment - 0.3f) * 5f);
             isShooting = true;
             fireTime = Time.time;
             if (team == 1)
