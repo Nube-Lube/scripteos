@@ -283,14 +283,10 @@ public class shootScript : NetworkBehaviour
             {
                 Debug.Log("H: " + aiScript.horizontal + " V: " + aiScript.vertical + " Angle: " + aiScript.aim + " Distance: " + (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position)));
                 Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
-                float randomAngle = aiScript.aim * 60;//UnityEngine.Random.Range(-maxAngle, maxAngle);
+                float randomAngle = Math.Clamp(aiScript.aim, -1, 1) * 60;//UnityEngine.Random.Range(-maxAngle, maxAngle);
                 Quaternion rot = Quaternion.Euler(0f, randomAngle, 0f);
                 Vector3 shotDir = rot * toEnemy;
                 gameManager.SendShot((int)(shotDir.x * 100), (int)(shotDir.z * 100));
-
-                float aimAlignment = Vector3.Dot(toEnemy, shotDir); // [-1,1]
-                float aimReward = aimAlignment * aimAlignment * aimAlignment - 0.3f;      // only reward if >= 0
-                aiScript.AddReward(aimReward * 1.5f);
             }
         }
 
@@ -365,7 +361,7 @@ public class shootScript : NetworkBehaviour
                     if (dotVelToEnemy > 0.5f)
                     {
                         aiScript.SafeAddReward(0.001f);
-                        if (dist > 40 && dotVelToEnemy > 0.8f && health/maxHealth > 0.35)
+                        if (dist > 15 && dotVelToEnemy > 0.8f && health/maxHealth > 0.35)
                             aiScript.SafeAddReward(0.08f);
                     }
                     else
@@ -503,7 +499,7 @@ public class shootScript : NetworkBehaviour
             Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
             float alignment = Vector3.Dot(transform.forward, toEnemy);
             if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 10)
-                aiScript.SafeAddReward((alignment - 0.3f) * 5f);
+                aiScript.SafeAddReward(((alignment * alignment * alignment) - 0.3f) * 5f);
             isShooting = true;
             fireTime = Time.time;
             if (team == 1)

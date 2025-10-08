@@ -309,6 +309,7 @@ public class TestAgent : Agent
             for (int j = 0; j < 6; j++) sensor.AddObservation(0f);
         }
         notes += "\nDistance to Enemy: " + (enemyAgent != null ? Vector3.Distance(transform.position, enemyAgent.transform.position) : -1f);
+        notes += "\nVelocity relative to enemy: " + ((int)(Vector3.Dot((enemyAgent.transform.position - transform.position).normalized, moveScript.velocity.normalized) * 1000))/1000f + ", " + ((int)(Vector3.Cross((enemyAgent.transform.position - transform.position).normalized, moveScript.velocity.normalized).magnitude * 1000))/1000f;
         notes += "\nReward: " + Mathf.Round(GetCumulativeReward() * 1000) / 1000f;
         notes += "\nHealth: " + shootScript.health;
         notes += (
