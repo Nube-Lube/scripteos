@@ -153,12 +153,12 @@ public class movementScript : NetworkBehaviour
                     transform.position = shootScript.gameManager.agentPos + Vector3.right * shootScript.world * 200 + (transform.position - shootScript.gameManager.agentPos - Vector3.right * shootScript.world * 200) * 4 / Vector3.Distance(transform.position, shootScript.gameManager.agentPos + Vector3.right * shootScript.world * 200);*/
                 if (transform.position.z < 0)
                     transform.position = new Vector3(transform.position.x, transform.position.y, 0);
-                if (transform.position.z > 17)
-                    transform.position = new Vector3(transform.position.x, transform.position.y, 17);
+                if (transform.position.z > 30)
+                    transform.position = new Vector3(transform.position.x, transform.position.y, 30);
                 if (transform.position.x < 0 + shootScript.world * 200)
                     transform.position = new Vector3(0 + shootScript.world * 200, transform.position.y, transform.position.z);
-                if (transform.position.x > 17 + shootScript.world * 200)
-                    transform.position = new Vector3(17 + shootScript.world * 200, transform.position.y, transform.position.z);
+                if (transform.position.x > 30 + shootScript.world * 200)
+                    transform.position = new Vector3(30 + shootScript.world * 200, transform.position.y, transform.position.z);
             }
             else
             {
@@ -401,5 +401,31 @@ public class movementScript : NetworkBehaviour
         wasMoving = moving;
         return toDir;
     }
+#if UNITY_EDITOR
+    private void OnDrawGizmos()
+    {
+        if (!Application.isPlaying) return;
+        if (velocity == Vector3.zero) return;
+
+        // Arrow parameters
+        float arrowLength = 4f;
+        Vector3 start = transform.position + Vector3.up * 1.5f; // slightly above player
+        Vector3 dir = velocity.normalized;
+        Vector3 end = start + dir * arrowLength;
+
+        // Arrow color
+        Gizmos.color = Color.cyan;
+
+        // Draw main shaft
+        Gizmos.DrawRay(start, dir * arrowLength);
+
+        // Draw arrowhead
+        Vector3 right = Quaternion.LookRotation(dir) * Quaternion.Euler(0, 150, 0) * Vector3.forward;
+        Vector3 left = Quaternion.LookRotation(dir) * Quaternion.Euler(0, -150, 0) * Vector3.forward;
+        Gizmos.DrawRay(end, right * 0.5f);
+        Gizmos.DrawRay(end, left * 0.5f);
+    }
+#endif
+
 
 }
