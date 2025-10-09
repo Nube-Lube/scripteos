@@ -358,10 +358,10 @@ public class shootScript : NetworkBehaviour
                 // 2. Strong penalty if too far
                 if (dist > 10f)
                 {
-                    if (dotVelToEnemy > 0.5f)
+                    if (dotVelToEnemy > 0.5f && moveScript.velocity.magnitude > 300)
                     {
                         aiScript.SafeAddReward(0.001f);
-                        if (dist > 13 && dotVelToEnemy > 0.8f && health/maxHealth > 0.35)
+                        if (dist > 11 && dotVelToEnemy > 0.8f && moveScript.velocity.magnitude > 300 && health/maxHealth > 0.35)
                             aiScript.SafeAddReward(0.08f);
                     }
                     else
@@ -385,8 +385,8 @@ public class shootScript : NetworkBehaviour
                 if (dotVelToEnemy < -0.3f && health/maxHealth > 0.35)
                 {
                     aiScript.SafeAddReward(-0.002f);
-                    if (dist > 13)
-                        aiScript.SafeAddReward(-0.02f);
+                    if (dist > 11)
+                        aiScript.SafeAddReward(-0.1f);
                 }
 
                 // 4. NEW: Low health behavior
@@ -501,7 +501,7 @@ public class shootScript : NetworkBehaviour
             Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
             float alignment = Vector3.Dot(transform.forward, toEnemy);
             if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 10)
-                aiScript.SafeAddReward(((alignment * alignment * alignment) - 0.3f) * 5f);
+                aiScript.SafeAddReward((float)(Math.Pow(alignment, 9) - 0.3) * 5);
             isShooting = true;
             fireTime = Time.time;
             if (team == 1)

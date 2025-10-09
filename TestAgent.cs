@@ -309,6 +309,7 @@ public class TestAgent : Agent
             for (int j = 0; j < 6; j++) sensor.AddObservation(0f);
         }
         notes += "\nDistance to Enemy: " + (enemyAgent != null ? Vector3.Distance(transform.position, enemyAgent.transform.position) : -1f);
+        notes += "\nVelocity: " + ((int)(moveScript.velocity.magnitude * 1000))/1000f;
         notes += "\nVelocity relative to enemy: " + ((int)(Vector3.Dot((enemyAgent.transform.position - transform.position).normalized, moveScript.velocity.normalized) * 1000))/1000f + ", " + ((int)(Vector3.Cross((enemyAgent.transform.position - transform.position).normalized, moveScript.velocity.normalized).magnitude * 1000))/1000f;
         notes += "\nReward: " + Mathf.Round(GetCumulativeReward() * 1000) / 1000f;
         notes += "\nHealth: " + shootScript.health;
@@ -574,4 +575,57 @@ $"\nAngle:{aim:F1}");
     {
         if (!backboneControlled) AddReward(r);
     }
+    private void OnGUI()
+    {
+        if (Camera.current == null) return; // Prevents scene view errors
+
+        // Draw only for local or player agents if you wish:
+        if (gameObject.tag != "player") return;
+
+        float boxSize = 32f;
+        float padding = 4f;
+        float startX = Screen.width - (boxSize * 3 + padding * 4);
+        float startY = 20f;
+
+        // Colors
+        Color inactive = new Color(0.3f, 0.3f, 0.3f, 0.8f); // gray
+        Color active = new Color(0f, 1f, 0f, 0.9f); // green
+
+        // Helper local function to draw key boxes
+        void DrawKey(string label, Rect rect, bool pressed)
+        {
+            Color prev = GUI.color;
+            GUI.color = pressed ? active : inactive;
+            GUI.Box(rect, GUIContent.none);
+            GUI.color = Color.white;
+            GUI.Label(rect, label, new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontSize = 14,
+                normal = { textColor = pressed ? Color.green : Color.gray }
+            });
+            GUI.color = prev;
+        }
+
+        // Layout (top-right cluster)
+        //     W
+        //   A S D
+        Rect wRect = new Rect(startX + boxSize + padding * 2, startY, boxSize, boxSize);
+        Rect aRect = new Rect(startX, startY + boxSize + padding, boxSize, boxSize);
+        Rect sRect = new Rect(startX + boxSize + padding * 2, startY + boxSize + padding, boxSize, boxSize);
+        Rect dRect = new Rect(startX + boxSize * 2 + padding * 4, startY + boxSize + padding, boxSize, boxSize);
+
+        // Determine which keys are “pressed” by the agent’s horizontal/vertical
+        bool wPressed = vertical > 0;
+        bool sPressed = vertical < 0;
+        bool aPressed = horizontal < 0;
+        bool dPressed = horizontal > 0;
+
+        DrawKey("W", wRect, wPressed);
+        DrawKey("A", aRect, aPressed);
+        DrawKey("S", sRect, sPressed);
+        DrawKey("D", dRect, dPressed);
+    }
+
 }
+
