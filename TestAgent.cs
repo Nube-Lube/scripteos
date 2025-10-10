@@ -29,7 +29,18 @@ public class TestAgent : Agent
     public bool farDummy = false;
 
     public bool backboneControlled = false, usingBackbone = true;
-    public enum BackboneBehaviorType { Strafe, ChargeAt, ChargeAway, ZigZag, StraightWithStutter, AdvanceUpMap, ErraticTeleport }
+    public enum BackboneBehaviorType
+    {
+        Strafe,
+        ChargeAt,
+        ChargeAway,
+        ZigZag,
+        StraightWithStutter,
+        AdvanceUpMap,
+        ErraticTeleport,
+        VanishAppearCycle
+    }
+
     public BackboneBehaviorType activeBehavior;
 
     public bool hybridMode = false;
@@ -382,7 +393,7 @@ $"\nAngle:{aim:F1}");
             behaviorTimer += Time.fixedDeltaTime;
             if (behaviorTimer >= behaviorDuration || activeBehavior == default(BackboneBehaviorType) && behaviorTimer == 0f)
             {
-                activeBehavior = (BackboneBehaviorType)rng.Next(Enum.GetNames(typeof(BackboneBehaviorType)).Length);
+                activeBehavior = BackboneBehaviorType.VanishAppearCycle;//(BackboneBehaviorType)rng.Next(Enum.GetNames(typeof(BackboneBehaviorType)).Length);
                 behaviorTimer = 0f;
             }
         }
@@ -416,6 +427,11 @@ $"\nAngle:{aim:F1}");
             case BackboneBehaviorType.ErraticTeleport:
                 DoErraticTeleportBehavior();
                 break;
+
+            case BackboneBehaviorType.VanishAppearCycle:
+                DoVanishAppearCycleBehavior();
+                return;
+
         }
 
         AimAndShootAtEnemy();
@@ -561,6 +577,52 @@ $"\nAngle:{aim:F1}");
             hybridTimer = 0f;
         }
     }
+
+    private void DoVanishAppearCycleBehavior()
+    {
+        if (moveScript == null || shootScript == null) return;
+
+        int teamDir = (shootScript.team == 0) ? 1 : 1; // team 0 moves +Z, team 1 moves -Z
+        float phaseDuration = 2f + UnityEngine.Random.Range(0f, 3f); // 2–5 seconds active
+        behaviorTimer += Time.fixedDeltaTime;
+
+        // First few seconds = anchored phase
+        if (behaviorTimer < phaseDuration)
+        {
+            // Hold steady at AdvanceUpMap anchor
+            float baseZ = (shootScript.team == 0) ? 72f : -40f;
+            transform.position = new Vector3(transform.position.x, 0f, baseZ);
+
+            moveScript.horizontal = 0;
+            moveScript.vertical = 0;
+            shooting = false;
+        }
+        else
+        {
+            // Now teleport into the "active" phase
+            if (behaviorTimer < phaseDuration + 3f)
+            {
+                if (!farDummy)
+                {
+                    float xOffset = UnityEngine.Random.Range(-10f, 10f);
+                    Vector3 offset = new Vector3(xOffset, 0f, 13f * teamDir);
+                    transform.position += offset;
+                    farDummy = true;
+
+                    // pick a random regular play behavior for the reappear window
+                    activeBehavior = RandomNonAdvanceBehavior();
+                    behaviorTimer = 0f; // reset timer so sub-behavior runs cleanly
+                }
+            }
+            else
+            {
+                // After active phase ends, reset and repeat vanish phase
+                farDummy = false;
+                behaviorTimer = 0f;
+            }
+        }
+    }
+
 
     private void RestoreOriginalPositionIfNeeded()
     {

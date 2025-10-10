@@ -358,6 +358,8 @@ public class shootScript : NetworkBehaviour
                 // 2. Strong penalty if too far
                 if (dist > 10f)
                 {
+                    if (moveScript.velocity.magnitude < 50)
+                        aiScript.SafeAddReward(-0.2f);
                     if (dotVelToEnemy > 0.5f && moveScript.velocity.magnitude > 300)
                     {
                         aiScript.SafeAddReward(0.001f);
