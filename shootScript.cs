@@ -484,7 +484,7 @@ public class shootScript : NetworkBehaviour
 
         if (fireTime + unloadSpd < Time.time && superTime + superUnloadSpd < Time.time && ammo > 1 && NetworkServer.active && !dead && s == 1)
         {
-            if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 9)
+            if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 11)
             {
                 aiScript.SafeAddReward(0.1f * (10 - Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position)));
                 if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 4)
@@ -502,7 +502,7 @@ public class shootScript : NetworkBehaviour
             }
             Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
             float alignment = Vector3.Dot(transform.forward, toEnemy);
-            if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 10)
+            if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 11)
                 aiScript.SafeAddReward((float)(Math.Pow(alignment, 9) - 0.3) * 5);
             isShooting = true;
             fireTime = Time.time;
