@@ -383,6 +383,11 @@ public class shootScript : NetworkBehaviour
                     aiScript.SafeAddReward(-0.015f);
                 }
 
+                if (dist > 8 && dist < 10 && health/maxHealth > 0.35 && moveScript.velocity.magnitude > 450 && dotVelToEnemy > 0.5f)
+                {
+                    aiScript.SafeAddReward(0.02f);
+                }
+
                 // 3. Extra penalty if actively running away
                 if (dotVelToEnemy < -0.3f && health/maxHealth > 0.35)
                 {

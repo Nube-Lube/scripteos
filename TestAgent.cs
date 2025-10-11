@@ -255,7 +255,7 @@ public class TestAgent : Agent
             passAngle = Mathf.Repeat(passAngle, 360f);
 
             // --- Fire ---
-            shootScript.AIFire(passAngle, actions.DiscreteActions[2]);
+            shootScript.AIFire(passAngle, Input.GetKey(KeyCode.Space) ? 1 : actions.DiscreteActions[2]);
         }
     }
 
