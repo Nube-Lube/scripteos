@@ -387,7 +387,10 @@ public class shootScript : NetworkBehaviour
                 {
                     aiScript.SafeAddReward(0.02f);
                 }
-
+                if (dist < 10 && health/maxHealth > 0.35 && ammo > 2.9)
+                {
+                    aiScript.SafeAddReward(-0.1f);
+                }
                 // 3. Extra penalty if actively running away
                 if (dotVelToEnemy < -0.3f && health/maxHealth > 0.35)
                 {
@@ -501,13 +504,13 @@ public class shootScript : NetworkBehaviour
                     aiScript.SafeAddReward(-0.2f);
                 }
             }
-            else if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) > 12)
+            else if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) > 11)
             {
                 aiScript.SafeAddReward(-2f);
             }
             Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
             float alignment = Vector3.Dot(transform.forward, toEnemy);
-            if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 10)
+            if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 11)
                 aiScript.SafeAddReward((float)(Math.Pow(alignment, 11) - 0.3) * 5);
             isShooting = true;
             fireTime = Time.time;
