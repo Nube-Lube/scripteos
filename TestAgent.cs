@@ -327,7 +327,7 @@ public class TestAgent : Agent
         notes += (
 $"Move(H:{horizontal}, V:{vertical}), " +
 $"\nShoot:{shooting}, " +
-$"\nAngle:{aim:F1}");
+$"\nAngle:{aim:F3}");
         if (backboneControlled)
             notes += "\nMIND CONTROLLED";
     }
