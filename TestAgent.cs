@@ -635,7 +635,7 @@ $"\nAngle:{aim:F3}");
 
     public void SafeAddReward(float r)
     {
-        if (!backboneControlled) AddReward(r);
+        if (!backboneControlled) AddReward(0.1f * r);
     }
     private void OnGUI()
     {
