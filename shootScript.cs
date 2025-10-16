@@ -511,7 +511,7 @@ public class shootScript : NetworkBehaviour
             Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
             float alignment = aiScript.aim;//Vector3.Dot(transform.forward, toEnemy);
             if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 11)
-                aiScript.SafeAddReward((float)(0.5 - Math.Abs(alignment)) * 5/*(float)(Math.Pow(alignment, 11) - 0.3) * 5*/);
+                aiScript.SafeAddReward((float)(Math.Pow(alignment, 11) - 0.3) * 5);
             isShooting = true;
             fireTime = Time.time;
             if (team == 1)
