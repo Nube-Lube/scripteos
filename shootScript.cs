@@ -506,12 +506,12 @@ public class shootScript : NetworkBehaviour
             }
             else if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) > 11)
             {
-                aiScript.SafeAddReward(-2f);
+                aiScript.SafeAddReward(-7f);
             }
             Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
             float alignment = aiScript.aim;//Vector3.Dot(transform.forward, toEnemy);
             if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 11)
-                aiScript.SafeAddReward((float)(Math.Pow(alignment, 11) - 0.3) * 5);
+                aiScript.SafeAddReward((float)(Math.Pow(alignment, 11) - 0.3) * 15);
             isShooting = true;
             fireTime = Time.time;
             if (team == 1)
