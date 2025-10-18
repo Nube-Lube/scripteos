@@ -71,6 +71,7 @@ public class shootScript : NetworkBehaviour
     private GameObject newy;
     private Image gadgetIcon, gadgetFill;
     public CapsuleCollider col;
+    private float resetTime;
 
     public shootScript()
     {
@@ -412,6 +413,14 @@ public class shootScript : NetworkBehaviour
                     {
                         aiScript.SafeAddReward(0.005f);
                     }
+                }
+
+                // --- TIME RAMPING PENALTY ---
+                if (Time.time > resetTime + 5f && !isShooting && dist > 11) // starts after 5 seconds
+                {
+                    float elapsed = Time.time - (resetTime + 5f);
+                    float penalty = -0.01f - Mathf.Clamp01(elapsed / 25f) * (0.2f - 0.01f);
+                    aiScript.SafeAddReward(penalty);
                 }
 
                 float horizontalDist = Mathf.Abs(transform.position.x - aiScript.enemyAgent.transform.position.x);
@@ -973,6 +982,7 @@ public class shootScript : NetworkBehaviour
     }
     public void Reset()
     {
+        resetTime = Time.time;
         col.enabled = true;
         maxHealth = 7400;
         health = maxHealth;

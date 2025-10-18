@@ -362,11 +362,13 @@ $"\nAngle:{aim:F3}");
     public override void Heuristic(in ActionBuffers actionsOut)
     {
         var discrete = actionsOut.DiscreteActions;
+        var cont = actionsOut.ContinuousActions;
         float moveX = Input.GetAxis("Horizontal");
         float moveZ = Input.GetAxis("Vertical");
         discrete[0] = moveX < -0.1f ? 0 : (moveX > 0.1f ? 2 : 1);
         discrete[1] = moveZ < -0.1f ? 0 : (moveZ > 0.1f ? 2 : 1);
         discrete[2] = Input.GetMouseButton(0) ? 1 : 0;
+        cont[0] = Input.mousePosition.x / Screen.width * 2f - 1f;
     }
 
     private void ExecuteBackboneBehavior()
