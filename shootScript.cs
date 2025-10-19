@@ -354,7 +354,7 @@ public class shootScript : NetworkBehaviour
                 float dotVelToEnemy = Vector3.Dot(moveScript.velocity.normalized, toEnemy);
 
                 // 1. Continuous proximity shaping
-                aiScript.SafeAddReward(Mathf.Clamp01((8f - dist) / 8f) * 0.01f);
+/*                aiScript.SafeAddReward(Mathf.Clamp01((8f - dist) / 8f) * 0.01f);
 
                 // 2. Strong penalty if too far
                 if (dist > 10f)
@@ -415,13 +415,13 @@ public class shootScript : NetworkBehaviour
                     }
                 }
 
-/*                // --- TIME RAMPING PENALTY ---
+*//*                // --- TIME RAMPING PENALTY ---
                 if (Time.time > resetTime + 5f && !isShooting && dist > 11) // starts after 5 seconds
                 {
                     float elapsed = Time.time - (resetTime + 5f);
                     float penalty = -0.01f - Mathf.Clamp01(elapsed / 25f) * (0.2f - 0.01f);
                     aiScript.SafeAddReward(penalty);
-                }*/
+                }*//*
 
                 float horizontalDist = Mathf.Abs(transform.position.x - aiScript.enemyAgent.transform.position.x);
 
@@ -434,7 +434,7 @@ public class shootScript : NetworkBehaviour
                     {
                         aiScript.SafeAddReward(0.005f); // moderate reward per step
                     }
-                }
+                }*/
             }
 
             if (health < 1 && !dead)
