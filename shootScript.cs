@@ -451,7 +451,8 @@ public class shootScript : NetworkBehaviour
                     if (shooter != null && shooter.isAI && shooterAgent != null)
                     {
                         shooter.hitSomeone = true;
-
+                        shooterAgent.SafeAddReward(15f);
+                        aiScript.SafeAddReward(-15f);
                         shooterAgent.EndEpisode();
                         aiScript.EndEpisode();
 
