@@ -353,11 +353,15 @@ public class shootScript : NetworkBehaviour
                 Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
                 float dotVelToEnemy = Vector3.Dot(moveScript.velocity.normalized, toEnemy);
 
+                if (dotVelToEnemy < -0.3f && dist > 10 && health/maxHealth > 0.35)
+                    aiScript.SafeAddReward(-0.002f);
+                else if (dotVelToEnemy > 0.3f && dist > 10 && health/maxHealth > 0.35)
+                    aiScript.SafeAddReward(0.002f);
                 // 1. Continuous proximity shaping
-/*                aiScript.SafeAddReward(Mathf.Clamp01((8f - dist) / 8f) * 0.01f);
+                //aiScript.SafeAddReward(Mathf.Clamp01((8f - dist) / 8f) * 0.01f);
 
                 // 2. Strong penalty if too far
-                if (dist > 10f)
+                /*if (dist > 10f)
                 {
                     if (moveScript.velocity.magnitude < 50)
                         aiScript.SafeAddReward(-0.2f);
