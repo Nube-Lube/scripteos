@@ -357,6 +357,7 @@ public class shootScript : NetworkBehaviour
                     aiScript.SafeAddReward(-0.002f);
                 else if (dotVelToEnemy > 0.3f && dist > 10 && health/maxHealth > 0.35)
                     aiScript.SafeAddReward(0.002f);
+                aiScript.SafeAddReward(-0.0001f);
                 // 1. Continuous proximity shaping
                 //aiScript.SafeAddReward(Mathf.Clamp01((8f - dist) / 8f) * 0.01f);
 
@@ -525,7 +526,7 @@ public class shootScript : NetworkBehaviour
             Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
             float alignment = Vector3.Dot(transform.forward, toEnemy);
             if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 19)
-                aiScript.SafeAddReward(alignment - 0.5f);
+                aiScript.SafeAddReward(alignment * alignment * alignment - 0.8f);
             isShooting = true;
             fireTime = Time.time;
             if (team == 1)
