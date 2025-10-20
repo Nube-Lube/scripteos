@@ -516,16 +516,16 @@ public class shootScript : NetworkBehaviour
                 /*aiScript.SafeAddReward(0.1f * (10 - Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position)));*/
                 if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 4)
                 {
-                    aiScript.SafeAddReward(0.05f);
+                    //aiScript.SafeAddReward(0.05f);
                 }
                 if (health/maxHealth < 0.35)
                 {
-                    aiScript.SafeAddReward(-0.2f);
+                    //aiScript.SafeAddReward(-0.2f);
                 }
             }
             else if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) > 11)
             {
-                aiScript.SafeAddReward(-2f);
+                //aiScript.SafeAddReward(-2f);
             }
             Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
             float alignment = Vector3.Dot(transform.forward, toEnemy);
