@@ -358,9 +358,9 @@ public class shootScript : NetworkBehaviour
                 else if (dotVelToEnemy > 0.3f && dist > 10 && health/maxHealth > 0.35)
                     aiScript.SafeAddReward(0.002f);
                 aiScript.SafeAddReward(-0.0005f);
-                if (Math.Abs(aiScript.aim - 1) < 0.05f)
+                if (Math.Abs(aiScript.aim) - 1 < 0.05f)
                 {
-                    aiScript.SafeAddReward(-0.003f);
+                    aiScript.SafeAddReward(-0.008f);
                 }
                 // 1. Continuous proximity shaping
                 //aiScript.SafeAddReward(Mathf.Clamp01((8f - dist) / 8f) * 0.01f);
