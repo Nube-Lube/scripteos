@@ -247,7 +247,7 @@ public class TestAgent : Agent
             if (actions.ContinuousActions.Length > 0)
             {
                 // Continuous action normalized in [-1,1]
-                aimAdjustment = Mathf.Clamp(actions.ContinuousActions[0], -1f, 1f) * 60f;
+                aimAdjustment = Mathf.Clamp(actions.ContinuousActions[0], -1f, 1f) * 15f;
             }
 
             // --- Final angle accounting for team ---
@@ -256,6 +256,25 @@ public class TestAgent : Agent
 
             // --- Fire ---e
             shootScript.AIFire(passAngle, /*Input.GetKey(KeyCode.Space) ? 1 : */actions.DiscreteActions[2]);
+            // Add at the top of OnActionReceived, after reading actions
+            float rawAction = 0f;
+            if (actions.ContinuousActions.Length > 0)
+            {
+                rawAction = actions.ContinuousActions[0];
+            }
+            float clampedActionValue = Mathf.Clamp(rawAction, -1f, 1f);
+
+            if (Mathf.Abs(rawAction - clampedActionValue) > 1e-6f)
+            {
+                Debug.Log($"[TestAgent] Raw action out-of-range: {rawAction} -> clamped {clampedActionValue}");
+            }
+
+            // Optional: log when action is exactly -1 or 1
+            if (Mathf.Approximately(rawAction, 1f) || Mathf.Approximately(rawAction, -1f))
+            {
+                Debug.Log($"[TestAgent] Continuous action saturated: raw={rawAction:F3}, clamped={clampedActionValue:F3}, aimAdj={clampedActionValue * 4f:F2}");
+            }
+
         }
     }
 
@@ -637,7 +656,7 @@ $"\nAngle:{aim:F3}");
 
     public void SafeAddReward(float r)
     {
-        if (!backboneControlled) AddReward(0.1f * r);
+        if (!backboneControlled) AddReward(1f * r);
     }
     private void OnGUI()
     {

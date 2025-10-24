@@ -41,6 +41,17 @@ public class YOLOClient : MonoBehaviour
         {
             // Remove expired boxes
             currentBoundingBoxes.RemoveAll(b => Time.time > b.expireAt);
+
+            // Log current bounding boxes and their classes
+            if (currentBoundingBoxes.Count > 0)
+            {
+                string logMsg = "Detected classes this frame: ";
+                foreach (var box in currentBoundingBoxes)
+                {
+                    logMsg += $"[Label:{box.label}] ";
+                }
+                //Debug.Log(logMsg);
+            }
         }
     }
 
@@ -58,7 +69,7 @@ public class YOLOClient : MonoBehaviour
                     HandleIncomingData(data);
             }
         }
-        catch (Exception e)
+        catch (Exception)
         {
         }
         finally
@@ -104,7 +115,7 @@ public class YOLOClient : MonoBehaviour
                 });
             }
         }
-        catch (Exception e)
+        catch (Exception)
         {
         }
     }

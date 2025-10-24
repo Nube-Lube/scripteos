@@ -282,9 +282,9 @@ public class shootScript : NetworkBehaviour
             }
             if (aiScript.shooting && gameManager.visioning)
             {
-                Debug.Log("H: " + aiScript.horizontal + " V: " + aiScript.vertical + " Angle: " + aiScript.aim + " Distance: " + (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position)));
+//                Debug.Log("H: " + aiScript.horizontal + " V: " + aiScript.vertical + " Angle: " + aiScript.aim + " Distance: " + (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position)));
                 Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
-                float randomAngle = Math.Clamp(aiScript.aim, -1, 1) * 60;//UnityEngine.Random.Range(-maxAngle, maxAngle);
+                float randomAngle = Math.Clamp(aiScript.aim, -1, 1) * 15;//UnityEngine.Random.Range(-maxAngle, maxAngle);
                 Quaternion rot = Quaternion.Euler(0f, randomAngle, 0f);
                 Vector3 shotDir = rot * toEnemy;
                 gameManager.SendShot((int)(shotDir.x * 100), (int)(shotDir.z * 100));
@@ -529,8 +529,8 @@ public class shootScript : NetworkBehaviour
             }
             Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
             float alignment = Vector3.Dot(transform.forward, toEnemy);
-/*            if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 19)
-                aiScript.SafeAddReward(alignment - 0.8f);*/
+            if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 19)
+                aiScript.SafeAddReward(alignment - 0.8f);
             isShooting = true;
             fireTime = Time.time;
             if (team == 1)
