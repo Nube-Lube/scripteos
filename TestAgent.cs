@@ -62,12 +62,17 @@ public class TestAgent : Agent
     {
         dr = GetComponent<DecisionRequester>();
         bp = GetComponent<BehaviorParameters>();
+
+        // --- Absolute heuristic override ---
         if (bp != null && bp.BehaviorType == BehaviorType.HeuristicOnly)
         {
+            // Ignore any loaded model
+            bp.Model = null;
             backboneControlled = false;
             usingBackbone = false;
         }
     }
+
 
     private void FixedUpdate()
     {
@@ -145,39 +150,47 @@ public class TestAgent : Agent
         TestAgent a = this;
         shootScript.timer = Time.time + 60f;
 
-        if (a.bp != null && a.bp.BehaviorType == BehaviorType.HeuristicOnly)
+        bool selfHeuristicOnly = a.bp != null && a.bp.BehaviorType == BehaviorType.HeuristicOnly;
+        bool enemyHeuristicOnly = false;
+
+        // Detect if the opponent is heuristic-only
+        if (enemyAgent != null)
         {
+            var enemyBP = enemyAgent.GetComponent<BehaviorParameters>();
+            if (enemyBP != null && enemyBP.BehaviorType == BehaviorType.HeuristicOnly)
+                enemyHeuristicOnly = true;
+        }
+
+        if (selfHeuristicOnly)
+        {
+            // Rule 1: This agent is heuristic-only
             a.backboneControlled = false;
+            a.usingBackbone = false;
+            if (a.bp != null)
+            {
+                a.bp.Model = null;
+                a.bp.BehaviorType = BehaviorType.HeuristicOnly;
+            }
+            if (a.dr != null) a.dr.enabled = false;
+        }
+        else if (enemyHeuristicOnly)
+        {
+            // Rule 2: Opponent is heuristic-only -> disable backbone, use model normally
+            a.backboneControlled = false;
+            a.usingBackbone = false;
+            if (a.bp != null)
+            {
+                if (a.bp.Model != null)
+                    a.bp.BehaviorType = BehaviorType.InferenceOnly; // normal model inference
+                else
+                    a.bp.BehaviorType = BehaviorType.Default;
+            }
+            if (a.dr != null) a.dr.enabled = a.bp != null && a.bp.Model != null;
         }
         else
         {
-            // Backbone chance raised to 50%
+            // Normal backbone logic
             a.backboneControlled = UnityEngine.Random.value < 0.5f;
-            if (enemyAgent != null && enemyAgent.GetComponent<TestAgent>()?.backboneControlled == true)
-                a.backboneControlled = false;
-        }
-
-        if (a.backboneControlled)
-        {
-            a.hybridMode = UnityEngine.Random.value < 0.3f;
-            if (a.hybridMode)
-            {
-                a.activeBehavior = RandomNonAdvanceBehavior();
-            }
-            else
-            {
-                a.activeBehavior = (BackboneBehaviorType)a.rng.Next(Enum.GetNames(typeof(BackboneBehaviorType)).Length);
-            }
-
-            a.behaviorTimer = 0f;
-            a.hybridTimer = 0f;
-            a.stutterCooldown = 0f;
-            a.erraticTimer = 0f;
-            a.nextTeleportTime = 0f;
-        }
-
-        if (a.bp != null)
-        {
             if (a.backboneControlled)
             {
                 a.bp.BehaviorType = BehaviorType.HeuristicOnly;
@@ -198,9 +211,12 @@ public class TestAgent : Agent
             }
         }
 
+        // Reset behavior state
         a.state = UnityEngine.Random.Range(0, 10);
         originalPositionSaved = false;
     }
+
+
 
     private BackboneBehaviorType RandomNonAdvanceBehavior()
     {

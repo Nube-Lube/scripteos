@@ -267,7 +267,7 @@ public class shootScript : NetworkBehaviour
                 Reset();
                 aiScript.EndEpisode();
                 aiScript.enemyAgent.GetComponent<TestAgent>()?.EndEpisode();
-                timer = Time.time + 60f;
+                timer = Time.time + 120f;
             }
             if (aiTrainingMode || gameManager.visioning)
             {
@@ -353,15 +353,15 @@ public class shootScript : NetworkBehaviour
                 Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
                 float dotVelToEnemy = Vector3.Dot(moveScript.velocity.normalized, toEnemy);
 
-                if (dotVelToEnemy < -0.3f && dist > 10 && health/maxHealth > 0.35)
+                if (dotVelToEnemy < -0.3f && dist > 10 && health / maxHealth > 0.35)
                     aiScript.SafeAddReward(-0.002f);
-                else if (dotVelToEnemy > 0.3f && dist > 10 && health/maxHealth > 0.35)
+                else if (dotVelToEnemy > 0.3f && dist > 10 && health / maxHealth > 0.35)
                     aiScript.SafeAddReward(0.002f);
                 aiScript.SafeAddReward(-0.0005f);
-                if (Math.Abs(aiScript.aim) - 1 < 0.05f)
+/*                if (Math.Abs(aiScript.aim) - 1 < 0.05f)
                 {
                     aiScript.SafeAddReward(-0.008f);
-                }
+                }*/
                 // 1. Continuous proximity shaping
                 //aiScript.SafeAddReward(Mathf.Clamp01((8f - dist) / 8f) * 0.01f);
 
@@ -529,8 +529,8 @@ public class shootScript : NetworkBehaviour
             }
             Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
             float alignment = Vector3.Dot(transform.forward, toEnemy);
-            if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 19)
-                aiScript.SafeAddReward(alignment - 0.8f);
+/*            if (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) < 19)
+                aiScript.SafeAddReward(alignment - 0.8f);*/
             isShooting = true;
             fireTime = Time.time;
             if (team == 1)
@@ -942,6 +942,7 @@ public class shootScript : NetworkBehaviour
         newy.transform.position = transform.position + newy.transform.forward * y + newy.transform.right * x + Vector3.up * 0.5f;
         newy.transform.eulerAngles += new Vector3(0, dir, 0);
         bulletScript bulScript = newy.GetComponent<bulletScript>();
+        bulScript.myPlayer = gameObject;
         bulScript.playerNum = team;
         bulScript.speed = gameManager.speed[typ];
         bulScript.damage = gameManager.damage[typ];
@@ -966,6 +967,7 @@ public class shootScript : NetworkBehaviour
         newy.transform.position = transform.position + newy.transform.forward * y + newy.transform.right * x + Vector3.up * 0.5f;
         newy.transform.eulerAngles += new Vector3(0, dir, 0);
         bulletScript bulScript = newy.GetComponent<bulletScript>();
+        bulScript.myPlayer = gameObject;
         bulScript.playerNum = team;
         bulScript.speed = gameManager.speed[typ];
         bulScript.damage = gameManager.damage[typ];

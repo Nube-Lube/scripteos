@@ -34,7 +34,7 @@ public class bulletScript : NetworkBehaviour
         spd = speed/1000f;
         dmg = damage;
         lifeTime = Time.time + life;
-        foreach (GameObject player in GameObject.FindGameObjectsWithTag("player"))
+/*        foreach (GameObject player in GameObject.FindGameObjectsWithTag("player"))
         {
             if (player.GetComponent<shootScript>().team == playerNum)
             {
@@ -42,7 +42,8 @@ public class bulletScript : NetworkBehaviour
                 myShoot = player.GetComponent<shootScript>();
                 break;
             }
-        }
+        }*/
+        myShoot = myPlayer.GetComponent<shootScript>();
         if (!myPlayer.name.Contains("AIPlayer"))
             shoot = gameManager.myPlayer.GetComponent<shootScript>();
         if (myShoot.type == 1 && !myShoot.firstStarPower)
@@ -166,9 +167,10 @@ public class bulletScript : NetworkBehaviour
                     {
                         if (myShoot.aiTrainingMode)
                         {
-                            myPlayer.GetComponent<TestAgent>().SafeAddReward(0.05f);
-                            //other.GetComponent<TestAgent>().SafeAddReward(-0.02f);
+                            myShoot.GetComponent<TestAgent>().SafeAddReward(0.05f);
+                            other.GetComponent<TestAgent>().SafeAddReward(-0.04f);
                             myPlayer.GetComponent<shootScript>().hitSomeone = true;
+                            Debug.Log(myShoot.gameObject.name);
                         }
                         if (gameManager.myPlayer != null)
                         {
