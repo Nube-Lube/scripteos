@@ -371,7 +371,7 @@ public class shootScript : NetworkBehaviour
 
                     if (Mathf.Sign(moveDirX) == signToEnemy && Mathf.Abs(moveDirX) > 0.2f)
                     {
-                        aiScript.SafeAddReward(0.0007f);
+                        aiScript.SafeAddReward(0.0012f);
                     }
                 }
                 /*                if (Math.Abs(aiScript.aim) - 1 < 0.05f)

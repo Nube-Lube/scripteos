@@ -152,61 +152,94 @@ public class TestAgent : Agent
 
         bool selfHeuristicOnly = a.bp != null && a.bp.BehaviorType == BehaviorType.HeuristicOnly;
         bool enemyHeuristicOnly = false;
+        bool enemyBackboneControlled = false;
 
-        // Detect if the opponent is heuristic-only
+        // Detect opponent state
         if (enemyAgent != null)
         {
             var enemyBP = enemyAgent.GetComponent<BehaviorParameters>();
+            var enemyTestAgent = enemyAgent.GetComponent<TestAgent>();
+
             if (enemyBP != null && enemyBP.BehaviorType == BehaviorType.HeuristicOnly)
                 enemyHeuristicOnly = true;
+
+            if (enemyTestAgent != null)
+                enemyBackboneControlled = enemyTestAgent.backboneControlled;
         }
 
+        // === Decision logic ===
         if (selfHeuristicOnly)
         {
-            // Rule 1: This agent is heuristic-only
+            // (1) This agent is heuristic-only
             a.backboneControlled = false;
             a.usingBackbone = false;
+
             if (a.bp != null)
             {
                 a.bp.Model = null;
                 a.bp.BehaviorType = BehaviorType.HeuristicOnly;
             }
+
             if (a.dr != null) a.dr.enabled = false;
         }
         else if (enemyHeuristicOnly)
         {
-            // Rule 2: Opponent is heuristic-only -> disable backbone, use model normally
+            // (2) Opponent is heuristic-only we just use model normally
             a.backboneControlled = false;
             a.usingBackbone = false;
+
             if (a.bp != null)
             {
-                if (a.bp.Model != null)
-                    a.bp.BehaviorType = BehaviorType.InferenceOnly; // normal model inference
-                else
-                    a.bp.BehaviorType = BehaviorType.Default;
+                a.bp.BehaviorType = a.bp.Model != null
+                    ? BehaviorType.InferenceOnly
+                    : BehaviorType.Default;
             }
+
             if (a.dr != null) a.dr.enabled = a.bp != null && a.bp.Model != null;
         }
         else
         {
-            // Normal backbone logic
-            a.backboneControlled = UnityEngine.Random.value < 0.5f;
-            if (a.backboneControlled)
+            // (3) Neither is heuristic-only
+
+            // Both have default behavior (no backbone control)
+            bool bothDefault = !a.backboneControlled && !enemyBackboneControlled;
+
+            if (bothDefault)
             {
-                a.bp.BehaviorType = BehaviorType.HeuristicOnly;
-                if (a.dr != null) a.dr.enabled = false;
+                // Both use NN model
+                a.backboneControlled = false;
+                a.usingBackbone = false;
+
+                if (a.bp != null)
+                    a.bp.BehaviorType = a.bp.Model != null
+                        ? BehaviorType.InferenceOnly
+                        : BehaviorType.Default;
+
+                if (a.dr != null)
+                    a.dr.enabled = a.bp != null && a.bp.Model != null;
             }
             else
             {
-                if (a.bp.Model == null)
+                // Otherwise, allow random backbone logic
+                a.backboneControlled = UnityEngine.Random.value < 0.5f;
+
+                if (a.backboneControlled)
                 {
-                    a.bp.BehaviorType = BehaviorType.Default;
-                    if (a.dr != null) a.dr.enabled = true;
+                    a.bp.BehaviorType = BehaviorType.HeuristicOnly;
+                    if (a.dr != null) a.dr.enabled = false;
                 }
                 else
                 {
-                    a.bp.BehaviorType = BehaviorType.InferenceOnly;
-                    if (a.dr != null) a.dr.enabled = false;
+                    if (a.bp.Model == null)
+                    {
+                        a.bp.BehaviorType = BehaviorType.Default;
+                        if (a.dr != null) a.dr.enabled = true;
+                    }
+                    else
+                    {
+                        a.bp.BehaviorType = BehaviorType.InferenceOnly;
+                        if (a.dr != null) a.dr.enabled = false;
+                    }
                 }
             }
         }
@@ -215,6 +248,7 @@ public class TestAgent : Agent
         a.state = UnityEngine.Random.Range(0, 10);
         originalPositionSaved = false;
     }
+
 
 
 
