@@ -168,7 +168,7 @@ public class bulletScript : NetworkBehaviour
                         if (myShoot.aiTrainingMode)
                         {
                             myShoot.GetComponent<TestAgent>().SafeAddReward(0.05f);
-                            other.GetComponent<TestAgent>().SafeAddReward(-0.04f);
+                            other.GetComponent<TestAgent>().SafeAddReward(-0.05f);
                             myPlayer.GetComponent<shootScript>().hitSomeone = true;
                             Debug.Log(myShoot.gameObject.name);
                         }
