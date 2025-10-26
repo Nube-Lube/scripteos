@@ -152,94 +152,61 @@ public class TestAgent : Agent
 
         bool selfHeuristicOnly = a.bp != null && a.bp.BehaviorType == BehaviorType.HeuristicOnly;
         bool enemyHeuristicOnly = false;
-        bool enemyBackboneControlled = false;
 
-        // Detect opponent state
+        // Detect if the opponent is heuristic-only
         if (enemyAgent != null)
         {
             var enemyBP = enemyAgent.GetComponent<BehaviorParameters>();
-            var enemyTestAgent = enemyAgent.GetComponent<TestAgent>();
-
             if (enemyBP != null && enemyBP.BehaviorType == BehaviorType.HeuristicOnly)
                 enemyHeuristicOnly = true;
-
-            if (enemyTestAgent != null)
-                enemyBackboneControlled = enemyTestAgent.backboneControlled;
         }
 
-        // === Decision logic ===
         if (selfHeuristicOnly)
         {
-            // (1) This agent is heuristic-only
+            // Rule 1: This agent is heuristic-only
             a.backboneControlled = false;
             a.usingBackbone = false;
-
             if (a.bp != null)
             {
                 a.bp.Model = null;
                 a.bp.BehaviorType = BehaviorType.HeuristicOnly;
             }
-
             if (a.dr != null) a.dr.enabled = false;
         }
         else if (enemyHeuristicOnly)
         {
-            // (2) Opponent is heuristic-only we just use model normally
+            // Rule 2: Opponent is heuristic-only -> disable backbone, use model normally
             a.backboneControlled = false;
             a.usingBackbone = false;
-
             if (a.bp != null)
             {
-                a.bp.BehaviorType = a.bp.Model != null
-                    ? BehaviorType.InferenceOnly
-                    : BehaviorType.Default;
+                if (a.bp.Model != null)
+                    a.bp.BehaviorType = BehaviorType.InferenceOnly; // normal model inference
+                else
+                    a.bp.BehaviorType = BehaviorType.Default;
             }
-
             if (a.dr != null) a.dr.enabled = a.bp != null && a.bp.Model != null;
         }
         else
         {
-            // (3) Neither is heuristic-only
-
-            // Both have default behavior (no backbone control)
-            bool bothDefault = !a.backboneControlled && !enemyBackboneControlled;
-
-            if (bothDefault)
+            // Normal backbone logic
+            a.backboneControlled = UnityEngine.Random.value < 0.5f;
+            if (a.backboneControlled)
             {
-                // Both use NN model
-                a.backboneControlled = false;
-                a.usingBackbone = false;
-
-                if (a.bp != null)
-                    a.bp.BehaviorType = a.bp.Model != null
-                        ? BehaviorType.InferenceOnly
-                        : BehaviorType.Default;
-
-                if (a.dr != null)
-                    a.dr.enabled = a.bp != null && a.bp.Model != null;
+                a.bp.BehaviorType = BehaviorType.HeuristicOnly;
+                if (a.dr != null) a.dr.enabled = false;
             }
             else
             {
-                // Otherwise, allow random backbone logic
-                a.backboneControlled = UnityEngine.Random.value < 0.5f;
-
-                if (a.backboneControlled)
+                if (a.bp.Model == null)
                 {
-                    a.bp.BehaviorType = BehaviorType.HeuristicOnly;
-                    if (a.dr != null) a.dr.enabled = false;
+                    a.bp.BehaviorType = BehaviorType.Default;
+                    if (a.dr != null) a.dr.enabled = true;
                 }
                 else
                 {
-                    if (a.bp.Model == null)
-                    {
-                        a.bp.BehaviorType = BehaviorType.Default;
-                        if (a.dr != null) a.dr.enabled = true;
-                    }
-                    else
-                    {
-                        a.bp.BehaviorType = BehaviorType.InferenceOnly;
-                        if (a.dr != null) a.dr.enabled = false;
-                    }
+                    a.bp.BehaviorType = BehaviorType.InferenceOnly;
+                    if (a.dr != null) a.dr.enabled = false;
                 }
             }
         }
@@ -248,7 +215,6 @@ public class TestAgent : Agent
         a.state = UnityEngine.Random.Range(0, 10);
         originalPositionSaved = false;
     }
-
 
 
 
@@ -313,17 +279,6 @@ public class TestAgent : Agent
                 rawAction = actions.ContinuousActions[0];
             }
             float clampedActionValue = Mathf.Clamp(rawAction, -1f, 1f);
-
-            if (Mathf.Abs(rawAction - clampedActionValue) > 1e-6f)
-            {
-                Debug.Log($"[TestAgent] Raw action out-of-range: {rawAction} -> clamped {clampedActionValue}");
-            }
-
-            // Optional: log when action is exactly -1 or 1
-            if (Mathf.Approximately(rawAction, 1f) || Mathf.Approximately(rawAction, -1f))
-            {
-                Debug.Log($"[TestAgent] Continuous action saturated: raw={rawAction:F3}, clamped={clampedActionValue:F3}, aimAdj={clampedActionValue * 4f:F2}");
-            }
 
         }
     }
@@ -581,7 +536,7 @@ $"\nAngle:{aim:F3}");
         if (enemyAgent != null)
         {
             float baseAngle = Quaternion.LookRotation(enemyAgent.transform.position - transform.position, Vector3.up).eulerAngles.y;
-            float offset = UnityEngine.Random.Range(-5f, 5f);
+            float offset = UnityEngine.Random.Range(-15f, 15f);
             float passAngle = baseAngle + offset - (shootScript.team == 1 ? 180f : 0f);
             passAngle = Mathf.Repeat(passAngle, 360f);
 
