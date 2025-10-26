@@ -596,7 +596,7 @@ public class GameManager : NetworkBehaviour
 
     public void SendClick()
     {
-        bluestacksInput.SendLeftClick(variable, variable2);
+        bluestacksInput.SendLeftClick(1650, 500);
     }
     public void SendShot(int x, int y)
     {
@@ -615,10 +615,10 @@ public class GameManager : NetworkBehaviour
     {
         // Perform the drag first
         yield return StartCoroutine(bluestacksInput.SendMouseDrag(
-            variable,
-            variable2,
-            variable + x,
-            variable2 - y,
+            1650,
+            500,
+            1650 + x,
+            500 - y,
             0.02f,
             0.02f
         ));
