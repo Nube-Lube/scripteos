@@ -190,7 +190,7 @@ public class TestAgent : Agent
         else
         {
             // Normal backbone logic
-            a.backboneControlled = UnityEngine.Random.value < 0.5f;
+            a.backboneControlled = UnityEngine.Random.value < 0.7f;
             if (a.bp.BehaviorType == BehaviorType.HeuristicOnly || a.bp.BehaviorType == BehaviorType.InferenceOnly)
                 a.backboneControlled = false;
             if (a.backboneControlled)

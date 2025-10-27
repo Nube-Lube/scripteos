@@ -374,10 +374,15 @@ public class shootScript : NetworkBehaviour
                         aiScript.SafeAddReward(0.005f);
                     }
                 }
-                /*                if (Math.Abs(aiScript.aim) - 1 < 0.05f)
-                                {
-                                    aiScript.SafeAddReward(-0.008f);
-                                }*/
+
+                if (Math.Abs(Math.Abs(aiScript.aim) - 1) < 0.05f)
+                {
+                    aiScript.SafeAddReward(-0.007f);
+                }
+/**               if (Math.Abs(aiScript.aim) - 1 < 0.05f)
+                {
+                    aiScript.SafeAddReward(-0.008f);
+                }*/
                 // 1. Continuous proximity shaping
                 //aiScript.SafeAddReward(Mathf.Clamp01((8f - dist) / 8f) * 0.01f);
 
