@@ -355,7 +355,7 @@ public class shootScript : NetworkBehaviour
 
                 if (dotVelToEnemy < -0.3f && dist > 12 && health / maxHealth > 0.35)
                     aiScript.SafeAddReward(-0.002f);
-                else if (dotVelToEnemy > 0.3f && dist > 12 && health / maxHealth > 0.35)
+                else if (dotVelToEnemy > 0.3f && dist > 12 && health / maxHealth > 0.35 && moveScript.velocity.magnitude > 300)
                     aiScript.SafeAddReward(0.002f);
 
                 aiScript.SafeAddReward(-0.001f);

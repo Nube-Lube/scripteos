@@ -9,6 +9,7 @@ using System.Net;
 using Unity.VisualScripting;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.UIElements;
 using static UnityEngine.UIElements.UxmlAttributeDescription;
 
 [CLSCompliant(false)]
@@ -31,8 +32,15 @@ public class bulletScript : NetworkBehaviour
     void Start()
     {
         gameManager = GameObject.FindWithTag("GameManager").GetComponent<GameManager>();
-        spd = speed/1000f;
+        spd = speed / 1000f;
         dmg = damage;
+        if (myPlayer.name.Contains("AIPlayer") && UnityEngine.Random.value < 0.5f)
+        {
+            float rand = 0.85f + UnityEngine.Random.Range(0f, 0.3f);
+            spd *= rand;
+            life /= rand;
+            transform.Rotate(0f, UnityEngine.Random.Range(-2, 2), 0f);
+        }
         lifeTime = Time.time + life;
 /*        foreach (GameObject player in GameObject.FindGameObjectsWithTag("player"))
         {

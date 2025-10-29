@@ -106,17 +106,28 @@ public class TestAgent : Agent
         }
     }
 
+    private GameObject[] cachedPlayers;
+    private float playerCacheTimer = 0f;
+    [SerializeField] private float playerCacheRefreshRate = 4f; // seconds between refreshes
+
     private void UpdateEnemy(bool visioning)
     {
-        if (gameObject.tag != "player") { enemyAgent = null; return; }
+        if (gameObject.tag != "player")
+        {
+            enemyAgent = null;
+            return;
+        }
 
+        // --- When visioning: do full real-time scan ---
         if (visioning)
         {
             float closestDist = float.MaxValue;
             GameObject closest = null;
+
             foreach (var e in GameObject.FindGameObjectsWithTag("enemy"))
             {
                 if (e == null) continue;
+
                 float dist = Vector3.SqrMagnitude(transform.position - e.transform.position);
                 if (dist < closestDist)
                 {
@@ -124,23 +135,34 @@ public class TestAgent : Agent
                     closest = e;
                 }
             }
+
             enemyAgent = closest;
+            return;
         }
-        else
+
+        // --- When NOT visioning: use cached player list ---
+        playerCacheTimer -= Time.fixedDeltaTime;
+        if (playerCacheTimer <= 0f || cachedPlayers == null)
         {
-            enemyAgent = null;
-            foreach (var p in GameObject.FindGameObjectsWithTag("player"))
+            cachedPlayers = GameObject.FindGameObjectsWithTag("player");
+            playerCacheTimer = playerCacheRefreshRate;
+        }
+
+        enemyAgent = null;
+
+        foreach (var p in cachedPlayers)
+        {
+            if (p == null || p == gameObject) continue;
+
+            var es = p.GetComponent<shootScript>();
+            if (es != null && es.world == shootScript.world && es.team != shootScript.team)
             {
-                if (p == null || p == gameObject) continue;
-                var es = p.GetComponent<shootScript>();
-                if (es != null && es.world == shootScript.world && es.team != shootScript.team)
-                {
-                    enemyAgent = p;
-                    break;
-                }
+                enemyAgent = p;
+                break;
             }
         }
     }
+
 
     public override void OnEpisodeBegin()
     {
