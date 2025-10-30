@@ -355,7 +355,7 @@ public class shootScript : NetworkBehaviour
 
                 if (dotVelToEnemy < -0.3f && dist > 12 && health / maxHealth > 0.35)
                     aiScript.SafeAddReward(-0.002f);
-                else if (dotVelToEnemy > 0.3f && dist > 12 && health / maxHealth > 0.35 && moveScript.velocity.magnitude > 300)
+                else if (dotVelToEnemy > 0.6f && dist > 12 && health / maxHealth > 0.35 && moveScript.velocity.magnitude > 300)
                     aiScript.SafeAddReward(0.002f);
 
                 aiScript.SafeAddReward(-0.001f);
@@ -364,16 +364,16 @@ public class shootScript : NetworkBehaviour
                     aiScript.SafeAddReward(-0.0005f);
 
                 float horizontalDist = Mathf.Abs(transform.position.x - aiScript.enemyAgent.transform.position.x);
-                if (horizontalDist > 4f)
+/*                if (horizontalDist > 4f)
                 {
                     float moveDirX = moveScript.velocity.normalized.x;
                     float signToEnemy = Mathf.Sign(aiScript.enemyAgent.transform.position.x - transform.position.x);
 
-                    if (Mathf.Sign(moveDirX) == signToEnemy && Mathf.Abs(moveDirX) > 0.2f)
+                    if (Mathf.Sign(moveDirX) == signToEnemy && Mathf.Abs(moveDirX) > 0.6f)
                     {
                         aiScript.SafeAddReward(0.005f);
                     }
-                }
+                }*/
 
                 if (Math.Abs(Math.Abs(aiScript.aim) - 1) < 0.05f)
                 {

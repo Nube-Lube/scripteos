@@ -172,67 +172,21 @@ public class TestAgent : Agent
         TestAgent a = this;
         shootScript.timer = Time.time + 60f;
 
-        bool selfHeuristicOnly = a.bp != null && a.bp.BehaviorType == BehaviorType.HeuristicOnly;
-        bool enemyHeuristicOnly = false;
+        // Normal backbone logic
+        a.backboneControlled = UnityEngine.Random.value < 0.6f;
 
-        // Detect if the opponent is heuristic-only
-        if (enemyAgent != null)
+        if (enemyAgent.GetComponent<BehaviorParameters>().BehaviorType == BehaviorType.HeuristicOnly)
         {
-            var enemyBP = enemyAgent.GetComponent<BehaviorParameters>();
-            if (enemyBP != null && enemyBP.BehaviorType == BehaviorType.HeuristicOnly)
-                enemyHeuristicOnly = true;
+            a.backboneControlled = false;
         }
 
-        if (selfHeuristicOnly)
+        if (a.backboneControlled)
         {
-            // Rule 1: This agent is heuristic-only
-            a.backboneControlled = false;
-            a.usingBackbone = false;
-            if (a.bp != null)
-            {
-                a.bp.Model = null;
-                a.bp.BehaviorType = BehaviorType.HeuristicOnly;
-            }
-            if (a.dr != null) a.dr.enabled = false;
-        }
-        else if (enemyHeuristicOnly)
-        {
-            // Rule 2: Opponent is heuristic-only -> disable backbone, use model normally
-            a.backboneControlled = false;
-            a.usingBackbone = false;
-            if (a.bp != null)
-            {
-                if (a.bp.Model != null)
-                    a.bp.BehaviorType = BehaviorType.InferenceOnly; // normal model inference
-                else
-                    a.bp.BehaviorType = BehaviorType.Default;
-            }
-            if (a.dr != null) a.dr.enabled = a.bp != null && a.bp.Model != null;
+            a.bp.BehaviorType = BehaviorType.HeuristicOnly;
         }
         else
         {
-            // Normal backbone logic
-            a.backboneControlled = UnityEngine.Random.value < 0.7f;
-            if (a.bp.BehaviorType == BehaviorType.HeuristicOnly || a.bp.BehaviorType == BehaviorType.InferenceOnly)
-                a.backboneControlled = false;
-            if (a.backboneControlled)
-            {
-                a.bp.BehaviorType = BehaviorType.HeuristicOnly;
-                if (a.dr != null) a.dr.enabled = false;
-            }
-            else
-            {
-                if (a.bp.Model == null)
-                {
-                    a.bp.BehaviorType = BehaviorType.Default;
-                    if (a.dr != null) a.dr.enabled = true;
-                }
-                else
-                {
-                    a.bp.BehaviorType = BehaviorType.InferenceOnly;
-                    if (a.dr != null) a.dr.enabled = false;
-                }
-            }
+            a.bp.BehaviorType = BehaviorType.Default;
         }
 
         // Reset behavior state
@@ -443,7 +397,10 @@ $"\nAngle:{aim:F3}");
             behaviorTimer += Time.fixedDeltaTime;
             if (behaviorTimer >= behaviorDuration || activeBehavior == default(BackboneBehaviorType) && behaviorTimer == 0f)
             {
-                activeBehavior = BackboneBehaviorType.VanishAppearCycle;//(BackboneBehaviorType)rng.Next(Enum.GetNames(typeof(BackboneBehaviorType)).Length);
+                if (UnityEngine.Random.value < 0.5f)
+                    activeBehavior = BackboneBehaviorType.VanishAppearCycle;//(BackboneBehaviorType)rng.Next(Enum.GetNames(typeof(BackboneBehaviorType)).Length);
+                else
+                    activeBehavior = (BackboneBehaviorType)rng.Next(Enum.GetNames(typeof(BackboneBehaviorType)).Length);
                 behaviorTimer = 0f;
             }
         }
@@ -530,8 +487,8 @@ $"\nAngle:{aim:F3}");
         erraticTimer += Time.fixedDeltaTime;
 
         // frantic movement
-        moveScript.horizontal = UnityEngine.Random.Range(-1, 2);
-        moveScript.vertical = UnityEngine.Random.Range(-1, 2);
+        moveScript.horizontal = UnityEngine.Random.Range(-2, 2);
+        moveScript.vertical = UnityEngine.Random.Range(-2, 2);
 
         // small jitter teleports
         if (erraticTimer >= nextTeleportTime)
@@ -740,4 +697,3 @@ $"\nAngle:{aim:F3}");
     }
 
 }
-
