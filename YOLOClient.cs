@@ -47,10 +47,8 @@ public class YOLOClient : MonoBehaviour
             {
                 string logMsg = "Detected classes this frame: ";
                 foreach (var box in currentBoundingBoxes)
-                {
                     logMsg += $"[Label:{box.label}] ";
-                }
-                //Debug.Log(logMsg);
+                // Debug.Log(logMsg);
             }
         }
     }
@@ -96,7 +94,6 @@ public class YOLOClient : MonoBehaviour
                         {
                             // Check if we already have this ID
                             var existing = currentBoundingBoxes.Find(b => b.id == box.id);
-
                             if (existing != null)
                             {
                                 // Refresh
@@ -129,9 +126,9 @@ public class YOLOClient : MonoBehaviour
     [Serializable]
     public class BoundingBox
     {
-        public int id;          // Tracker ID from Python
-        public float[] bbox;    // [x1, y1, x2, y2]
-        public int label;       // Class label
+        public int id;           // Tracker ID from Python
+        public float[] bbox;     // [x1, y1, x2, y2]
+        public int label;        // Class label
         public float confidence;
     }
 

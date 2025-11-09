@@ -578,7 +578,7 @@ public class GameManager : NetworkBehaviour
         if (!foundEnemy) noEnemyTimer += Time.deltaTime;
         else noEnemyTimer = 0f;
 
-        if (true || controlling)
+        if (AIControl)
         {
             TestAgent ai = mainCharacter.GetComponent<TestAgent>();
 
@@ -613,6 +613,7 @@ public class GameManager : NetworkBehaviour
 
     private IEnumerator SendShotRoutine(int x, int y)
     {
+        if (!AIControl) yield break;
         // Perform the drag first
         yield return StartCoroutine(bluestacksInput.SendMouseDrag(
             1650,
