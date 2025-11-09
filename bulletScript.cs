@@ -37,7 +37,7 @@ public class bulletScript : NetworkBehaviour
         if (myPlayer.name.Contains("AIPlayer") && UnityEngine.Random.value < 0.5f)
         {
             float rand = 0.85f + UnityEngine.Random.Range(0f, 0.3f);
-            spd *= rand;
+            spd *= rand * 1.07f;
             life /= rand;
             transform.Rotate(0f, UnityEngine.Random.Range(-2, 2), 0f);
         }
@@ -175,7 +175,7 @@ public class bulletScript : NetworkBehaviour
                     {
                         if (myShoot.aiTrainingMode)
                         {
-                            myShoot.GetComponent<TestAgent>().SafeAddReward(0.05f * (myShoot.health + 2600)/10000);
+                            myShoot.GetComponent<TestAgent>().SafeAddReward(0.05f);
                             other.GetComponent<TestAgent>().SafeAddReward(-0.07f * (12400 - myShoot.health) / 5000);
                             myShoot.hitSomeone = true;
                         }

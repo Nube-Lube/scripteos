@@ -78,6 +78,9 @@ public class GameManager : NetworkBehaviour
     private float noEnemyTimer = 0f;    
     private System.Random rng = new System.Random();
     private WindowInputSender bluestacksInput;
+    [SerializeField] private Vector2 referenceWindowSize = new Vector2(1915 - 583, 765 - 1);
+    [SerializeField] private Vector2 currentWindowSize = new Vector2(1332, 764);
+    [SerializeField] private float baseDetectSize = 0.02f;
 
     void Start()
     {
@@ -160,6 +163,7 @@ public class GameManager : NetworkBehaviour
         {
             foundEnemy = false;
 
+            // Immediate detection check
             foreach (YOLOClient.BoundingBox box in yoloClient.currentBoundingBoxes)
             {
                 if (box.label == 2)
@@ -169,20 +173,20 @@ public class GameManager : NetworkBehaviour
                 }
             }
 
-            if (!foundEnemy && activeObjects.Count <= yoloClient.currentBoundingBoxes.Count)
-            {
-                activeObjects.Add(Instantiate(proGamer));
-            }
-            while (activeObjects.Count > yoloClient.currentBoundingBoxes.Count + (foundEnemy ? 0 : 1))
+            int requiredObjects = yoloClient.currentBoundingBoxes.Count + (foundEnemy ? 0 : 1);
+
+            // Resize activeObjects immediately
+            while (activeObjects.Count > requiredObjects)
             {
                 Destroy(activeObjects[activeObjects.Count - 1]);
                 activeObjects.RemoveAt(activeObjects.Count - 1);
             }
-            while (activeObjects.Count < yoloClient.currentBoundingBoxes.Count + (foundEnemy ? 0 : 1))
+            while (activeObjects.Count < requiredObjects)
             {
                 activeObjects.Add(Instantiate(proGamer));
             }
 
+            // Determine reference player position
             Vector2 playerPos = Vector2.zero;
             bool playerFound = false;
             foreach (var box in yoloClient.currentBoundingBoxes)
@@ -195,18 +199,15 @@ public class GameManager : NetworkBehaviour
                 }
             }
 
+            // Apply positions immediately
             for (int i = 0; i < yoloClient.currentBoundingBoxes.Count; i++)
             {
                 var box = yoloClient.currentBoundingBoxes[i];
 
+                Vector3 targetPos;
                 if (box.label == 0 && playerFound)
                 {
-                    Vector3 playerWorldPos = chained
-                        ? mainCharacter.transform.position
-                        : Vector3.zero;
-
-                    activeObjects[i].transform.position = playerWorldPos;
-                    activeObjects[i].GetComponent<soypro>().UpdatePosition(playerWorldPos);
+                    targetPos = chained ? mainCharacter.transform.position : Vector3.zero;
                 }
                 else if (playerFound)
                 {
@@ -215,13 +216,7 @@ public class GameManager : NetworkBehaviour
                         0,
                         (box.bbox[1] - playerPos.y) * detectSize * -1
                     );
-
-                    Vector3 targetPos = chained
-                        ? mainCharacter.transform.position + offset
-                        : offset;
-
-                    activeObjects[i].transform.position = targetPos;
-                    activeObjects[i].GetComponent<soypro>().UpdatePosition(targetPos);
+                    targetPos = chained ? mainCharacter.transform.position + offset : offset;
 
                     if (box.label == 2)
                     {
@@ -233,7 +228,15 @@ public class GameManager : NetworkBehaviour
                         }
                     }
                 }
+                else
+                {
+                    targetPos = Vector3.zero; // fallback
+                }
 
+                activeObjects[i].transform.position = targetPos;
+                activeObjects[i].GetComponent<soypro>().UpdatePosition(targetPos);
+
+                // Set tag and color immediately
                 switch (box.label)
                 {
                     case 0: activeObjects[i].tag = "detectois"; activeObjects[i].GetComponent<MeshRenderer>().material.color = Color.green; break;
@@ -241,15 +244,17 @@ public class GameManager : NetworkBehaviour
                     case 2: activeObjects[i].tag = "enemy"; activeObjects[i].GetComponent<MeshRenderer>().material.color = Color.red; break;
                 }
             }
+
             mainCharacter.GetComponent<shootScript>().health = 7400;
 
+            // Handle "no enemy" fallback immediately
             if (!foundEnemy)
             {
                 enemyVisibleFrames = 0;
                 GameObject e = activeObjects[activeObjects.Count - 1];
 
                 Vector3 playerWorld = chained ? mainCharacter.transform.position : Vector3.zero;
-                Vector3 enemyPos = new Vector3(playerWorld.x + variable, 0, 72 + playerWorld.z/* + 72 * Mathf.Floor((playerWorld.z + 25) / 72f)*/);
+                Vector3 enemyPos = new Vector3(playerWorld.x + variable, 0, 72 + playerWorld.z);
 
                 if (Time.time - lastSeenTime < 5f)
                 {
@@ -279,6 +284,7 @@ public class GameManager : NetworkBehaviour
 
         HandleEyeTest();
     }
+
 
     void Awake()
     {
@@ -483,6 +489,15 @@ public class GameManager : NetworkBehaviour
 
         soy.transform.position = eyeTestPos;
         soy.GetComponent<soypro>().UpdatePosition(eyeTestPos);
+    }
+
+    public void UpdateWindowSize(Vector2 newSize)
+    {
+        currentWindowSize = newSize;
+        float scaleX = newSize.x / referenceWindowSize.x;
+        float scaleY = newSize.y / referenceWindowSize.y;
+        float avgScale = (scaleX + scaleY) * 0.5f;
+        detectSize = baseDetectSize * avgScale;
     }
 
     public IEnumerator control()

@@ -14,15 +14,16 @@ public class YOLOClient : MonoBehaviour
     private Thread clientThread;
     private bool isRunning;
 
-    // Active tracked boxes (with expiration)
     public List<TimedBoundingBox> currentBoundingBoxes = new List<TimedBoundingBox>();
     private ConcurrentQueue<Action> mainThreadActions = new ConcurrentQueue<Action>();
 
     [SerializeField] private string serverIP = "127.0.0.1";
     [SerializeField] private int serverPort = 65432;
-
-    // How long boxes persist after last update (seconds)
     [SerializeField] private float persistTime = 1f;
+
+    [Header("Window Info")]
+    public Vector2 windowSize; // current capture window size
+    [SerializeField] private GameManager gameManager; // link to update detectSize scaling
 
     void Start()
     {
@@ -39,17 +40,7 @@ public class YOLOClient : MonoBehaviour
 
         lock (this)
         {
-            // Remove expired boxes
             currentBoundingBoxes.RemoveAll(b => Time.time > b.expireAt);
-
-            // Log current bounding boxes and their classes
-            if (currentBoundingBoxes.Count > 0)
-            {
-                string logMsg = "Detected classes this frame: ";
-                foreach (var box in currentBoundingBoxes)
-                    logMsg += $"[Label:{box.label}] ";
-                // Debug.Log(logMsg);
-            }
         }
     }
 
@@ -81,22 +72,27 @@ public class YOLOClient : MonoBehaviour
     {
         try
         {
-            string wrappedJson = $"{{\"bboxes\":{json}}}";
-            BoundingBox[] boxes = JsonUtility.FromJson<BoundingBoxArray>(wrappedJson).bboxes;
+            DetectionPacket packet = JsonUtility.FromJson<DetectionPacket>(json);
+            if (packet == null) return;
 
-            if (boxes != null && boxes.Length > 0)
+            mainThreadActions.Enqueue(() =>
             {
-                mainThreadActions.Enqueue(() =>
+                if (packet.window != null && packet.window.Length == 2)
+                {
+                    windowSize = new Vector2(packet.window[0], packet.window[1]);
+                    if (gameManager != null)
+                        gameManager.UpdateWindowSize(windowSize);
+                }
+
+                if (packet.bboxes != null && packet.bboxes.Length > 0)
                 {
                     lock (this)
                     {
-                        foreach (var box in boxes)
+                        foreach (var box in packet.bboxes)
                         {
-                            // Check if we already have this ID
                             var existing = currentBoundingBoxes.Find(b => b.id == box.id);
                             if (existing != null)
                             {
-                                // Refresh
                                 existing.confidence = box.confidence;
                                 existing.label = box.label;
                                 existing.bbox = box.bbox;
@@ -104,16 +100,16 @@ public class YOLOClient : MonoBehaviour
                             }
                             else
                             {
-                                // Add new
                                 currentBoundingBoxes.Add(new TimedBoundingBox(box, Time.time + persistTime));
                             }
                         }
                     }
-                });
-            }
+                }
+            });
         }
-        catch (Exception)
+        catch (Exception e)
         {
+            Debug.LogWarning($"Parse error: {e.Message}");
         }
     }
 
@@ -124,32 +120,32 @@ public class YOLOClient : MonoBehaviour
     }
 
     [Serializable]
-    public class BoundingBox
+    public class DetectionPacket
     {
-        public int id;           // Tracker ID from Python
-        public float[] bbox;     // [x1, y1, x2, y2]
-        public int label;        // Class label
-        public float confidence;
+        public float[] window;       // [width, height]
+        public BoundingBox[] bboxes; // detection list
     }
 
     [Serializable]
-    public class BoundingBoxArray
+    public class BoundingBox
     {
-        public BoundingBox[] bboxes;
+        public int id;
+        public float[] bbox; // [x1, y1, x2, y2]
+        public int label;
+        public float confidence;
     }
 
-    // Extended box with expiration time
     public class TimedBoundingBox : BoundingBox
     {
         public float expireAt;
 
         public TimedBoundingBox(BoundingBox box, float expireTime)
         {
-            this.id = box.id;
-            this.bbox = box.bbox;
-            this.label = box.label;
-            this.confidence = box.confidence;
-            this.expireAt = expireTime;
+            id = box.id;
+            bbox = box.bbox;
+            label = box.label;
+            confidence = box.confidence;
+            expireAt = expireTime;
         }
     }
 }

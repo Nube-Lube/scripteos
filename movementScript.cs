@@ -125,12 +125,12 @@ public class movementScript : NetworkBehaviour
             if (shootScript.aiScript.state == 0)
                 velocity *= 0;
             if (!shootScript.dead)
-                transform.position += velocity / 12000;
+                transform.position += velocity / 2500;
         }
         else if (isAI)
         {
             velocity += new Vector3(move.x, 0, move.y);
-            velocity *= 0.8f;
+            velocity *= 0.5f;
 /*            if (velocity.magnitude > 0.2f && Mathf.DeltaAngle(Quaternion.LookRotation(velocity.normalized, Vector3.up).eulerAngles.y, Quaternion.LookRotation(shootScript.aiScript.enemyAgent.transform.position - transform.position, Vector3.up).eulerAngles.y) < 100)
             {
                 shootScript.aiScript.AddReward(0.001f);
@@ -140,7 +140,7 @@ public class movementScript : NetworkBehaviour
                 shootScript.aiScript.AddReward(-0.001f);
             }*/
             if (!shootScript.dead)
-                transform.position += velocity / 12000;
+                transform.position += velocity / 2500;
         }
         rb.velocity = Vector3.zero;
         if (!agent.farDummy)
