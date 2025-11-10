@@ -71,6 +71,10 @@ public class TestAgent : Agent
             backboneControlled = false;
             usingBackbone = false;
         }
+#if UNITY_EDITOR
+        backboneControlled = false;
+        usingBackbone = false;
+#endif
     }
 
 
@@ -266,6 +270,8 @@ public class TestAgent : Agent
     {
         notes = "";
 
+/*        float normalizedWorldX = (transform.position.x - (shootScript.world * 200f)) / 40f;
+        sensor.AddObservation(normalizedWorldX);*/
         Vector3 myVel = moveScript.velocity;
         sensor.AddObservation(myVel.x / 20f);
         sensor.AddObservation(myVel.z / 20f);
@@ -303,24 +309,21 @@ public class TestAgent : Agent
 
         if (nearestBullet != null)
         {
-            Vector3 rel = nearestBullet.transform.position - transform.position;
-            Vector3 vel = nearestBullet.GetComponent<bulletScript>().velocity;
-            float speed = vel.magnitude;
+                Vector3 rel = nearestBullet.transform.position - transform.position;
+                Vector3 vel = nearestBullet.GetComponent<bulletScript>().velocity;
+                float speed = vel.magnitude;
 
-            sensor.AddObservation(rel.x / 20f);
-            sensor.AddObservation(rel.z / 32f);
-            sensor.AddObservation(vel.x / 20f);
-            sensor.AddObservation(vel.z / 20f);
-            sensor.AddObservation(speed / 20f);
+                sensor.AddObservation(rel.x / 20f);
+                sensor.AddObservation(rel.z / 32f);
+                sensor.AddObservation(vel.x / 20f);
+                sensor.AddObservation(vel.z / 20f);
+                sensor.AddObservation(speed / 20f);
+        }
+        
+        for (int j = 0; j < 5; j++) sensor.AddObservation(0f);
 
-            // Replace time-to-impact with normalized health
-            float normalizedHealth = shootScript.health / shootScript.maxHealth;
-            sensor.AddObservation(Mathf.Clamp01(normalizedHealth));
-        }
-        else
-        {
-            for (int j = 0; j < 6; j++) sensor.AddObservation(0f);
-        }
+        float normalizedHealth = shootScript.health / shootScript.maxHealth;
+        sensor.AddObservation(Mathf.Clamp01(normalizedHealth));
         notes += "\nDistance to Enemy: " + (enemyAgent != null ? Vector3.Distance(transform.position, enemyAgent.transform.position) : -1f);
         notes += "\nVelocity: " + ((int)(moveScript.velocity.magnitude * 1000))/1000f;
         notes += "\nVelocity relative to enemy: " + ((int)(Vector3.Dot((enemyAgent.transform.position - transform.position).normalized, moveScript.velocity.normalized) * 1000))/1000f + ", " + ((int)(Vector3.Cross((enemyAgent.transform.position - transform.position).normalized, moveScript.velocity.normalized).magnitude * 1000))/1000f;
@@ -359,6 +362,37 @@ $"\nAngle:{aim:F3}");
         }
 
         return nearest;
+    }
+
+    private GameObject[] FindNearestBullets(float radius, int n)
+    {
+        GameObject[] bullets = GameObject.FindGameObjectsWithTag(
+            shootScript.gameManager.visioning ? "detectile" : "projectile"
+        );
+
+        List<GameObject> nearest = new List<GameObject>();
+
+        for (int i = 0; i < n; i++)
+        {
+            float minDistSqr = radius * radius;
+            foreach (GameObject b in bullets)
+            {
+                if (b == null) continue;
+                bulletScript bs = b.GetComponent<bulletScript>();
+                if (bs == null || bs.playerNum == agentIdentity.netId) continue;
+
+                float distSqr = (b.transform.position - transform.position).sqrMagnitude;
+                if (distSqr < minDistSqr && !nearest.Contains(b))
+                {
+                    minDistSqr = distSqr;
+                    if (nearest.Count >= i) nearest.Add(b);
+                    else nearest[i] = b;
+
+                }
+            }
+        }
+
+        return nearest.ToArray();
     }
 
     public override void Heuristic(in ActionBuffers actionsOut)

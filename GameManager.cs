@@ -157,133 +157,164 @@ public class GameManager : NetworkBehaviour
     private int enemyVisibleFrames = 0;
     [SerializeField] private int minEnemyFrames = 50; // must persist this many frames before trusted
 
+    [SerializeField] private GameObject bulletPrefab; // Assign the class 1 bullet prefab in the Inspector
+    private List<GameObject> bulletObjects = new List<GameObject>();
+
     private void FixedUpdate()
     {
-        if (visioning)
-        {
-            foundEnemy = false;
+        if (!visioning) return;
 
-            // Immediate detection check
-            foreach (YOLOClient.BoundingBox box in yoloClient.currentBoundingBoxes)
+        foundEnemy = false;
+
+        // --- Separate bullets (class 1) from other objects ---
+        List<YOLOClient.BoundingBox> bullets = new List<YOLOClient.BoundingBox>();
+        List<YOLOClient.BoundingBox> others = new List<YOLOClient.BoundingBox>();
+
+        foreach (YOLOClient.BoundingBox box in yoloClient.currentBoundingBoxes)
+        {
+            if (box.label == 1) // class 1 bullet
+                bullets.Add(box);
+            else
+                others.Add(box);
+
+            if (box.label == 2) // enemy
+                foundEnemy = true;
+        }
+
+        // --- Resize activeObjects for players/enemies only ---
+        int requiredObjects = others.Count + (foundEnemy ? 0 : 1);
+        while (activeObjects.Count > requiredObjects)
+        {
+            Destroy(activeObjects[activeObjects.Count - 1]);
+            activeObjects.RemoveAt(activeObjects.Count - 1);
+        }
+        while (activeObjects.Count < requiredObjects)
+        {
+            activeObjects.Add(Instantiate(proGamer));
+        }
+
+        // --- Reference player position ---
+        Vector2 playerPos = Vector2.zero;
+        bool playerFound = false;
+        foreach (var box in others)
+        {
+            if (box.label == 0)
             {
+                playerPos = new Vector2(box.bbox[0], box.bbox[1]);
+                playerFound = true;
+                break;
+            }
+        }
+
+        // --- Update positions for players/enemies ---
+        for (int i = 0; i < others.Count; i++)
+        {
+            var box = others[i];
+            Vector3 targetPos;
+
+            if (box.label == 0 && playerFound)
+                targetPos = chained ? mainCharacter.transform.position : Vector3.zero;
+            else if (playerFound)
+            {
+                Vector3 offset = new Vector3(
+                    (box.bbox[0] - playerPos.x) * detectSize,
+                    0,
+                    (box.bbox[1] - playerPos.y) * detectSize * -1
+                );
+                targetPos = chained ? mainCharacter.transform.position + offset : offset;
+
                 if (box.label == 2)
                 {
-                    foundEnemy = true;
-                    break;
-                }
-            }
-
-            int requiredObjects = yoloClient.currentBoundingBoxes.Count + (foundEnemy ? 0 : 1);
-
-            // Resize activeObjects immediately
-            while (activeObjects.Count > requiredObjects)
-            {
-                Destroy(activeObjects[activeObjects.Count - 1]);
-                activeObjects.RemoveAt(activeObjects.Count - 1);
-            }
-            while (activeObjects.Count < requiredObjects)
-            {
-                activeObjects.Add(Instantiate(proGamer));
-            }
-
-            // Determine reference player position
-            Vector2 playerPos = Vector2.zero;
-            bool playerFound = false;
-            foreach (var box in yoloClient.currentBoundingBoxes)
-            {
-                if (box.label == 0)
-                {
-                    playerPos = new Vector2(box.bbox[0], box.bbox[1]);
-                    playerFound = true;
-                    break;
-                }
-            }
-
-            // Apply positions immediately
-            for (int i = 0; i < yoloClient.currentBoundingBoxes.Count; i++)
-            {
-                var box = yoloClient.currentBoundingBoxes[i];
-
-                Vector3 targetPos;
-                if (box.label == 0 && playerFound)
-                {
-                    targetPos = chained ? mainCharacter.transform.position : Vector3.zero;
-                }
-                else if (playerFound)
-                {
-                    Vector3 offset = new Vector3(
-                        (box.bbox[0] - playerPos.x) * detectSize,
-                        0,
-                        (box.bbox[1] - playerPos.y) * detectSize * -1
-                    );
-                    targetPos = chained ? mainCharacter.transform.position + offset : offset;
-
-                    if (box.label == 2)
+                    enemyVisibleFrames++;
+                    if (enemyVisibleFrames >= minEnemyFrames)
                     {
-                        enemyVisibleFrames++;
-                        if (enemyVisibleFrames >= minEnemyFrames)
-                        {
-                            lastSeenEnemyPos = targetPos;
-                            lastSeenTime = Time.time;
-                        }
+                        lastSeenEnemyPos = targetPos;
+                        lastSeenTime = Time.time;
                     }
                 }
-                else
-                {
-                    targetPos = Vector3.zero; // fallback
-                }
-
-                activeObjects[i].transform.position = targetPos;
-                activeObjects[i].GetComponent<soypro>().UpdatePosition(targetPos);
-
-                // Set tag and color immediately
-                switch (box.label)
-                {
-                    case 0: activeObjects[i].tag = "detectois"; activeObjects[i].GetComponent<MeshRenderer>().material.color = Color.green; break;
-                    case 1: activeObjects[i].tag = "detectile"; activeObjects[i].GetComponent<MeshRenderer>().material.color = Color.magenta; break;
-                    case 2: activeObjects[i].tag = "enemy"; activeObjects[i].GetComponent<MeshRenderer>().material.color = Color.red; break;
-                }
             }
+            else
+                targetPos = Vector3.zero;
 
-            mainCharacter.GetComponent<shootScript>().health = 7400;
+            activeObjects[i].transform.position = targetPos;
+            activeObjects[i].GetComponent<soypro>().UpdatePosition(targetPos);
 
-            // Handle "no enemy" fallback immediately
-            if (!foundEnemy)
+            switch (box.label)
             {
-                enemyVisibleFrames = 0;
-                GameObject e = activeObjects[activeObjects.Count - 1];
-
-                Vector3 playerWorld = chained ? mainCharacter.transform.position : Vector3.zero;
-                Vector3 enemyPos = new Vector3(playerWorld.x + variable, 0, 72 + playerWorld.z);
-
-                if (Time.time - lastSeenTime < 5f)
-                {
-                    Vector3 toEnemy = lastSeenEnemyPos - playerWorld;
-                    float distTiles = toEnemy.magnitude / detectSize;
-
-                    if (distTiles > 10f)
-                    {
-                        Vector3 dir = toEnemy.normalized;
-                        enemyPos = playerWorld + dir * 72;
-                        mainCharacter.GetComponent<shootScript>().health = 2000;
-                    }
-                }
-
-                e.transform.position = enemyPos;
-                e.GetComponent<soypro>().UpdatePosition(enemyPos);
-                e.GetComponent<MeshRenderer>().material.color = Color.red;
-                e.tag = "enemy";
+                case 0: activeObjects[i].tag = "detectois"; activeObjects[i].GetComponent<MeshRenderer>().material.color = Color.green; break;
+                case 2: activeObjects[i].tag = "enemy"; activeObjects[i].GetComponent<MeshRenderer>().material.color = Color.red; break;
             }
         }
 
-        if (isServer)
+        mainCharacter.GetComponent<shootScript>().health = 7400;
+
+        // --- Handle "no enemy" fallback ---
+        if (!foundEnemy)
         {
-            if (blueStars > 19) winBlue();
-            else if (redStars > 19) winRed();
+            enemyVisibleFrames = 0;
+            GameObject e = activeObjects[activeObjects.Count - 1];
+
+            Vector3 playerWorld = chained ? mainCharacter.transform.position : Vector3.zero;
+            Vector3 enemyPos = new Vector3(playerWorld.x + variable, 0, 72 + playerWorld.z);
+
+            if (Time.time - lastSeenTime < 5f)
+            {
+                Vector3 toEnemy = lastSeenEnemyPos - playerWorld;
+                float distTiles = toEnemy.magnitude / detectSize;
+                if (distTiles > 10f)
+                {
+                    Vector3 dir = toEnemy.normalized;
+                    enemyPos = playerWorld + dir * 72;
+                    mainCharacter.GetComponent<shootScript>().health = 2000;
+                }
+            }
+
+            e.transform.position = enemyPos;
+            e.GetComponent<soypro>().UpdatePosition(enemyPos);
+            e.GetComponent<MeshRenderer>().material.color = Color.red;
+            e.tag = "enemy";
         }
 
-        HandleEyeTest();
+        // --- Handle class 1 bullets ---
+        // Resize bulletObjects pool if needed
+        while (bulletObjects.Count < bullets.Count)
+        {
+            GameObject b = Instantiate(bulletPrefab); // Always class 1 prefab
+            bulletObjects.Add(b);
+        }
+
+        // Deactivate unused bullets
+        for (int i = bullets.Count; i < bulletObjects.Count; i++)
+            bulletObjects[i].SetActive(false);
+
+        // Update bullet positions
+        for (int i = 0; i < bullets.Count; i++)
+        {
+            var box = bullets[i];
+            Vector3 targetPos;
+
+            if (playerFound)
+            {
+                Vector3 offset = new Vector3(
+                    (box.bbox[0] - playerPos.x) * detectSize,
+                    0,
+                    (box.bbox[1] - playerPos.y) * detectSize * -1
+                );
+                targetPos = chained ? mainCharacter.transform.position + offset : offset;
+            }
+            else
+            {
+                targetPos = Vector3.zero;
+            }
+
+            bulletObjects[i].SetActive(true);
+            bulletObjects[i].transform.position = targetPos;
+            bulletObjects[i].GetComponent<soypro>().UpdatePosition(targetPos);
+            bulletObjects[i].tag = "detectile"; // class 1 bullet tag
+            bulletObjects[i].GetComponent<MeshRenderer>().material.color = Color.magenta;
+        }
     }
+
 
 
     void Awake()

@@ -100,7 +100,8 @@ public class YOLOClient : MonoBehaviour
                             }
                             else
                             {
-                                currentBoundingBoxes.Add(new TimedBoundingBox(box, Time.time + persistTime));
+                                float duration = box.linger > 0 ? box.linger : persistTime;
+                                currentBoundingBoxes.Add(new TimedBoundingBox(box, Time.time + duration));
                             }
                         }
                     }
@@ -130,10 +131,12 @@ public class YOLOClient : MonoBehaviour
     public class BoundingBox
     {
         public int id;
-        public float[] bbox; // [x1, y1, x2, y2]
+        public float[] bbox;
         public int label;
         public float confidence;
+        public float linger = 1f; // default if Python didn't send
     }
+
 
     public class TimedBoundingBox : BoundingBox
     {
