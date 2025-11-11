@@ -178,7 +178,9 @@ public class TestAgent : Agent
 
         // Normal backbone logic
         a.backboneControlled = UnityEngine.Random.value < 0.6f;
-
+#if UNITY_EDITOR
+        a.backboneControlled = false;
+#endif
         if (enemyAgent.GetComponent<BehaviorParameters>()?.BehaviorType == BehaviorType.HeuristicOnly)
         {
             a.backboneControlled = false;
@@ -319,8 +321,8 @@ public class TestAgent : Agent
                 sensor.AddObservation(vel.z / 20f);
                 sensor.AddObservation(speed / 20f);
         }
-        
-        for (int j = 0; j < 5; j++) sensor.AddObservation(0f);
+        else 
+            for (int j = 0; j < 5; j++) sensor.AddObservation(0f);
 
         float normalizedHealth = shootScript.health / shootScript.maxHealth;
         sensor.AddObservation(Mathf.Clamp01(normalizedHealth));
