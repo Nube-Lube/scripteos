@@ -57,7 +57,7 @@ public class GameManager : NetworkBehaviour
     [Header("Runtime")]
     public List<GameObject> activeObjects;
     public GameObject mainCharacter;
-    public bool controlling, visioning, chained;
+    public bool controlling, visioning, chained, cinco;
     public bool eyeTest;
     public bool dummyEye;
     public int timer;
@@ -255,16 +255,16 @@ public class GameManager : NetworkBehaviour
             GameObject e = activeObjects[activeObjects.Count - 1];
 
             Vector3 playerWorld = chained ? mainCharacter.transform.position : Vector3.zero;
-            Vector3 enemyPos = new Vector3(playerWorld.x + variable, 0, 72 + playerWorld.z);
+            Vector3 enemyPos = new Vector3(playerWorld.x + (cinco ? 0 : variable), 0, 72 + playerWorld.z);
 
-            if (Time.time - lastSeenTime < 5f)
+            if (Time.time - lastSeenTime < 3f)
             {
                 Vector3 toEnemy = lastSeenEnemyPos - playerWorld;
                 float distTiles = toEnemy.magnitude / detectSize;
                 if (distTiles > 10f)
                 {
                     Vector3 dir = toEnemy.normalized;
-                    enemyPos = playerWorld + dir * 72;
+                    enemyPos = playerWorld + dir * 16;
                     mainCharacter.GetComponent<shootScript>().health = 2000;
                 }
             }
@@ -549,7 +549,7 @@ public class GameManager : NetworkBehaviour
 
             if (!emoting)
             {
-                StartCoroutine(DoEmote(GetWeightedEmote()));
+               // StartCoroutine(DoEmote(GetWeightedEmote()));
                 emoting = true;
                 emoteTimer = UnityEngine.Random.Range(0.1f, 3f);
             }
@@ -672,9 +672,8 @@ public class GameManager : NetworkBehaviour
 
         yield return new WaitForSeconds(0.02f);
         // Now press keys AFTER drag finishes, one after the other
-        StartCoroutine(PressKey(bluestacksInput, KeyCode.R, 0.02f));
-        StartCoroutine(PressKey(bluestacksInput, KeyCode.I, 0.02f));
         StartCoroutine(PressKey(bluestacksInput, KeyCode.V, 0.02f));
+        StartCoroutine(PressKey(bluestacksInput, KeyCode.I, 0.02f));
     }
 
     // Coroutine helper for pressing a key with proper down & up

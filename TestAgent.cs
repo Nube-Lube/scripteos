@@ -4,6 +4,7 @@ using Unity.MLAgents;
 using Unity.MLAgents.Actuators;
 using Unity.MLAgents.Policies;
 using Unity.MLAgents.Sensors;
+using Unity.VisualScripting;
 using UnityEditor;
 using UnityEngine;
 
@@ -57,6 +58,7 @@ public class TestAgent : Agent
     // erratic control
     private float erraticTimer = 0f;
     private float nextTeleportTime = 0f;
+    public float aimAdjustment = 0f;
 
     private void Awake()
     {
@@ -83,7 +85,7 @@ public class TestAgent : Agent
         if (gameObject.tag != "player") return;
 
         bool visioning = shootScript.gameManager.visioning;
-        if (visioning)
+        if (visioning && bp.BehaviorType != BehaviorType.Default)
         {
             backboneControlled = false;
             bp.BehaviorType = BehaviorType.Default;
@@ -174,10 +176,10 @@ public class TestAgent : Agent
         if (gameObject.tag != "player") return;
 
         TestAgent a = this;
-        shootScript.timer = Time.time + 60f;
+        shootScript.timer = Time.time + 40f;
 
         // Normal backbone logic
-        a.backboneControlled = UnityEngine.Random.value < 0.6f;
+        a.backboneControlled = UnityEngine.Random.value < 0f;
 #if UNITY_EDITOR
         a.backboneControlled = false;
 #endif
@@ -243,19 +245,23 @@ public class TestAgent : Agent
             float desiredAngle = baseAngle + rotationOffset;
 
             // --- Apply continuous action[0] for ±30° adjustment ---
-            float aimAdjustment = 0f;
+            aimAdjustment = 0f;
             if (actions.ContinuousActions.Length > 0)
             {
                 // Continuous action normalized in [-1,1]
-                aimAdjustment = Mathf.Clamp(actions.ContinuousActions[0], -1f, 1f) * 15f;
+                float a = actions.ContinuousActions[0];
+                //aimAdjustment = (1f - Mathf.Abs(a)) * 60f * Mathf.Sign(a);
+                aimAdjustment = a * 60f;
+                aimAdjustment += UnityEngine.Random.Range(-1f, 1f);
             }
 
             // --- Final angle accounting for team ---
             float passAngle = desiredAngle + aimAdjustment - (shootScript.team == 1 ? 180f : 0f);
             passAngle = Mathf.Repeat(passAngle, 360f);
 
+
             // --- Fire ---e
-            shootScript.AIFire(passAngle, /*Input.GetKey(KeyCode.Space) ? 1 : */actions.DiscreteActions[2]);
+            shootScript.AIFire(passAngle, /*Input.GetKey(KeyCode.Space) ? 1 : */actions.DiscreteActions[2], aimAdjustment);
             // Add at the top of OnActionReceived, after reading actions
             float rawAction = 0f;
             if (actions.ContinuousActions.Length > 0)
@@ -319,13 +325,14 @@ public class TestAgent : Agent
                 sensor.AddObservation(rel.z / 32f);
                 sensor.AddObservation(vel.x / 20f);
                 sensor.AddObservation(vel.z / 20f);
-                sensor.AddObservation(speed / 20f);
+                //sensor.AddObservation(speed / 20f);
         }
         else 
-            for (int j = 0; j < 5; j++) sensor.AddObservation(0f);
+            for (int j = 0; j < 4; j++) sensor.AddObservation(0f);
 
         float normalizedHealth = shootScript.health / shootScript.maxHealth;
         sensor.AddObservation(Mathf.Clamp01(normalizedHealth));
+#if UNITY_EDITOR
         notes += "\nDistance to Enemy: " + (enemyAgent != null ? Vector3.Distance(transform.position, enemyAgent.transform.position) : -1f);
         notes += "\nVelocity: " + ((int)(moveScript.velocity.magnitude * 1000))/1000f;
         notes += "\nVelocity relative to enemy: " + ((int)(Vector3.Dot((enemyAgent.transform.position - transform.position).normalized, moveScript.velocity.normalized) * 1000))/1000f + ", " + ((int)(Vector3.Cross((enemyAgent.transform.position - transform.position).normalized, moveScript.velocity.normalized).magnitude * 1000))/1000f;
@@ -337,6 +344,7 @@ $"\nShoot:{shooting}, " +
 $"\nAngle:{aim:F3}");
         if (backboneControlled)
             notes += "\nMIND CONTROLLED";
+#endif
     }
 
 
@@ -353,7 +361,7 @@ $"\nAngle:{aim:F3}");
         {
             if (b == null) continue;
             bulletScript bs = b.GetComponent<bulletScript>();
-            if (bs == null || bs.playerNum == agentIdentity.netId) continue;
+            if (bs == null || bs.playerNum == agentIdentity.netId || !bs.seeable) continue;
 
             float distSqr = (b.transform.position - transform.position).sqrMagnitude;
             if (distSqr < minDistSqr)
@@ -558,7 +566,7 @@ $"\nAngle:{aim:F3}");
             passAngle = Mathf.Repeat(passAngle, 360f);
 
             shooting = true;
-            shootScript.AIFire(passAngle, 1);
+            shootScript.AIFire(passAngle, 1, offset);
         }
     }
 
@@ -680,7 +688,7 @@ $"\nAngle:{aim:F3}");
     {
         if (!backboneControlled) AddReward(1f * r);
     }
-    private void OnGUI()
+    /*private void OnGUI()
     {
         if (Camera.current == null) return; // Prevents scene view errors
 
@@ -730,6 +738,6 @@ $"\nAngle:{aim:F3}");
         DrawKey("A", aRect, aPressed);
         DrawKey("S", sRect, sPressed);
         DrawKey("D", dRect, dPressed);
-    }
+    }*/
 
 }

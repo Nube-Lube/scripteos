@@ -28,6 +28,8 @@ public class bulletScript : NetworkBehaviour
     public int playerNum;
     private float lifeTime;
     public float life, nextHit;
+    public bool seeable;
+    private GameObject enemy;
     // Start is called before the first frame update
     void Start()
     {
@@ -66,12 +68,11 @@ public class bulletScript : NetworkBehaviour
         }
         if (typ == 6)
             nextHit = Time.time + 1;
-        //myShoot.aiScript.SafeAddReward(-0.001f);
         Vector3 toEnemy = (myShoot.aiScript.enemyAgent.transform.position - transform.position).normalized;
         float alignment = Vector3.Dot(transform.forward, toEnemy);
         //myShoot.aiScript.AddReward(alignment);
         //myShoot.aiScript.AddReward(1.0f * (alignment - 0.2f) * Mathf.Abs(Mathf.Pow(alignment - 0.2f, 5))/* * (1.4f - Vector3.Distance(transform.position, myShoot.aiScript.enemyAgent.transform.position) / 20f)*/);
-        if (Physics.Raycast(transform.position + transform.forward * 2, transform.forward, out RaycastHit hit, 9))
+/*        if (Physics.Raycast(transform.position + transform.forward * 2, transform.forward, out RaycastHit hit, 9))
         {
             if (Vector3.Distance(transform.position, hit.collider.transform.position) < 9 && hit.collider.gameObject.Equals(myShoot.aiScript.enemyAgent))
             {
@@ -81,7 +82,7 @@ public class bulletScript : NetworkBehaviour
         else
         {
             willHit = false;
-        }
+        }*/
 
     }
 
@@ -90,7 +91,7 @@ public class bulletScript : NetworkBehaviour
     {
         if (Time.time > lifeTime)
         {
-            if (typ == 5 && model.GetComponent<BoxCollider>().size.x == 0.5f)
+/*            if (typ == 5 && model.GetComponent<BoxCollider>().size.x == 0.5f)
             {
                 GameObject newy;
                 newy = Instantiate(myShoot.projectile);
@@ -105,7 +106,7 @@ public class bulletScript : NetworkBehaviour
                 bulScript.typ = 6;
 
                 bulScript.makeModel(gameManager.bulletModels[6]);
-            }
+            }*/
             /*            if (myShoot.isAI)
                             myShoot.gameObject.GetComponent<TestAgent>().AddReward(-0.006f);*/
 /*            if (willHit && myShoot.aiScript.enemyAgent != null)
@@ -128,16 +129,40 @@ public class bulletScript : NetworkBehaviour
             velocity.y = 0;
         }
         //transform.position += velocity;
+
         Vector3 nextPos = transform.position + velocity;
-        if (Physics.Raycast(transform.position, velocity.normalized, out RaycastHit hit, velocity.magnitude) && (hit.collider.gameObject.CompareTag("player") && hit.collider.GetComponent<shootScript>()?.team != playerNum))
+
+
+        // get enemy reference
+        enemy = myShoot.aiScript.enemyAgent;
+
+        bool hitPlayer = false;
+        Collider hitCol = null;
+        if (enemy != null)
         {
-            transform.position = hit.point;
-            bulletCollision(hit.collider);
+            float dist = Vector3.Distance(transform.position, enemy.transform.position);
+            if (dist <= 1.5f) //USE 0.9f
+            {
+                hitPlayer = true;
+                hitCol = enemy.GetComponent<Collider>();
+            }
+        }
+
+        if (hitPlayer)
+        {
+            transform.position = nextPos;
+            bulletCollision(hitCol);
         }
         else
         {
             transform.position = nextPos;
         }
+
+
+
+        seeable = true;
+        //seeable = UnityEngine.Random.value < 0.1f;
+
     }
 
     public void bulletCollision(Collider other)
@@ -169,14 +194,24 @@ public class bulletScript : NetworkBehaviour
             enemyScript = other.GetComponent<shootScript>();
             if (other.gameObject.CompareTag("enemy") || other.gameObject.CompareTag("player") && enemyScript.team != playerNum)
             {
-                if (Time.time > nextHit)
+                if (myShoot.aiTrainingMode && Time.time > nextHit)
+                {
+                    nextHit = Time.time + 0.5f;
+                    myShoot.GetComponent<TestAgent>().SafeAddReward(0.2f);
+                    other.GetComponent<TestAgent>().SafeAddReward(-0.2f);
+                    myShoot.hitSomeone = true;
+                    enemyScript.lastHitter = myPlayer;
+                    enemyScript.health -= dmg;
+                    Destroy();
+                }
+                if (false && Time.time > nextHit)
                 {
                     if (other.name.Contains("AIPlayer"))
                     {
                         if (myShoot.aiTrainingMode)
                         {
-                            myShoot.GetComponent<TestAgent>().SafeAddReward(0.05f);
-                            other.GetComponent<TestAgent>().SafeAddReward(-0.05f * (12400 - myShoot.health) / 5000);
+                            //myShoot.GetComponent<TestAgent>().SafeAddReward(0.01f);
+                            //other.GetComponent<TestAgent>().SafeAddReward(-0.01f);
                             myShoot.hitSomeone = true;
                         }
                         if (gameManager.myPlayer != null)
