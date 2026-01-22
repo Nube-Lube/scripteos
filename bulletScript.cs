@@ -26,6 +26,7 @@ public class bulletScript : NetworkBehaviour
     private int dmg;
     public bool thrown, willHit;
     public int playerNum;
+    public uint playerId;
     private float lifeTime;
     public float life, nextHit;
     public bool seeable;
@@ -33,6 +34,7 @@ public class bulletScript : NetworkBehaviour
     // Start is called before the first frame update
     void Start()
     {
+        BulletList.bullets.Add(this);
         gameManager = GameObject.FindWithTag("GameManager").GetComponent<GameManager>();
         spd = speed / 1000f;
         dmg = damage;
@@ -197,7 +199,7 @@ public class bulletScript : NetworkBehaviour
                 if (myShoot.aiTrainingMode && Time.time > nextHit)
                 {
                     nextHit = Time.time + 0.5f;
-                    myShoot.GetComponent<TestAgent>().SafeAddReward(0.2f);
+                    myShoot.GetComponent<TestAgent>().SafeAddReward(0.6f);
                     other.GetComponent<TestAgent>().SafeAddReward(-0.2f);
                     myShoot.hitSomeone = true;
                     enemyScript.lastHitter = myPlayer;
@@ -282,6 +284,7 @@ public class bulletScript : NetworkBehaviour
     public void Destroy()
     {
         model.SetActive(false);
+        BulletList.bullets.Remove(this);
         Invoke("kms", GetComponent<AudioSource>().clip.length - GetComponent<AudioSource>().time);
     }
 

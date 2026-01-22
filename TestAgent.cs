@@ -1,3 +1,4 @@
+using JetBrains.Annotations;
 using System;
 using System.Collections.Generic;
 using Unity.MLAgents;
@@ -16,17 +17,21 @@ public class TestAgent : Agent
     public shootScript shootScript;
     public movementScript moveScript;
     public GameObject enemyAgent;
+    public movementScript enemyMoveScript;
     public string notes;
     public bool shooting;
     public int state;
     public int horizontal, vertical;
     public float aim;
+    public GameObject nearestBullet;
+    private GameObject[] bullets;
+    private GameObject nearest;
 
     private float behaviorTimer = 0f;
     private const float behaviorDuration = 30f;
     private Vector3 zigzagDirection;
     private float stutterCooldown = 0f;
-
+    private Vector3 relPos, relDir, enemyVel, myVel, rel, vel;
     public bool farDummy = false;
 
     public bool backboneControlled = false, usingBackbone = true;
@@ -90,8 +95,8 @@ public class TestAgent : Agent
             backboneControlled = false;
             bp.BehaviorType = BehaviorType.Default;
         }
-        UpdateEnemy(visioning);
-
+        if (visioning) UpdateEnemy(visioning);
+        if (!visioning && enemyAgent == null) UpdateEnemy(visioning);
         if (backboneControlled)
         {
             ExecuteBackboneBehavior();
@@ -164,6 +169,7 @@ public class TestAgent : Agent
             if (es != null && es.world == shootScript.world && es.team != shootScript.team)
             {
                 enemyAgent = p;
+                enemyMoveScript = enemyAgent.GetComponent<movementScript>();
                 break;
             }
         }
@@ -174,12 +180,13 @@ public class TestAgent : Agent
     {
         shootScript.Reset();
         if (gameObject.tag != "player") return;
+        dr.enabled = !backboneControlled;
 
         TestAgent a = this;
         shootScript.timer = Time.time + 40f;
 
         // Normal backbone logic
-        a.backboneControlled = UnityEngine.Random.value < 0f;
+        a.backboneControlled = UnityEngine.Random.value < 0;
 #if UNITY_EDITOR
         a.backboneControlled = false;
 #endif
@@ -278,9 +285,16 @@ public class TestAgent : Agent
     {
         notes = "";
 
-/*        float normalizedWorldX = (transform.position.x - (shootScript.world * 200f)) / 40f;
-        sensor.AddObservation(normalizedWorldX);*/
-        Vector3 myVel = moveScript.velocity;
+        if (backboneControlled)
+        {
+            for (int i = 0; i < 19; i++) 
+                sensor.AddObservation(0f);
+            return; 
+        }
+
+            /*        float normalizedWorldX = (transform.position.x - (shootScript.world * 200f)) / 40f;
+                    sensor.AddObservation(normalizedWorldX);*/
+            myVel = moveScript.velocity;
         sensor.AddObservation(myVel.x / 20f);
         sensor.AddObservation(myVel.z / 20f);
         sensor.AddObservation(myVel.magnitude / 20f);
@@ -290,21 +304,21 @@ public class TestAgent : Agent
 
         if (enemyAgent != null)
         {
-            Vector3 relPos = enemyAgent.transform.position - transform.position;
+            relPos = enemyAgent.transform.position - transform.position;
             sensor.AddObservation(relPos.x / 20f);
             sensor.AddObservation(relPos.z / 32f);
             sensor.AddObservation(relPos.magnitude / 40f);
 
             bool useNormalObservations = shootScript.gameManager.dummyEye || !shootScript.gameManager.visioning;
-            Vector3 enemyVel = useNormalObservations
-                ? enemyAgent.GetComponent<movementScript>().velocity
+            enemyVel = useNormalObservations
+                ? enemyMoveScript.velocity
                 : enemyAgent.GetComponent<soypro>().velocity * 100;
 
             sensor.AddObservation(enemyVel.x / 20f);
             sensor.AddObservation(enemyVel.z / 20f);
             sensor.AddObservation(enemyVel.magnitude / 20f);
 
-            Vector3 relDir = relPos.normalized;
+            relDir = relPos.normalized;
             sensor.AddObservation(Vector3.Dot(transform.forward, relDir));
             sensor.AddObservation(Vector3.Cross(transform.forward, relDir).y);
         }
@@ -313,25 +327,26 @@ public class TestAgent : Agent
             for (int i = 0; i < 7; i++) sensor.AddObservation(0f);
         }
 
-        GameObject nearestBullet = FindNearestBullet(20f);
+        nearestBullet = FindNearestBullet(20f);
 
         if (nearestBullet != null)
         {
-                Vector3 rel = nearestBullet.transform.position - transform.position;
-                Vector3 vel = nearestBullet.GetComponent<bulletScript>().velocity;
+                rel = nearestBullet.transform.position - transform.position;
+                vel = nearestBullet.GetComponent<bulletScript>().velocity;
                 float speed = vel.magnitude;
 
                 sensor.AddObservation(rel.x / 20f);
                 sensor.AddObservation(rel.z / 32f);
-                sensor.AddObservation(vel.x / 20f);
-                sensor.AddObservation(vel.z / 20f);
+/*                sensor.AddObservation(vel.x / 20f);
+                sensor.AddObservation(vel.z / 20f);*/
                 //sensor.AddObservation(speed / 20f);
         }
         else 
-            for (int j = 0; j < 4; j++) sensor.AddObservation(0f);
+            for (int j = 0; j < 2; j++) sensor.AddObservation(1f);
 
         float normalizedHealth = shootScript.health / shootScript.maxHealth;
         sensor.AddObservation(Mathf.Clamp01(normalizedHealth));
+
 #if UNITY_EDITOR
         notes += "\nDistance to Enemy: " + (enemyAgent != null ? Vector3.Distance(transform.position, enemyAgent.transform.position) : -1f);
         notes += "\nVelocity: " + ((int)(moveScript.velocity.magnitude * 1000))/1000f;
@@ -342,36 +357,59 @@ public class TestAgent : Agent
 $"Move(H:{horizontal}, V:{vertical}), " +
 $"\nShoot:{shooting}, " +
 $"\nAngle:{aim:F3}");
+        notes += nearestBullet != null ? $"\nNearest Bullet at {rel.magnitude:F2} units" : "\nNo Bullet";
         if (backboneControlled)
             notes += "\nMIND CONTROLLED";
 #endif
     }
-
+    
 
     private GameObject FindNearestBullet(float radius)
     {
-        GameObject[] bullets = GameObject.FindGameObjectsWithTag(
-            shootScript.gameManager.visioning ? "detectile" : "projectile"
-        );
-
-        GameObject nearest = null;
-        float minDistSqr = radius * radius;
-
-        foreach (GameObject b in bullets)
+        if (shootScript.gameManager.visioning)
         {
-            if (b == null) continue;
-            bulletScript bs = b.GetComponent<bulletScript>();
-            if (bs == null || bs.playerNum == agentIdentity.netId || !bs.seeable) continue;
+            bullets = GameObject.FindGameObjectsWithTag(
+                shootScript.gameManager.visioning ? "detectile" : "projectile"
+            );
 
-            float distSqr = (b.transform.position - transform.position).sqrMagnitude;
-            if (distSqr < minDistSqr)
+            nearest = null;
+            float minDistSqr = radius * radius;
+
+            foreach (GameObject b in bullets)
             {
-                minDistSqr = distSqr;
-                nearest = b;
-            }
-        }
+                if (b == null) continue;
+                bulletScript bs = b.GetComponent<bulletScript>();
+                if (bs == null || bs.playerId == agentIdentity.id || !bs.seeable) continue;
 
-        return nearest;
+                float distSqr = (b.transform.position - transform.position).sqrMagnitude;
+                if (distSqr < minDistSqr)
+                {
+                    minDistSqr = distSqr;
+                    nearest = b;
+                }
+            }
+
+            return nearest;
+        }
+        else
+        {
+            nearest = null;
+            float minDistSqr = radius * radius;
+
+            foreach (bulletScript bs in BulletList.bullets)
+            {
+                if (bs == null || bs.playerId == agentIdentity.netId || !bs.seeable) continue;
+
+                float distSqr = (bs.transform.position - transform.position).sqrMagnitude;
+                if (distSqr < minDistSqr)
+                {
+                    minDistSqr = distSqr;
+                    nearest = bs.gameObject;
+                }
+            }
+
+            return nearest;
+        }
     }
 
     private GameObject[] FindNearestBullets(float radius, int n)

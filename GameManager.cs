@@ -75,7 +75,8 @@ public class GameManager : NetworkBehaviour
     public float noEnemyDuration = 6f;
     [SerializeField] private float shotCooldown; // default 0.5s between shots
     public float lastShotTime = -999f;
-    private float noEnemyTimer = 0f;    
+    private float noEnemyTimer = 0f;
+    private float timescl = 0f;
     private System.Random rng = new System.Random();
     private WindowInputSender bluestacksInput;
     [SerializeField] private Vector2 referenceWindowSize = new Vector2(1915 - 583, 765 - 1);
@@ -105,6 +106,13 @@ public class GameManager : NetworkBehaviour
 
     void Update()
     {
+#if UNITY_EDITOR
+        if (Input.GetKeyDown(KeyCode.O))
+            timescl--;
+        if (Input.GetKeyDown(KeyCode.P))
+            timescl++;
+        Time.timeScale = (float)Math.Pow(2, timescl);
+#endif
         if (Time.realtimeSinceStartup > gcTimer)
         {
             gcTimer = Time.realtimeSinceStartup + 1;

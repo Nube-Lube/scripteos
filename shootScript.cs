@@ -352,14 +352,16 @@ public class shootScript : NetworkBehaviour
                 Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
                 float dotVelToEnemy = Vector3.Dot(moveScript.velocity.normalized, toEnemy);
 
-                if (dotVelToEnemy > 0.6f && dist > 11 && health / maxHealth > 0.35)
-                    aiScript.SafeAddReward(0.005f);
-                if (dotVelToEnemy < -0.3f && dist > 13 && health / maxHealth > 0.35)
-                    aiScript.SafeAddReward(-0.006f);
+                if (dotVelToEnemy > 0.3f && dist > 11)
+                    aiScript.SafeAddReward(0.02f);
+                if (dotVelToEnemy < -0.3f && dist > 13)
+                    aiScript.SafeAddReward(-0.03f);
+/*                if (dist > 13)
+                    aiScript.SafeAddReward(-0.004f);*/
 
                 if (Math.Abs(Math.Abs(aiScript.aim) - 1) < 0.05f)
                 {
-                    aiScript.SafeAddReward(-0.05f);
+                    aiScript.SafeAddReward(-0.1f);
                 }
             }
 
@@ -378,6 +380,8 @@ public class shootScript : NetworkBehaviour
                     if (shooter != null && shooter.isAI && shooterAgent != null)
                     {
                         shooter.hitSomeone = true;
+                        aiScript.SafeAddReward(1);
+                        aiScript.enemyAgent.GetComponent<TestAgent>().SafeAddReward(-1);
                         shooterAgent.EndEpisode();
                         aiScript.EndEpisode();
 
@@ -450,8 +454,8 @@ public class shootScript : NetworkBehaviour
 
             if (Vector3.Distance(aiScript.enemyAgent.transform.position, transform.position) > 13)
                 aiScript.SafeAddReward(-0.5f);
-            aiScript.SafeAddReward((Math.Abs(a) * -0.01f + 0.3f));
-                isShooting = true;
+            aiScript.SafeAddReward((Math.Abs(a) * -0.01f + 0.3f) * 0.3f);
+            isShooting = true;
             fireTime = Time.time;
             if (team == 1)
             {
@@ -864,6 +868,7 @@ public class shootScript : NetworkBehaviour
         newy.transform.eulerAngles += new Vector3(0, dir, 0);
         bulletScript bulScript = newy.GetComponent<bulletScript>();
         bulScript.myPlayer = gameObject;
+        bulScript.playerId = netId;
         bulScript.playerNum = team;
         bulScript.speed = gameManager.speed[typ];
         bulScript.damage = gameManager.damage[typ];
@@ -889,6 +894,7 @@ public class shootScript : NetworkBehaviour
         newy.transform.eulerAngles += new Vector3(0, dir, 0);
         bulletScript bulScript = newy.GetComponent<bulletScript>();
         bulScript.myPlayer = gameObject;
+        bulScript.playerId = netId;
         bulScript.playerNum = team;
         bulScript.speed = gameManager.speed[typ];
         bulScript.damage = gameManager.damage[typ];
