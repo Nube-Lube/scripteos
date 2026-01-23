@@ -199,7 +199,7 @@ public class bulletScript : NetworkBehaviour
                 if (myShoot.aiTrainingMode && Time.time > nextHit)
                 {
                     nextHit = Time.time + 0.5f;
-                    myShoot.GetComponent<TestAgent>().SafeAddReward(0.6f);
+                    myShoot.GetComponent<TestAgent>().SafeAddReward(0.8f);
                     other.GetComponent<TestAgent>().SafeAddReward(-0.2f);
                     myShoot.hitSomeone = true;
                     enemyScript.lastHitter = myPlayer;

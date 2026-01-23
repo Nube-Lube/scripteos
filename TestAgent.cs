@@ -287,7 +287,7 @@ public class TestAgent : Agent
 
         if (backboneControlled)
         {
-            for (int i = 0; i < 19; i++) 
+            for (int i = 0; i < 14; i++) 
                 sensor.AddObservation(0f);
             return; 
         }
@@ -300,14 +300,14 @@ public class TestAgent : Agent
         sensor.AddObservation(myVel.magnitude / 20f);
         sensor.AddObservation(transform.forward.x);
         sensor.AddObservation(transform.forward.z);
-        sensor.AddObservation(1f);
+        //sensor.AddObservation(1f);
 
         if (enemyAgent != null)
         {
             relPos = enemyAgent.transform.position - transform.position;
             sensor.AddObservation(relPos.x / 20f);
             sensor.AddObservation(relPos.z / 32f);
-            sensor.AddObservation(relPos.magnitude / 40f);
+            //sensor.AddObservation(relPos.magnitude / 40f);
 
             bool useNormalObservations = shootScript.gameManager.dummyEye || !shootScript.gameManager.visioning;
             enemyVel = useNormalObservations
@@ -316,7 +316,7 @@ public class TestAgent : Agent
 
             sensor.AddObservation(enemyVel.x / 20f);
             sensor.AddObservation(enemyVel.z / 20f);
-            sensor.AddObservation(enemyVel.magnitude / 20f);
+            //sensor.AddObservation(enemyVel.magnitude / 20f);
 
             relDir = relPos.normalized;
             sensor.AddObservation(Vector3.Dot(transform.forward, relDir));
@@ -324,7 +324,7 @@ public class TestAgent : Agent
         }
         else
         {
-            for (int i = 0; i < 7; i++) sensor.AddObservation(0f);
+            for (int i = 0; i < 6; i++) sensor.AddObservation(0f);
         }
 
         nearestBullet = FindNearestBullet(20f);
