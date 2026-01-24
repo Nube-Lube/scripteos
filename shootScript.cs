@@ -456,7 +456,7 @@ public class shootScript : NetworkBehaviour
 
             if (Vector3.Distance(aiScript.enemyAgent.transform.position, transform.position) > 13)
                 aiScript.SafeAddReward(-0.5f);
-            aiScript.SafeAddReward((Math.Abs(a) * -0.01f + 0.3f) * 0.3f);
+            aiScript.SafeAddReward((float)(Math.Sqrt(Math.Abs(a) * 0.003)) * -1f + 0.15f);
             isShooting = true;
             fireTime = Time.time;
             if (team == 1)

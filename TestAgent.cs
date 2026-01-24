@@ -314,8 +314,8 @@ public class TestAgent : Agent
                 ? enemyMoveScript.velocity
                 : enemyAgent.GetComponent<soypro>().velocity * 100;
 
-            sensor.AddObservation(enemyVel.x / 20f);
-            sensor.AddObservation(enemyVel.z / 20f);
+/*            sensor.AddObservation(enemyVel.x / 20f);
+            sensor.AddObservation(enemyVel.z / 20f);*/
             //sensor.AddObservation(enemyVel.magnitude / 20f);
 
             relDir = relPos.normalized;
@@ -324,7 +324,7 @@ public class TestAgent : Agent
         }
         else
         {
-            for (int i = 0; i < 6; i++) sensor.AddObservation(0f);
+            for (int i = 0; i < 4; i++) sensor.AddObservation(0f);
         }
 
         nearestBullet = FindNearestBullet(20f);
