@@ -300,23 +300,23 @@ public class TestAgent : Agent
         sensor.AddObservation(myVel.magnitude / 20f);
         sensor.AddObservation(transform.forward.x);
         sensor.AddObservation(transform.forward.z);
-        //sensor.AddObservation(1f);
+        sensor.AddObservation(1f);
 
         if (enemyAgent != null)
         {
             relPos = enemyAgent.transform.position - transform.position;
             sensor.AddObservation(relPos.x / 20f);
             sensor.AddObservation(relPos.z / 32f);
-            //sensor.AddObservation(relPos.magnitude / 40f);
+            sensor.AddObservation(relPos.magnitude / 40f);
 
             bool useNormalObservations = shootScript.gameManager.dummyEye || !shootScript.gameManager.visioning;
             enemyVel = useNormalObservations
                 ? enemyMoveScript.velocity
                 : enemyAgent.GetComponent<soypro>().velocity * 100;
 
-/*            sensor.AddObservation(enemyVel.x / 20f);
-            sensor.AddObservation(enemyVel.z / 20f);*/
-            //sensor.AddObservation(enemyVel.magnitude / 20f);
+            sensor.AddObservation(enemyVel.x / 20f);
+            sensor.AddObservation(enemyVel.z / 20f);
+            sensor.AddObservation(enemyVel.magnitude / 20f);
 
             relDir = relPos.normalized;
             sensor.AddObservation(Vector3.Dot(transform.forward, relDir));
@@ -337,9 +337,9 @@ public class TestAgent : Agent
 
                 sensor.AddObservation(rel.x / 20f);
                 sensor.AddObservation(rel.z / 32f);
-/*                sensor.AddObservation(vel.x / 20f);
-                sensor.AddObservation(vel.z / 20f);*/
-                //sensor.AddObservation(speed / 20f);
+                sensor.AddObservation(vel.x / 20f);
+                sensor.AddObservation(vel.z / 20f);
+                sensor.AddObservation(speed / 20f);
         }
         else 
             for (int j = 0; j < 2; j++) sensor.AddObservation(1f);
