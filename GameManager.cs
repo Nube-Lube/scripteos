@@ -265,7 +265,7 @@ public class GameManager : NetworkBehaviour
             GameObject e = activeObjects[activeObjects.Count - 1];
 
             Vector3 playerWorld = chained ? mainCharacter.transform.position : Vector3.zero;
-            Vector3 enemyPos = new Vector3(playerWorld.x + (cinco ? 0 : variable), 0, 72 + playerWorld.z);
+            Vector3 enemyPos = new Vector3(playerWorld.x + (cinco ? 0 : variable), 0, -72 + playerWorld.z);
 
             if (Time.time - lastSeenTime < 3f)
             {

@@ -5,6 +5,7 @@ using Mirror.BouncyCastle.Bcpg;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Unity.MLAgents.Integrations.Match3;
 using Unity.VisualScripting;
 using UnityEditor;
 using UnityEngine;
@@ -352,8 +353,6 @@ public class shootScript : NetworkBehaviour
                 Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
                 float dotVelToEnemy = Vector3.Dot(moveScript.velocity.normalized, toEnemy);
 
-/*                 if (dotVelToEnemy > 0.3f && dist > 11) GOOD
-                    aiScript.SafeAddReward(0.004f); */
 /*                 if (dotVelToEnemy < -0.3f && dist > 13)
                     aiScript.SafeAddReward(-0.03f);
                 if (Math.Abs(dotVelToEnemy) < 0.12f && dist < 12 && moveScript.velocity.magnitude > 132f)
@@ -365,6 +364,9 @@ public class shootScript : NetworkBehaviour
                 {
                     aiScript.SafeAddReward(-0.1f);
                 } 
+  /*               if (dotVelToEnemy > 0.3f && dist > 11) */
+                aiScript.SafeAddReward(dotVelToEnemy * dist * 0.001f);
+                aiScript.SafeAddReward(moveScript.velocity.x * toEnemy.x * toEnemy.x * 0.000005f);
             }
 
             if (isAI && aiTrainingMode)
