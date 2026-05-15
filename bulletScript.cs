@@ -200,7 +200,7 @@ public class bulletScript : NetworkBehaviour
                 {
                     nextHit = Time.time + 0.5f;
                     myShoot.GetComponent<TestAgent>().SafeAddReward(0.8f);
-                    other.GetComponent<TestAgent>().SafeAddReward(-0.2f);
+                    other.GetComponent<TestAgent>().SafeAddReward(-0.9f);
                     myShoot.hitSomeone = true;
                     enemyScript.lastHitter = myPlayer;
                     enemyScript.health -= dmg;

@@ -310,6 +310,8 @@ public class GameManager : NetworkBehaviour
         }
         bulletObjects.RemoveRange(bullets.Count, bulletObjects.Count - bullets.Count);
 
+        // eye test
+        HandleEyeTest();
         // Update bullet positions
         for (int i = 0; i < bullets.Count; i++)
         {

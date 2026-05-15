@@ -357,8 +357,7 @@ public class TestAgent : Agent
 
         float normalizedHealth = shootScript.health / shootScript.maxHealth;
         sensor.AddObservation(Mathf.Clamp01(normalizedHealth));
-
-#if UNITY_EDITOR
+//#if UNITY_EDITOR
         notes += "\nDistance to Enemy: " + (enemyAgent != null ? Vector3.Distance(transform.position, enemyAgent.transform.position) : -1f);
         notes += "\nVelocity: " + ((int)(moveScript.velocity.magnitude * 1000))/1000f;
         notes += "\nVelocity relative to enemy: " + ((int)(Vector3.Dot((enemyAgent.transform.position - transform.position).normalized, moveScript.velocity.normalized) * 1000))/1000f + ", " + ((int)(Vector3.Cross((enemyAgent.transform.position - transform.position).normalized, moveScript.velocity.normalized).magnitude * 1000))/1000f;
@@ -371,7 +370,7 @@ $"\nAngle:{aim:F3}");
         notes += nearestBullet != null ? $"\nNearest Bullet at {rel.magnitude:F2} units" : "\nNo Bullet";
         if (backboneControlled)
             notes += "\nMIND CONTROLLED";
-#endif
+//#endif
     }
     
 
