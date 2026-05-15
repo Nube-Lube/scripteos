@@ -138,6 +138,9 @@ public class bulletScript : NetworkBehaviour
         // get enemy reference
         enemy = myShoot.aiScript.enemyAgent;
 
+        enemy.GetComponent<TestAgent>().SafeAddReward(-0.01f / Vector3.Distance(transform.position, enemy.transform.position));
+        myShoot.aiScript.SafeAddReward(0.01f / Vector3.Distance(transform.position, enemy.transform.position));
+
         bool hitPlayer = false;
         Collider hitCol = null;
         if (enemy != null)
@@ -199,8 +202,8 @@ public class bulletScript : NetworkBehaviour
                 if (myShoot.aiTrainingMode && Time.time > nextHit)
                 {
                     nextHit = Time.time + 0.5f;
-                    myShoot.GetComponent<TestAgent>().SafeAddReward(0.8f);
-                    other.GetComponent<TestAgent>().SafeAddReward(-0.9f);
+                    //myShoot.GetComponent<TestAgent>().SafeAddReward(0.8f);
+                    //other.GetComponent<TestAgent>().SafeAddReward(-0.9f);
                     myShoot.hitSomeone = true;
                     enemyScript.lastHitter = myPlayer;
                     enemyScript.health -= dmg;
