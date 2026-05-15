@@ -79,8 +79,8 @@ public class TestAgent : Agent
             usingBackbone = false;
         }
 #if UNITY_EDITOR
-        backboneControlled = false;
-        usingBackbone = false;
+        //backboneControlled = false;
+        //usingBackbone = false;
 #endif
     }
 
@@ -120,6 +120,7 @@ public class TestAgent : Agent
     private GameObject[] cachedPlayers;
     private float playerCacheTimer = 0f;
     [SerializeField] private float playerCacheRefreshRate = 4f; // seconds between refreshes
+    private Dictionary<GameObject, shootScript> shootScriptCache = new Dictionary<GameObject, shootScript>();
 
     private void UpdateEnemy(bool visioning)
     {
@@ -157,6 +158,7 @@ public class TestAgent : Agent
         {
             cachedPlayers = GameObject.FindGameObjectsWithTag("player");
             playerCacheTimer = playerCacheRefreshRate;
+            shootScriptCache.Clear(); // Clear cache when refreshing player list
         }
 
         enemyAgent = null;
@@ -165,11 +167,20 @@ public class TestAgent : Agent
         {
             if (p == null || p == gameObject) continue;
 
-            var es = p.GetComponent<shootScript>();
+            // Cache shootScript components
+            if (!shootScriptCache.TryGetValue(p, out var es))
+            {
+                es = p.GetComponent<shootScript>();
+                shootScriptCache[p] = es;
+            }
+            
             if (es != null && es.world == shootScript.world && es.team != shootScript.team)
             {
                 enemyAgent = p;
-                enemyMoveScript = enemyAgent.GetComponent<movementScript>();
+                if (enemyMoveScript == null)
+                {
+                    enemyMoveScript = enemyAgent.GetComponent<movementScript>();
+                }
                 break;
             }
         }
@@ -186,9 +197,9 @@ public class TestAgent : Agent
         shootScript.timer = Time.time + 40f;
 
         // Normal backbone logic
-        a.backboneControlled = UnityEngine.Random.value < 0;
+        a.backboneControlled = UnityEngine.Random.value < 0.3;
 #if UNITY_EDITOR
-        a.backboneControlled = false;
+        //a.backboneControlled = false;
 #endif
         if (enemyAgent.GetComponent<BehaviorParameters>()?.BehaviorType == BehaviorType.HeuristicOnly)
         {
@@ -251,7 +262,7 @@ public class TestAgent : Agent
             float rotationOffset = (naughty ? 180f : 0f);
             float desiredAngle = baseAngle + rotationOffset;
 
-            // --- Apply continuous action[0] for ±30° adjustment ---
+            // --- Apply continuous action[0] for Â±30Â° adjustment ---
             aimAdjustment = 0f;
             if (actions.ContinuousActions.Length > 0)
             {
@@ -368,20 +379,29 @@ $"\nAngle:{aim:F3}");
     {
         if (shootScript.gameManager.visioning)
         {
-            bullets = GameObject.FindGameObjectsWithTag(
-                shootScript.gameManager.visioning ? "detectile" : "projectile"
-            );
+            // Cache bullet objects for visioning mode
+            if (bullets == null || Time.frameCount % 10 == 0) // Refresh every 10 frames
+            {
+                bullets = GameObject.FindGameObjectsWithTag(
+                    shootScript.gameManager.visioning ? "detectile" : "projectile"
+                );
+            }
 
             nearest = null;
             float minDistSqr = radius * radius;
+            float radiusSqr = radius * radius;
 
             foreach (GameObject b in bullets)
             {
                 if (b == null) continue;
+                
+                // Fast distance check using squared magnitude
+                float distSqr = (b.transform.position - transform.position).sqrMagnitude;
+                if (distSqr > radiusSqr) continue; // Early exit if outside radius
+                
                 bulletScript bs = b.GetComponent<bulletScript>();
                 if (bs == null || bs.playerId == agentIdentity.id || !bs.seeable) continue;
 
-                float distSqr = (b.transform.position - transform.position).sqrMagnitude;
                 if (distSqr < minDistSqr)
                 {
                     minDistSqr = distSqr;
@@ -395,12 +415,16 @@ $"\nAngle:{aim:F3}");
         {
             nearest = null;
             float minDistSqr = radius * radius;
+            float radiusSqr = radius * radius;
 
+            // Use BulletList which is already maintained
             foreach (bulletScript bs in BulletList.bullets)
             {
                 if (bs == null || bs.playerId == agentIdentity.netId || !bs.seeable) continue;
 
                 float distSqr = (bs.transform.position - transform.position).sqrMagnitude;
+                if (distSqr > radiusSqr) continue; // Early exit if outside radius
+                
                 if (distSqr < minDistSqr)
                 {
                     minDistSqr = distSqr;
@@ -632,17 +656,17 @@ $"\nAngle:{aim:F3}");
             {
                 // 50% chance: place 72 tiles away in a random direction
                 float angle = UnityEngine.Random.Range(0f, 360f);
-                Vector3 offset = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 72f;
+                Vector3 offset = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 18f;
                 transform.position = originalPosition + offset;
             }
             else
             {
                 // 50% chance: keep the original "advance up map" straight positioning
-                float targetZ = (enemyTeam == 0) ? 72f : -40f;
+                float targetZ = (enemyTeam == 0) ? 40f : -8f;
                 transform.position = new Vector3(transform.position.x, 0f, targetZ);
             }
 
-            // Reset movement so they don’t slide
+            // Reset movement so they donâ€™t slide
             if (moveScript != null)
             {
                 moveScript.velocity = Vector3.zero;
@@ -672,7 +696,7 @@ $"\nAngle:{aim:F3}");
         if (moveScript == null || shootScript == null) return;
 
         int teamDir = (shootScript.team == 0) ? 1 : 1; // team 0 moves +Z, team 1 moves -Z
-        float phaseDuration = 2f + UnityEngine.Random.Range(0f, 3f); // 2–5 seconds active
+        float phaseDuration = 2f + UnityEngine.Random.Range(0f, 3f); // 2â€“5 seconds active
         behaviorTimer += Time.fixedDeltaTime;
 
         // First few seconds = anchored phase
@@ -766,7 +790,7 @@ $"\nAngle:{aim:F3}");
         Rect sRect = new Rect(startX + boxSize + padding * 2, startY + boxSize + padding, boxSize, boxSize);
         Rect dRect = new Rect(startX + boxSize * 2 + padding * 4, startY + boxSize + padding, boxSize, boxSize);
 
-        // Determine which keys are “pressed” by the agent’s horizontal/vertical
+        // Determine which keys are â€œpressedâ€ by the agentâ€™s horizontal/vertical
         bool wPressed = vertical > 0;
         bool sPressed = vertical < 0;
         bool aPressed = horizontal < 0;

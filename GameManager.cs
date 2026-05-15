@@ -167,6 +167,8 @@ public class GameManager : NetworkBehaviour
 
     [SerializeField] private GameObject bulletPrefab; // Assign the class 1 bullet prefab in the Inspector
     private List<GameObject> bulletObjects = new List<GameObject>();
+    private Queue<GameObject> bulletPool = new Queue<GameObject>();
+    private const int BULLET_POOL_SIZE = 100;
 
     private void FixedUpdate()
     {
@@ -287,13 +289,26 @@ public class GameManager : NetworkBehaviour
         // Resize bulletObjects pool if needed
         while (bulletObjects.Count < bullets.Count)
         {
-            GameObject b = Instantiate(bulletPrefab); // Always class 1 prefab
+            GameObject b;
+            if (bulletPool.Count > 0)
+            {
+                b = bulletPool.Dequeue();
+                b.SetActive(true);
+            }
+            else
+            {
+                b = Instantiate(bulletPrefab); // Always class 1 prefab
+            }
             bulletObjects.Add(b);
         }
 
-        // Deactivate unused bullets
+        // Deactivate unused bullets and return to pool
         for (int i = bullets.Count; i < bulletObjects.Count; i++)
+        {
             bulletObjects[i].SetActive(false);
+            bulletPool.Enqueue(bulletObjects[i]);
+        }
+        bulletObjects.RemoveRange(bullets.Count, bulletObjects.Count - bullets.Count);
 
         // Update bullet positions
         for (int i = 0; i < bullets.Count; i++)
@@ -315,7 +330,6 @@ public class GameManager : NetworkBehaviour
                 targetPos = Vector3.zero;
             }
 
-            bulletObjects[i].SetActive(true);
             bulletObjects[i].transform.position = targetPos;
             bulletObjects[i].GetComponent<soypro>().UpdatePosition(targetPos);
             bulletObjects[i].tag = "detectile"; // class 1 bullet tag

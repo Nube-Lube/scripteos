@@ -352,19 +352,19 @@ public class shootScript : NetworkBehaviour
                 Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
                 float dotVelToEnemy = Vector3.Dot(moveScript.velocity.normalized, toEnemy);
 
-                if (dotVelToEnemy > 0.3f && dist > 11)
-                    aiScript.SafeAddReward(0.02f);
-                if (dotVelToEnemy < -0.3f && dist > 13)
+/*                 if (dotVelToEnemy > 0.3f && dist > 11) GOOD
+                    aiScript.SafeAddReward(0.004f); */
+/*                 if (dotVelToEnemy < -0.3f && dist > 13)
                     aiScript.SafeAddReward(-0.03f);
                 if (Math.Abs(dotVelToEnemy) < 0.12f && dist < 12 && moveScript.velocity.magnitude > 132f)
-                    aiScript.SafeAddReward(0.03f);
+                    aiScript.SafeAddReward(0.03f);  */
                 /*                if (dist > 13)
                                     aiScript.SafeAddReward(-0.004f);*/
 
-                if (Math.Abs(Math.Abs(aiScript.aim) - 1) < 0.05f)
+                 if (Math.Abs(Math.Abs(aiScript.aim) - 1) < 0.05f)
                 {
                     aiScript.SafeAddReward(-0.1f);
-                }
+                } 
             }
 
             if (isAI && aiTrainingMode)
@@ -454,9 +454,8 @@ public class shootScript : NetworkBehaviour
             /*            else
                             aiScript.SafeAddReward(-0.1f);*/
 
-            if (Vector3.Distance(aiScript.enemyAgent.transform.position, transform.position) > 13)
-                aiScript.SafeAddReward(-0.5f);
-            aiScript.SafeAddReward((float)(Math.Sqrt(Math.Abs(a) * 0.003)) * -1f + 0.15f);
+            aiScript.SafeAddReward((10 - Vector3.Distance(aiScript.enemyAgent.transform.position, transform.position)) / 20);
+            //aiScript.SafeAddReward((float)(Math.Sqrt(Math.Abs(a) * 0.003)) * -1f + 0.15f);
             isShooting = true;
             fireTime = Time.time;
             if (team == 1)
@@ -864,10 +863,23 @@ public class shootScript : NetworkBehaviour
     {
         if (isLocalPlayer && typ == 1)
             gameManager.shake(0.25f);
-        newy = Instantiate(projectile);
-        newy.transform.rotation = transform.rotation;
-        newy.transform.position = transform.position + newy.transform.forward * y + newy.transform.right * x + Vector3.up * 0.5f;
-        newy.transform.eulerAngles += new Vector3(0, dir, 0);
+            
+        // Use bullet pool if available
+        GameObject newy = null;
+        if (BulletPool.Instance != null)
+        {
+            newy = BulletPool.Instance.GetBullet(typ, 
+                transform.position + transform.forward * y + transform.right * x + Vector3.up * 0.5f,
+                transform.rotation * Quaternion.Euler(0, dir, 0));
+        }
+        else
+        {
+            newy = Instantiate(projectile);
+            newy.transform.rotation = transform.rotation;
+            newy.transform.position = transform.position + newy.transform.forward * y + newy.transform.right * x + Vector3.up * 0.5f;
+            newy.transform.eulerAngles += new Vector3(0, dir, 0);
+        }
+        
         bulletScript bulScript = newy.GetComponent<bulletScript>();
         bulScript.myPlayer = gameObject;
         bulScript.playerId = netId;
@@ -879,11 +891,12 @@ public class shootScript : NetworkBehaviour
         bulScript.GetComponent<AudioSource>().clip = gameManager.sounds[typ];
         if (!aiTrainingMode)
             bulScript.GetComponent<AudioSource>().Play();
-        bulScript.makeModel(gameManager.bulletModels[typ]);
-/*        if (typ == 0)
-            bulScript.makeModel(bullet);
-        else
-            bulScript.makeModel(superBullet);*/
+            
+        // Only make model if not using pool (pool bullets already have models)
+        if (BulletPool.Instance == null)
+        {
+            bulScript.makeModel(gameManager.bulletModels[typ]);
+        }
     }
     private void Clone(float x, float y, float dir, float life, int typ, bool thrown)
     {
@@ -945,14 +958,22 @@ public class shootScript : NetworkBehaviour
         }
         else
         {
-            if (team == 0)
-            {
-                transform.position = new Vector3(10 + world * 200, 0, 0);
-            }
-            else
-            {
-                transform.position = new Vector3(10 + world * 200, 0, 32);
-            }
+        	if (team == 0)
+        	{
+        		Vector3 basePos = new Vector3(10 + world * 200, 0, 0);
+        		transform.position = (UnityEngine.Random.value < 0.3f)
+        			? basePos + (UnityEngine.Random.insideUnitSphere * 8f)
+        			: basePos;
+        		transform.position = new Vector3(transform.position.x, 0, transform.position.z);
+        	}
+        	else
+        	{
+        		Vector3 basePos = new Vector3(10 + world * 200, 0, 32);
+        		transform.position = (UnityEngine.Random.value < 0.3f)
+        			? basePos + (UnityEngine.Random.insideUnitSphere * 8f)
+        			: basePos;
+        		transform.position = new Vector3(transform.position.x, 0, transform.position.z);
+        	}
         }
     }
 

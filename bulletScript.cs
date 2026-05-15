@@ -27,7 +27,7 @@ public class bulletScript : NetworkBehaviour
     public bool thrown, willHit;
     public int playerNum;
     public uint playerId;
-    private float lifeTime;
+    public float lifeTime;
     public float life, nextHit;
     public bool seeable;
     private GameObject enemy;
@@ -285,7 +285,16 @@ public class bulletScript : NetworkBehaviour
     {
         model.SetActive(false);
         BulletList.bullets.Remove(this);
-        Invoke("kms", GetComponent<AudioSource>().clip.length - GetComponent<AudioSource>().time);
+        
+        // Use bullet pool if available
+        if (BulletPool.Instance != null)
+        {
+            BulletPool.Instance.ReturnBullet(gameObject, typ);
+        }
+        else
+        {
+            Invoke("kms", GetComponent<AudioSource>().clip.length - GetComponent<AudioSource>().time);
+        }
     }
 
     public void kms()
