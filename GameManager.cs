@@ -280,8 +280,16 @@ public class GameManager : NetworkBehaviour
                 }
             }
 
-            e.transform.position = enemyPos;
-            e.GetComponent<soypro>().UpdatePosition(enemyPos);
+            if (Math.Abs(Math.Abs(e.transform.position.z - playerWorld.z) - dummyDist) < 2)
+            { 
+                e.transform.position = new Vector3(e.transform.position.x, 0, dummyDist + playerWorld.z);
+                e.GetComponent<soypro>().UpdatePosition(new Vector3(e.transform.position.x, 0, dummyDist + playerWorld.z));
+            }
+            else
+            {
+                e.transform.position = enemyPos;
+                e.GetComponent<soypro>().UpdatePosition(enemyPos);
+            }
             e.GetComponent<MeshRenderer>().material.color = Color.red;
             e.tag = "enemy";
         }

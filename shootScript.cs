@@ -367,7 +367,7 @@ public class shootScript : NetworkBehaviour
   /*               if (dotVelToEnemy > 0.3f && dist > 11) */
                 aiScript.SafeAddReward(dotVelToEnemy * dist * 0.001f);
                 //aiScript.SafeAddReward((float)(dotVelToEnemy / (Math.Pow(dist, 2) + 4) * -1f));
-                aiScript.SafeAddReward(moveScript.velocity.x * toEnemy.x * toEnemy.x * 0.000005f);
+                aiScript.SafeAddReward(moveScript.velocity.x * toEnemy.x * toEnemy.x * 0.00005f);
             }
 
             if (isAI && aiTrainingMode)
@@ -457,7 +457,7 @@ public class shootScript : NetworkBehaviour
             /*            else
                             aiScript.SafeAddReward(-0.1f);*/
 
-            aiScript.SafeAddReward((10 - Vector3.Distance(aiScript.enemyAgent.transform.position, transform.position)) / 20);
+            aiScript.SafeAddReward((10 - Vector3.Distance(aiScript.enemyAgent.transform.position, transform.position)) / 10);
             //aiScript.SafeAddReward((float)(Math.Sqrt(Math.Abs(a) * 0.003)) * -1f + 0.15f);
             isShooting = true;
             fireTime = Time.time;
