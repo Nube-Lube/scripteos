@@ -74,6 +74,8 @@ public class GameManager : NetworkBehaviour
     public float detectSize, detectXOff, detectYOff, level, gcTimer;
     public bool firstFrame;
     public float noEnemyDuration = 6f;
+    [Header("Per-class confidence thresholds (-1 = use global/default)")]
+    public List<int> classConfidenceThresholds; // index = class label, value = min confidence * 100, -1 = no override
     [SerializeField] private float shotCooldown; // default 0.5s between shots
     public float lastShotTime = -999f;
     private float noEnemyTimer = 0f;
@@ -183,11 +185,15 @@ public class GameManager : NetworkBehaviour
 
         foreach (YOLOClient.BoundingBox box in yoloClient.currentBoundingBoxes)
         {
+            // --- Per-class confidence threshold filter ---
+            if (!PassesClassThreshold(box.label, box.confidence))
+                continue;
+    
             if (box.label == 1) // class 1 bullet
                 bullets.Add(box);
             else
                 others.Add(box);
-
+    
             if (box.label == 2) // enemy
                 foundEnemy = true;
         }
@@ -349,6 +355,24 @@ public class GameManager : NetworkBehaviour
     }
 
 
+
+    /// <summary>
+    /// Checks whether a detection of the given class label passes its custom
+    /// confidence threshold. Returns true when the threshold is -1 (disabled)
+    /// or when the list has no entry for that label, or when confidence is
+    /// above the threshold. Threshold values are 0-100 (percentage).
+    /// </summary>
+    public bool PassesClassThreshold(int label, float confidence)
+    {
+        if (classConfidenceThresholds == null || label < 0 || label >= classConfidenceThresholds.Count)
+            return true; // no override configured for this class
+
+        int threshold = classConfidenceThresholds[label];
+        if (threshold < 0) // -1 means do nothing / use default
+            return true;
+
+        return confidence * 100f >= threshold;
+    }
 
     void Awake()
     {
@@ -706,6 +730,7 @@ public class GameManager : NetworkBehaviour
         yield return new WaitForSeconds(0.02f);
         // Now press keys AFTER drag finishes, one after the other
         StartCoroutine(PressKey(bluestacksInput, KeyCode.V, 0.02f));
+        yield return new WaitForSeconds(0.02f);
         StartCoroutine(PressKey(bluestacksInput, KeyCode.I, 0.02f));
     }
 
