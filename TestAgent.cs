@@ -343,7 +343,7 @@ public class TestAgent : Agent
         if (nearestBullet != null)
         {
                 rel = nearestBullet.transform.position - transform.position;
-                vel = nearestBullet.GetComponent<bulletScript>().velocity;
+                vel = shootScript.gameManager.visioning ? nearestBullet.GetComponent<soypro>().velocity : nearestBullet.GetComponent<bulletScript>().velocity;
                 float speed = vel.magnitude;
 
                 sensor.AddObservation(rel.x / 20f);
@@ -382,7 +382,7 @@ $"\nAngle:{aim:F3}");
             if (bullets == null || Time.frameCount % 10 == 0) // Refresh every 10 frames
             {
                 bullets = GameObject.FindGameObjectsWithTag(
-                    shootScript.gameManager.visioning ? "detectile" : "projectile"
+                    "detectile"
                 );
             }
 
@@ -398,8 +398,8 @@ $"\nAngle:{aim:F3}");
                 float distSqr = (b.transform.position - transform.position).sqrMagnitude;
                 if (distSqr > radiusSqr) continue; // Early exit if outside radius
                 
-                bulletScript bs = b.GetComponent<bulletScript>();
-                if (bs == null || bs.playerId == agentIdentity.id || !bs.seeable) continue;
+                //bulletScript bs = b.GetComponent<bulletScript>();
+                //if (bs == null || bs.playerId == agentIdentity.id || !bs.seeable) continue;
 
                 if (distSqr < minDistSqr)
                 {
