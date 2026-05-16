@@ -949,23 +949,19 @@ public class shootScript : NetworkBehaviour
             moveScript.velocity = Vector3.zero;
             moveScript.move = Vector3.zero;
         }
-            if (isAI)
+        if (isAI)
             ammo = 3;
         if (aiTrainingMode)
         {
-            float x = UnityEngine.Random.Range(5, 15);
+            /* float x = UnityEngine.Random.Range(5, 15);
             float z = UnityEngine.Random.Range(10, 20);
 
-            transform.position = new Vector3(x + world * 200, 0, z);
-
-        }
-        else
-        {
-        	if (team == 0)
+            transform.position = new Vector3(x + world * 200, 0, z); */
+            if (team == 0)
         	{
         		Vector3 basePos = new Vector3(10 + world * 200, 0, 0);
         		transform.position = (UnityEngine.Random.value < 0.3f)
-        			? basePos + (UnityEngine.Random.insideUnitSphere * 8f)
+        			? basePos + (UnityEngine.Random.insideUnitSphere * 12f)
         			: basePos;
         		transform.position = new Vector3(transform.position.x, 0, transform.position.z);
         	}
@@ -973,7 +969,26 @@ public class shootScript : NetworkBehaviour
         	{
         		Vector3 basePos = new Vector3(10 + world * 200, 0, 32);
         		transform.position = (UnityEngine.Random.value < 0.3f)
-        			? basePos + (UnityEngine.Random.insideUnitSphere * 8f)
+        			? basePos + (UnityEngine.Random.insideUnitSphere * 12f)
+        			: basePos;
+        		transform.position = new Vector3(transform.position.x, 0, transform.position.z);
+        	}
+        }
+        else
+        {
+        	if (team == 0)
+        	{
+        		Vector3 basePos = new Vector3(10 + world * 200, 0, 0);
+        		transform.position = (UnityEngine.Random.value < 0.0f)
+        			? basePos + (UnityEngine.Random.insideUnitSphere * 1f)
+        			: basePos;
+        		transform.position = new Vector3(transform.position.x, 0, transform.position.z);
+        	}
+        	else
+        	{
+        		Vector3 basePos = new Vector3(10 + world * 200, 0, 32);
+        		transform.position = (UnityEngine.Random.value < 0.0f)
+        			? basePos + (UnityEngine.Random.insideUnitSphere * 1f)
         			: basePos;
         		transform.position = new Vector3(transform.position.x, 0, transform.position.z);
         	}

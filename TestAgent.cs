@@ -305,10 +305,10 @@ public class TestAgent : Agent
 
             /*        float normalizedWorldX = (transform.position.x - (shootScript.world * 200f)) / 40f;
                     sensor.AddObservation(normalizedWorldX);*/
-            myVel = moveScript.velocity;
-        sensor.AddObservation(myVel.x / 20f);
-        sensor.AddObservation(myVel.z / 20f);
-        sensor.AddObservation(myVel.magnitude / 20f);
+            myVel = moveScript.velocity.normalized;
+        sensor.AddObservation(myVel.x);
+        sensor.AddObservation(myVel.z);
+        sensor.AddObservation(1);
         sensor.AddObservation(transform.forward.x);
         sensor.AddObservation(transform.forward.z);
         sensor.AddObservation(1f);
@@ -322,12 +322,12 @@ public class TestAgent : Agent
 
             bool useNormalObservations = shootScript.gameManager.dummyEye || !shootScript.gameManager.visioning;
             enemyVel = useNormalObservations
-                ? enemyMoveScript.velocity
-                : enemyAgent.GetComponent<soypro>().velocity * 100;
+                ? enemyMoveScript.velocity.normalized
+                : enemyAgent.GetComponent<soypro>().velocity.normalized;
 
-            sensor.AddObservation(enemyVel.x / 20f);
-            sensor.AddObservation(enemyVel.z / 20f);
-            sensor.AddObservation(enemyVel.magnitude / 20f);
+            sensor.AddObservation(enemyVel.x);
+            sensor.AddObservation(enemyVel.z);
+            sensor.AddObservation(1);
 
             relDir = relPos.normalized;
             sensor.AddObservation(Vector3.Dot(transform.forward, relDir));
@@ -343,14 +343,14 @@ public class TestAgent : Agent
         if (nearestBullet != null)
         {
                 rel = nearestBullet.transform.position - transform.position;
-                vel = shootScript.gameManager.visioning ? nearestBullet.GetComponent<soypro>().velocity : nearestBullet.GetComponent<bulletScript>().velocity;
+                vel = shootScript.gameManager.visioning ? nearestBullet.GetComponent<soypro>().velocity.normalized : nearestBullet.GetComponent<bulletScript>().velocity.normalized;
                 float speed = vel.magnitude;
 
                 sensor.AddObservation(rel.x / 20f);
                 sensor.AddObservation(rel.z / 32f);
-                sensor.AddObservation(vel.x / 20f);
-                sensor.AddObservation(vel.z / 20f);
-                sensor.AddObservation(speed / 20f);
+                sensor.AddObservation(vel.x);
+                sensor.AddObservation(vel.z);
+                sensor.AddObservation(1);
         }
         else 
             for (int j = 0; j < 2; j++) sensor.AddObservation(1f);
@@ -359,7 +359,7 @@ public class TestAgent : Agent
         sensor.AddObservation(Mathf.Clamp01(normalizedHealth));
 //#if UNITY_EDITOR
         notes += "\nDistance to Enemy: " + (enemyAgent != null ? Vector3.Distance(transform.position, enemyAgent.transform.position) : -1f);
-        notes += "\nVelocity: " + ((int)(moveScript.velocity.magnitude * 1000))/1000f;
+        notes += "\nSpeed: " + ((int)(moveScript.velocity.magnitude * 1000))/1000f;
         notes += "\nVelocity relative to enemy: " + ((int)(Vector3.Dot((enemyAgent.transform.position - transform.position).normalized, moveScript.velocity.normalized) * 1000))/1000f + ", " + ((int)(Vector3.Cross((enemyAgent.transform.position - transform.position).normalized, moveScript.velocity.normalized).magnitude * 1000))/1000f;
         notes += "\nReward: " + Mathf.Round(GetCumulativeReward() * 1000) / 1000f;
         notes += "\nHealth: " + shootScript.health;
