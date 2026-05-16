@@ -367,7 +367,7 @@ public class shootScript : NetworkBehaviour
   /*               if (dotVelToEnemy > 0.3f && dist > 11) */
                 aiScript.SafeAddReward(dotVelToEnemy * dist * 0.001f);
                 //aiScript.SafeAddReward((float)(dotVelToEnemy / (Math.Pow(dist, 2) + 4) * -1f));
-                aiScript.SafeAddReward(moveScript.velocity.x * toEnemy.x * toEnemy.x * toEnemy.x * 0.00000005f);
+                aiScript.SafeAddReward(moveScript.velocity.x * toEnemy.x * toEnemy.x * toEnemy.x * 0.000000001f);
             }
 
             if (isAI && aiTrainingMode)
@@ -457,7 +457,7 @@ public class shootScript : NetworkBehaviour
             /*            else
                             aiScript.SafeAddReward(-0.1f);*/
 
-            aiScript.SafeAddReward((10 - Vector3.Distance(aiScript.enemyAgent.transform.position, transform.position)) / 10);
+            aiScript.SafeAddReward((10 - Vector3.Distance(aiScript.enemyAgent.transform.position, transform.position)) / 50);
             //aiScript.SafeAddReward((float)(Math.Sqrt(Math.Abs(a) * 0.003)) * -1f + 0.15f);
             isShooting = true;
             fireTime = Time.time;
@@ -960,7 +960,7 @@ public class shootScript : NetworkBehaviour
             if (team == 0)
         	{
         		Vector3 basePos = new Vector3(10 + world * 200, 0, 0);
-        		transform.position = (UnityEngine.Random.value < 0.3f)
+        		transform.position = (UnityEngine.Random.value < 0.5f)
         			? basePos + (UnityEngine.Random.insideUnitSphere * 12f)
         			: basePos;
         		transform.position = new Vector3(transform.position.x, 0, transform.position.z);
@@ -968,7 +968,7 @@ public class shootScript : NetworkBehaviour
         	else
         	{
         		Vector3 basePos = new Vector3(10 + world * 200, 0, 32);
-        		transform.position = (UnityEngine.Random.value < 0.3f)
+        		transform.position = (UnityEngine.Random.value < 0.5f)
         			? basePos + (UnityEngine.Random.insideUnitSphere * 12f)
         			: basePos;
         		transform.position = new Vector3(transform.position.x, 0, transform.position.z);
