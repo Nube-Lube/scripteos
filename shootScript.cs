@@ -456,9 +456,8 @@ public class shootScript : NetworkBehaviour
                             aiScript.SafeAddReward((alignment - 0.7f) * 0.07f);*/
             /*            else
                             aiScript.SafeAddReward(-0.1f);*/
-
             aiScript.SafeAddReward(-0.2f);
-            aiScript.SafeAddReward((10 - Vector3.Distance(aiScript.enemyAgent.transform.position, transform.position)) / 50);
+            aiScript.SafeAddReward((11 - Vector3.Distance(aiScript.enemyAgent.transform.position, transform.position)) / 50);
             //aiScript.SafeAddReward((float)(Math.Sqrt(Math.Abs(a) * 0.003)) * -1f + 0.15f);
             isShooting = true;
             fireTime = Time.time;
@@ -472,7 +471,7 @@ public class shootScript : NetworkBehaviour
                 AIShoot(d, netId);
                 AIDir = d;
             }
-
+            ammo--;
             regenTimer = Time.time;
         }
     }
@@ -961,7 +960,7 @@ public class shootScript : NetworkBehaviour
             if (team == 0)
         	{
         		Vector3 basePos = new Vector3(10 + world * 200, 0, 0);
-        		transform.position = (UnityEngine.Random.value < 0.5f)
+        		transform.position = (UnityEngine.Random.value < 0.5f && !gameManager.visioning)
         			? basePos + (UnityEngine.Random.insideUnitSphere * 12f)
         			: basePos;
         		transform.position = new Vector3(transform.position.x, 0, transform.position.z);
@@ -969,7 +968,7 @@ public class shootScript : NetworkBehaviour
         	else
         	{
         		Vector3 basePos = new Vector3(10 + world * 200, 0, 32);
-        		transform.position = (UnityEngine.Random.value < 0.5f)
+        		transform.position = (UnityEngine.Random.value < 0.5f && !gameManager.visioning)
         			? basePos + (UnityEngine.Random.insideUnitSphere * 12f)
         			: basePos;
         		transform.position = new Vector3(transform.position.x, 0, transform.position.z);

@@ -308,7 +308,7 @@ public class TestAgent : Agent
             myVel = moveScript.velocity.normalized;
         sensor.AddObservation(myVel.x);
         sensor.AddObservation(myVel.z);
-        sensor.AddObservation(1);
+        sensor.AddObservation(shootScript.ammo / 3.0f); // NEW
         sensor.AddObservation(transform.forward.x);
         sensor.AddObservation(transform.forward.z);
         sensor.AddObservation(1f);
@@ -363,6 +363,7 @@ public class TestAgent : Agent
         notes += "\nVelocity relative to enemy: " + ((int)(Vector3.Dot((enemyAgent.transform.position - transform.position).normalized, moveScript.velocity.normalized) * 1000))/1000f + ", " + ((int)(Vector3.Cross((enemyAgent.transform.position - transform.position).normalized, moveScript.velocity.normalized).magnitude * 1000))/1000f;
         notes += "\nReward: " + Mathf.Round(GetCumulativeReward() * 1000) / 1000f;
         notes += "\nHealth: " + shootScript.health;
+        notes += "\nAmmo: " + shootScript.ammo;
         notes += (
 $"Move(H:{horizontal}, V:{vertical}), " +
 $"\nShoot:{shooting}, " +
