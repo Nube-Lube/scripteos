@@ -606,7 +606,7 @@ public class GameManager : NetworkBehaviour
 
             if (!emoting)
             {
-               // StartCoroutine(DoEmote(GetWeightedEmote()));
+                //StartCoroutine(DoEmote(GetWeightedEmote()));
                 emoting = true;
                 emoteTimer = UnityEngine.Random.Range(0.1f, 3f);
             }
