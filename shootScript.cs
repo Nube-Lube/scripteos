@@ -457,6 +457,7 @@ public class shootScript : NetworkBehaviour
             /*            else
                             aiScript.SafeAddReward(-0.1f);*/
 
+            
             aiScript.SafeAddReward((10 - Vector3.Distance(aiScript.enemyAgent.transform.position, transform.position)) / 50);
             //aiScript.SafeAddReward((float)(Math.Sqrt(Math.Abs(a) * 0.003)) * -1f + 0.15f);
             isShooting = true;

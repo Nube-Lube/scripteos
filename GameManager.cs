@@ -62,7 +62,7 @@ public class GameManager : NetworkBehaviour
     public bool dummyEye;
     public int timer;
     public int eyeShootTimer;
-    public float dummyDist;
+    public float dummyDist, dummyDistShort;
     [SyncVar]
     public int blueStars, redStars;
     public bool gameWon, foundEnemy;
@@ -281,7 +281,7 @@ public class GameManager : NetworkBehaviour
                 if (distTiles > 10f)
                 {
                     Vector3 dir = toEnemy.normalized;
-                    enemyPos = playerWorld + dir * 16;
+                    enemyPos = playerWorld + dir * dummyDistShort;
                     mainCharacter.GetComponent<shootScript>().health = 2000;
                 }
             }
