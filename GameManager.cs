@@ -730,7 +730,6 @@ public class GameManager : NetworkBehaviour
         yield return new WaitForSeconds(0.02f);
         // Now press keys AFTER drag finishes, one after the other
         StartCoroutine(PressKey(bluestacksInput, KeyCode.V, 0.02f));
-        yield return new WaitForSeconds(0.02f);
         StartCoroutine(PressKey(bluestacksInput, KeyCode.I, 0.02f));
     }
 
