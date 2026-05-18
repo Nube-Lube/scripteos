@@ -298,7 +298,7 @@ public class TestAgent : Agent
 
         if (backboneControlled)
         {
-            for (int i = 0; i < 14; i++) 
+            for (int i = 0; i < 20; i++) 
                 sensor.AddObservation(0f);
             return; 
         }
@@ -308,10 +308,10 @@ public class TestAgent : Agent
             myVel = moveScript.velocity.normalized;
         sensor.AddObservation(myVel.x);
         sensor.AddObservation(myVel.z);
-        sensor.AddObservation(shootScript.ammo / 3.0f); // NEW
+        sensor.AddObservation(1f); // ammo
         sensor.AddObservation(transform.forward.x);
         sensor.AddObservation(transform.forward.z);
-        sensor.AddObservation(1f);
+        sensor.AddObservation(shootScript.distToSpawn / 100); // NEW - spawnpoint tracking
 
         if (enemyAgent != null)
         {
@@ -335,7 +335,7 @@ public class TestAgent : Agent
         }
         else
         {
-            for (int i = 0; i < 4; i++) sensor.AddObservation(0f);
+            for (int i = 0; i < 8; i++) sensor.AddObservation(0f);
         }
 
         nearestBullet = FindNearestBullet(20f);
@@ -353,7 +353,7 @@ public class TestAgent : Agent
                 sensor.AddObservation(1);
         }
         else 
-            for (int j = 0; j < 2; j++) sensor.AddObservation(1f);
+            for (int j = 0; j < 5; j++) sensor.AddObservation(1f);
 
         float normalizedHealth = shootScript.health / shootScript.maxHealth;
         sensor.AddObservation(Mathf.Clamp01(normalizedHealth));

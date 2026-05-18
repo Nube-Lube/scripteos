@@ -173,16 +173,22 @@ public class GameManager : NetworkBehaviour
     private Queue<GameObject> bulletPool = new Queue<GameObject>();
     private const int BULLET_POOL_SIZE = 100;
 
+    [SerializeField] private GameObject spawnpointPrefab; // Assign the class 3 spawnpoint prefab in the Inspector
+    private List<GameObject> spawnpointObjects = new List<GameObject>();
+    private Queue<GameObject> spawnpointPool = new Queue<GameObject>();
+    [HideInInspector] public float lastSpawnpointZ = 0f; // z position of the most recent spawnpoint detection
+
     private void FixedUpdate()
     {
         if (!visioning) return;
 
         foundEnemy = false;
 
-        // --- Separate bullets (class 1) from other objects ---
+        // --- Separate bullets (class 1), spawnpoints (class 3) from other objects ---
         List<YOLOClient.BoundingBox> bullets = new List<YOLOClient.BoundingBox>();
+        List<YOLOClient.BoundingBox> spawnpoints = new List<YOLOClient.BoundingBox>();
         List<YOLOClient.BoundingBox> others = new List<YOLOClient.BoundingBox>();
-
+    
         foreach (YOLOClient.BoundingBox box in yoloClient.currentBoundingBoxes)
         {
             // --- Per-class confidence threshold filter ---
@@ -191,6 +197,8 @@ public class GameManager : NetworkBehaviour
     
             if (box.label == 1) // class 1 bullet
                 bullets.Add(box);
+            else if (box.label == 3) // class 3 spawnpoint
+                spawnpoints.Add(box);
             else
                 others.Add(box);
     
@@ -351,6 +359,69 @@ public class GameManager : NetworkBehaviour
             bulletObjects[i].GetComponent<soypro>().UpdatePosition(targetPos);
             bulletObjects[i].tag = "detectile"; // class 1 bullet tag
             bulletObjects[i].GetComponent<MeshRenderer>().material.color = Color.magenta;
+        }
+    
+        // --- Handle class 3 spawnpoints ---
+        // Resize spawnpointObjects pool if needed
+        while (spawnpointObjects.Count < spawnpoints.Count)
+        {
+            GameObject s;
+            if (spawnpointPool.Count > 0)
+            {
+                s = spawnpointPool.Dequeue();
+                s.SetActive(true);
+            }
+            else
+            {
+                s = Instantiate(spawnpointPrefab);
+            }
+            spawnpointObjects.Add(s);
+        }
+    
+        // Deactivate unused spawnpoints and return to pool
+        for (int i = spawnpoints.Count; i < spawnpointObjects.Count; i++)
+        {
+            spawnpointObjects[i].SetActive(false);
+            spawnpointPool.Enqueue(spawnpointObjects[i]);
+        }
+        spawnpointObjects.RemoveRange(spawnpoints.Count, spawnpointObjects.Count - spawnpoints.Count);
+    
+        // Update spawnpoint positions and calculate distToSpawn
+        for (int i = 0; i < spawnpoints.Count; i++)
+        {
+            var box = spawnpoints[i];
+            Vector3 targetPos;
+    
+            if (playerFound)
+            {
+                Vector3 offset = new Vector3(
+                    (box.bbox[0] - playerPos.x) * detectSize,
+                    0,
+                    (box.bbox[1] - playerPos.y) * detectSize * -1
+                );
+                targetPos = chained ? mainCharacter.transform.position + offset : offset;
+            }
+            else
+            {
+                targetPos = Vector3.zero;
+            }
+    
+            spawnpointObjects[i].transform.position = targetPos;
+            spawnpointObjects[i].GetComponent<soypro>().UpdatePosition(targetPos);
+            spawnpointObjects[i].tag = "Untagged"; // no detectile tag
+            spawnpointObjects[i].GetComponent<MeshRenderer>().material.color = Color.yellow;
+    
+            // Use the first (or most recent) spawnpoint to calculate distToSpawn
+            if (i == 0)
+            {
+                lastSpawnpointZ = targetPos.z;
+            }
+        }
+    
+        // Update distToSpawn on mainCharacter when visioning
+        if (mainCharacter != null && spawnpoints.Count > 0)
+        {
+            mainCharacter.GetComponent<shootScript>().distToSpawn = mainCharacter.transform.position.z - lastSpawnpointZ;
         }
     }
 
