@@ -293,12 +293,12 @@ public class shootScript : NetworkBehaviour
 
             if (!gameManager.visioning)
             {
-                distToSpawn = (team == 0) ? transform.position.z : (30 - transform.position.z);
+                distToSpawn = Math.Clamp((team == 0) ? transform.position.z : (30 - transform.position.z), 0, 30);
             }
             else
             {
                 // When visioning, distToSpawn is calculated from the detected spawnpoint z
-                distToSpawn = transform.position.z - gameManager.lastSpawnpointZ;
+                distToSpawn = Mathf.Clamp(transform.position.z - gameManager.lastSpawnpointZ, 0, 30);
             }
         }
 
@@ -375,10 +375,10 @@ public class shootScript : NetworkBehaviour
                     aiScript.SafeAddReward(-0.1f);
                 } 
   /*               if (dotVelToEnemy > 0.3f && dist > 11) */
-                aiScript.SafeAddReward(dotVelToEnemy * dist * 0.00005f);
+                aiScript.SafeAddReward(dotVelToEnemy * dist * 0.0001f);
                 aiScript.SafeAddReward(moveScript.velocity.x * toEnemy.x * toEnemy.x * toEnemy.x * 0.000000001f);
-                aiScript.SafeAddReward((float)(dotVelToEnemy / (Math.Pow(dist, 2) + 3) * -1f)); //increase?
-                aiScript.SafeAddReward((float)(Math.Pow(2, -1 * (distToSpawn))) * -0.3f);
+                aiScript.SafeAddReward((float)(dotVelToEnemy / (Math.Pow(dist * 0.17, 8) + 3) * -0.1f)); //increase?
+                aiScript.SafeAddReward(-0.02f/(1 + (float)(Math.Pow(Math.E, distToSpawn))));
             }
 
             if (isAI && aiTrainingMode)
@@ -971,7 +971,7 @@ public class shootScript : NetworkBehaviour
             if (team == 0)
         	{
         		Vector3 basePos = new Vector3(UnityEngine.Random.value * 20 + world * 200, 0, 0);
-        		transform.position = (UnityEngine.Random.value < 0.5f && !gameManager.visioning)
+        		transform.position = (UnityEngine.Random.value < 0.0f && !gameManager.visioning)
         			? basePos + (UnityEngine.Random.insideUnitSphere * 12f)
         			: basePos;
         		transform.position = new Vector3(transform.position.x, 0, transform.position.z);
@@ -979,7 +979,7 @@ public class shootScript : NetworkBehaviour
         	else
         	{
         		Vector3 basePos = new Vector3(UnityEngine.Random.value * 20 + world * 200, 0, 32);
-        		transform.position = (UnityEngine.Random.value < 0.5f && !gameManager.visioning)
+        		transform.position = (UnityEngine.Random.value < 0.0f && !gameManager.visioning)
         			? basePos + (UnityEngine.Random.insideUnitSphere * 12f)
         			: basePos;
         		transform.position = new Vector3(transform.position.x, 0, transform.position.z);

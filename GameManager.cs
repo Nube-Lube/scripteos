@@ -677,7 +677,7 @@ public class GameManager : NetworkBehaviour
 
             if (!emoting)
             {
-                //StartCoroutine(DoEmote(GetWeightedEmote()));
+                StartCoroutine(DoEmote(GetWeightedEmote()));
                 emoting = true;
                 emoteTimer = UnityEngine.Random.Range(0.1f, 3f);
             }
@@ -830,4 +830,55 @@ public class GameManager : NetworkBehaviour
         if (bluestacksInput != null)
             bluestacksInput.SendKeyUp(key);
     }
+
+
+    #if UNITY_EDITOR
+private void OnDrawGizmos()
+{
+    DrawWorldGrid();
+}
+
+private void OnDrawGizmosSelected()
+{
+    DrawWorldGrid();
+}
+
+private void DrawWorldGrid()
+{
+    Gizmos.color = Color.cyan;
+
+    // Grid settings
+    int sizeX = 26;
+    int sizeZ = 40;
+
+    // Center of the grid
+    Vector3 center = new Vector3(13f, 0f, 20f);
+
+    // Bottom-left corner
+    float startX = center.x - (sizeX * 0.5f);
+    float startZ = center.z - (sizeZ * 0.5f);
+
+    // Draw vertical lines (Z direction)
+    for (int x = 0; x <= sizeX; x++)
+    {
+        float worldX = startX + x;
+
+        Vector3 from = new Vector3(worldX, 0f, startZ);
+        Vector3 to   = new Vector3(worldX, 0f, startZ + sizeZ);
+
+        Gizmos.DrawLine(from, to);
+    }
+
+    // Draw horizontal lines (X direction)
+    for (int z = 0; z <= sizeZ; z++)
+    {
+        float worldZ = startZ + z;
+
+        Vector3 from = new Vector3(startX, 0f, worldZ);
+        Vector3 to   = new Vector3(startX + sizeX, 0f, worldZ);
+
+        Gizmos.DrawLine(from, to);
+    }
+}
+#endif
 }

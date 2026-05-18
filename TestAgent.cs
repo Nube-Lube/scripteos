@@ -363,9 +363,9 @@ public class TestAgent : Agent
         notes += "\nVelocity relative to enemy: " + ((int)(Vector3.Dot((enemyAgent.transform.position - transform.position).normalized, moveScript.velocity.normalized) * 1000))/1000f + ", " + ((int)(Vector3.Cross((enemyAgent.transform.position - transform.position).normalized, moveScript.velocity.normalized).magnitude * 1000))/1000f;
         notes += "\nReward: " + Mathf.Round(GetCumulativeReward() * 1000) / 1000f;
         notes += "\nHealth: " + shootScript.health;
-        notes += "\nAmmo: " + shootScript.ammo;
+        notes += "\nDist to spawn: " + shootScript.distToSpawn;
         notes += (
-$"Move(H:{horizontal}, V:{vertical}), " +
+$"\nMove(H:{horizontal}, V:{vertical}), " +
 $"\nShoot:{shooting}, " +
 $"\nAngle:{aim:F3}");
         notes += nearestBullet != null ? $"\nNearest Bullet at {rel.magnitude:F2} units" : "\nNo Bullet";
