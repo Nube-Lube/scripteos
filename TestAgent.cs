@@ -442,7 +442,7 @@ $"\nAngle:{aim:F3}");
 
     private GameObject FindNearestBullet(float radius)
     {
-        if (shootScript.gameManager.visioning)
+        if (shootScript.gameManager && shootScript.gameManager.visioning)
         {
             // Cache bullet objects for visioning mode
             if (bullets == null || Time.frameCount % 10 == 0) // Refresh every 10 frames

@@ -376,10 +376,11 @@ public class shootScript : NetworkBehaviour
                     aiScript.SafeAddReward(-0.1f);
                 }
                 /* if (dotVelToEnemy > 0.3f && dist > 11) */
-                aiScript.SafeAddReward(dotVelToEnemy * dist * 0.0002f);
-                aiScript.SafeAddReward(moveScript.velocity.x * toEnemy.x * toEnemy.x * toEnemy.x * 0.000000001f);
-                aiScript.SafeAddReward((float)(dotVelToEnemy / (Math.Pow(dist * 0.15, 8) + 1) * -0.1f)); //increase?
-                aiScript.SafeAddReward(-0.02f/(1 + (float)(Math.Pow(Math.E, distToSpawn))));
+                aiScript.SafeAddReward((team == 0 ? 1 : -1) * dotVelToEnemy * dist * 0.0002f);
+                aiScript.SafeAddReward(moveScript.velocity.x * toEnemy.x * toEnemy.x * toEnemy.x * 0.0001f);
+                aiScript.SafeAddReward(dotVelToEnemy * (float)((1.0f / (Math.Pow(dist * 0.1 + (health/maxHealth) * 0.05, 8) + 1.0f) * (-0.3f / ((health/maxHealth) + 2.0f))))); //increase?
+                aiScript.SafeAddReward(-0.06f/(1 + (float)(Math.Pow(Math.E, 0.2 * (30 - distToSpawn)))));
+                aiScript.SafeAddReward(-0.06f/(1 + (float)(Math.Pow(Math.E, distToSpawn))));
             }
 
             if (isAI && aiTrainingMode)
@@ -470,7 +471,7 @@ public class shootScript : NetworkBehaviour
                 aiScript.SafeAddReward((alignment - 0.7f) * 0.07f);*/
             /* else
                 aiScript.SafeAddReward(-0.1f);*/
-            aiScript.SafeAddReward(-0.0f);
+            aiScript.SafeAddReward(-0.1f);
             aiScript.SafeAddReward((13 - distToEnemy) / 10);
             //aiScript.SafeAddReward((float)(Math.Sqrt(Math.Abs(a) * 0.003)) * -1f + 0.15f);
             isShooting = true;
