@@ -42,7 +42,7 @@ public class bulletScript : NetworkBehaviour
         {
             float rand = 0.7f + UnityEngine.Random.Range(0f, 0.6f);
             spd *= rand * 1.3f;
-            //life /= rand;
+            life /= rand;
             transform.Rotate(0f, UnityEngine.Random.Range(-2, 2), 0f);
         }
         lifeTime = Time.time + life;
@@ -70,7 +70,7 @@ public class bulletScript : NetworkBehaviour
         }
         if (typ == 6)
             nextHit = Time.time + 1;
-        Vector3 toEnemy = (myShoot.aiScript.enemyAgent.transform.position - transform.position).normalized;
+        Vector3 toEnemy = (myShoot.aiScript.GetEnemyPosition() - transform.position).normalized;
         float alignment = Vector3.Dot(transform.forward, toEnemy);
         //myShoot.aiScript.AddReward(alignment);
         //myShoot.aiScript.AddReward(1.0f * (alignment - 0.2f) * Mathf.Abs(Mathf.Pow(alignment - 0.2f, 5))/* * (1.4f - Vector3.Distance(transform.position, myShoot.aiScript.enemyAgent.transform.position) / 20f)*/);

@@ -24,6 +24,7 @@ public class TestAgent : Agent
     public int state;
     public int horizontal, vertical;
     public float aim;
+    public float sightRange;
     public GameObject nearestBullet;
     private GameObject[] bullets;
     private GameObject nearest;
@@ -34,6 +35,67 @@ public class TestAgent : Agent
     private float stutterCooldown = 0f;
     private Vector3 relPos, relDir, enemyVel, myVel, rel, vel;
     public bool farDummy = false;
+
+    // Dummy enemy state — used when enemyAgent is null, consistent with CollectObservations
+    private Vector3 dummyEnemyPos;
+    private Vector3 dummyEnemyVel;
+    private bool dummyEnemyGenerated = false;
+
+    /// <summary>
+    /// Returns the enemy position, falling back to a dummy position (30-70 units +Z)
+    /// consistent with CollectObservations when no enemy is present.
+    /// </summary>
+    public Vector3 GetEnemyPosition()
+    {
+        if (enemyAgent != null)
+            return enemyAgent.transform.position;
+
+        if (!dummyEnemyGenerated)
+        {
+            dummyEnemyPos = transform.position + new Vector3(0, 0, 50);
+            dummyEnemyGenerated = true;
+        }
+        return dummyEnemyPos;
+    }
+
+    /// <summary>
+    /// Returns the enemy velocity, falling back to a random normalized velocity
+    /// consistent with CollectObservations when no enemy is present.
+    /// </summary>
+    public Vector3 GetEnemyVelocity()
+    {
+        if (enemyAgent != null)
+        {
+            bool useNormalObservations = shootScript.gameManager.dummyEye || !shootScript.gameManager.visioning;
+            return useNormalObservations
+                ? (enemyMoveScript != null ? enemyMoveScript.velocity.normalized : Vector3.zero)
+                : (enemyAgent.GetComponent<soypro>() != null ? enemyAgent.GetComponent<soypro>().velocity.normalized : Vector3.zero);
+        }
+
+        if (!dummyEnemyGenerated)
+        {
+            dummyEnemyVel = new Vector3(UnityEngine.Random.Range(-1f, 1f), 0, UnityEngine.Random.Range(-1f, 1f)).normalized;
+        }
+        return dummyEnemyVel;
+    }
+
+    /// <summary>
+    /// Regenerate dummy enemy values. Call once per fixed update / observation cycle
+    /// so that the same dummy is reused within a step (consistent between observations & rewards).
+    /// </summary>
+    public void RefreshDummyEnemy()
+    {
+        if (enemyAgent == null)
+        {
+            dummyEnemyPos = transform.position + new Vector3(0, 0, 40);
+            dummyEnemyVel = new Vector3(UnityEngine.Random.Range(-1f, 1f), 0, UnityEngine.Random.Range(-1f, 1f)).normalized;
+            dummyEnemyGenerated = true;
+        }
+        else
+        {
+            dummyEnemyGenerated = false;
+        }
+    }
 
     public bool backboneControlled = false, usingBackbone = true;
     public enum BackboneBehaviorType
@@ -97,7 +159,8 @@ public class TestAgent : Agent
             bp.BehaviorType = BehaviorType.Default;
         }
         if (visioning) UpdateEnemy(visioning);
-        if (!visioning && enemyAgent == null) UpdateEnemy(visioning);
+        if (!visioning) UpdateEnemy(visioning);
+        RefreshDummyEnemy();
         if (backboneControlled)
         {
             ExecuteBackboneBehavior();
@@ -175,7 +238,7 @@ public class TestAgent : Agent
                 shootScriptCache[p] = es;
             }
             
-            if (es != null && es.world == shootScript.world && es.team != shootScript.team)
+            if (es != null && es.world == shootScript.world && es.team != shootScript.team && (backboneControlled || Math.Abs(es.transform.position.z - transform.position.z) <  Mathf.Clamp(sightRange, 10, 13)))
             {
                 enemyAgent = p;
                 if (enemyMoveScript == null)
@@ -196,13 +259,14 @@ public class TestAgent : Agent
 
         TestAgent a = this;
         shootScript.timer = Time.time + 40f;
+        sightRange = UnityEngine.Random.value * 2 + 11;
 
         // Normal backbone logic
         a.backboneControlled = UnityEngine.Random.value < 0.3;
 #if UNITY_EDITOR
         //a.backboneControlled = false;
 #endif
-        if (enemyAgent.GetComponent<BehaviorParameters>()?.BehaviorType == BehaviorType.HeuristicOnly)
+        if (enemyAgent != null && enemyAgent.GetComponent<BehaviorParameters>()?.BehaviorType == BehaviorType.HeuristicOnly)
         {
             a.backboneControlled = false;
         }
@@ -245,7 +309,7 @@ public class TestAgent : Agent
             return;
         }
 
-        if (shootScript != null && moveScript != null && enemyAgent != null)
+        if (shootScript != null && moveScript != null)
         {
             // --- Movement ---
             moveScript.horizontal = actions.DiscreteActions[0] - 1;
@@ -259,7 +323,7 @@ public class TestAgent : Agent
 
 
             // --- Compute base angle to enemy ---
-            float baseAngle = Quaternion.LookRotation(enemyAgent.transform.position - transform.position, Vector3.up).eulerAngles.y;
+            float baseAngle = Quaternion.LookRotation(GetEnemyPosition() - transform.position, Vector3.up).eulerAngles.y;
             float rotationOffset = (naughty ? 180f : 0f);
             float desiredAngle = baseAngle + rotationOffset;
 
@@ -306,7 +370,7 @@ public class TestAgent : Agent
 
             /*        float normalizedWorldX = (transform.position.x - (shootScript.world * 200f)) / 40f;
                     sensor.AddObservation(normalizedWorldX);*/
-            myVel = moveScript.velocity.normalized;
+        myVel = moveScript.velocity.normalized;
         sensor.AddObservation(myVel.x);
         sensor.AddObservation(myVel.z);
         sensor.AddObservation(1f); // ammo
@@ -314,17 +378,14 @@ public class TestAgent : Agent
         sensor.AddObservation(transform.forward.z);
         sensor.AddObservation(shootScript.distToSpawn / 100); // NEW - spawnpoint tracking
 
-        if (enemyAgent != null)
+        if (true)
         {
-            relPos = enemyAgent.transform.position - transform.position;
+            relPos = GetEnemyPosition() - transform.position;
             sensor.AddObservation(relPos.x / 20f);
             sensor.AddObservation(relPos.z / 32f);
             sensor.AddObservation(relPos.magnitude / 40f);
-
-            bool useNormalObservations = shootScript.gameManager.dummyEye || !shootScript.gameManager.visioning;
-            enemyVel = useNormalObservations
-                ? enemyMoveScript.velocity.normalized
-                : enemyAgent.GetComponent<soypro>().velocity.normalized;
+        
+            enemyVel = GetEnemyVelocity();
 
             sensor.AddObservation(enemyVel.x);
             sensor.AddObservation(enemyVel.z);
@@ -359,9 +420,12 @@ public class TestAgent : Agent
         float normalizedHealth = shootScript.health / shootScript.maxHealth;
         sensor.AddObservation(Mathf.Clamp01(normalizedHealth));
 //#if UNITY_EDITOR
-        notes += "\nDistance to Enemy: " + (enemyAgent != null ? Vector3.Distance(transform.position, enemyAgent.transform.position) : -1f);
+        notes += "\nDistance to Enemy: " + Vector3.Distance(transform.position, GetEnemyPosition());
         notes += "\nSpeed: " + ((int)(moveScript.velocity.magnitude * 1000))/1000f;
-        notes += "\nVelocity relative to enemy: " + ((int)(Vector3.Dot((enemyAgent.transform.position - transform.position).normalized, moveScript.velocity.normalized) * 1000))/1000f + ", " + ((int)(Vector3.Cross((enemyAgent.transform.position - transform.position).normalized, moveScript.velocity.normalized).magnitude * 1000))/1000f;
+        {
+            Vector3 enemyPos = GetEnemyPosition();
+            notes += "\nVelocity relative to enemy: " + ((int)(Vector3.Dot((enemyPos - transform.position).normalized, moveScript.velocity.normalized) * 1000))/1000f + ", " + ((int)(Vector3.Cross((enemyPos - transform.position).normalized, moveScript.velocity.normalized).magnitude * 1000))/1000f;
+        }
         notes += "\nReward: " + Mathf.Round(GetCumulativeReward() * 1000) / 1000f;
         notes += "\nHealth: " + shootScript.health;
         notes += "\nDist to spawn: " + shootScript.distToSpawn;
@@ -553,7 +617,7 @@ $"\nAngle:{aim:F3}");
 
     private void MoveTowardEnemyWithOffset(float baseAngleOffset)
     {
-        Vector3 toEnemy = (enemyAgent != null) ? (enemyAgent.transform.position - transform.position).normalized : transform.forward;
+        Vector3 toEnemy = (GetEnemyPosition() - transform.position).normalized;
         Vector3 dir = Quaternion.Euler(0, baseAngleOffset + UnityEngine.Random.Range(-10f, 10f), 0) * toEnemy;
         moveScript.horizontal = dir.x >= 0 ? 1 : -1;
         moveScript.vertical = dir.z >= 0 ? 1 : -1;
@@ -561,7 +625,7 @@ $"\nAngle:{aim:F3}");
 
     private void MoveZigZag()
     {
-        Vector3 toEnemy = (enemyAgent != null) ? (enemyAgent.transform.position - transform.position).normalized : transform.forward;
+        Vector3 toEnemy = (GetEnemyPosition() - transform.position).normalized;
         if (behaviorTimer % 1.0f > 0.5f)
             zigzagDirection = Quaternion.Euler(0, 90 * (UnityEngine.Random.value > 0.5f ? 1 : -1) + UnityEngine.Random.Range(-10f, 10f), 0) * toEnemy;
         moveScript.horizontal = zigzagDirection.x >= 0 ? 1 : -1;
@@ -570,7 +634,7 @@ $"\nAngle:{aim:F3}");
 
     private void MoveStraightWithStutter()
     {
-        Vector3 toEnemy = (enemyAgent != null) ? (enemyAgent.transform.position - transform.position).normalized : transform.forward;
+        Vector3 toEnemy = (GetEnemyPosition() - transform.position).normalized;
         stutterCooldown -= Time.fixedDeltaTime;
         Vector3 dir = Quaternion.Euler(0, UnityEngine.Random.Range(-10f, 10f), 0) * toEnemy;
         if (stutterCooldown <= 0)
@@ -621,16 +685,13 @@ $"\nAngle:{aim:F3}");
 
     private void AimAndShootAtEnemy()
     {
-        if (enemyAgent != null)
-        {
-            float baseAngle = Quaternion.LookRotation(enemyAgent.transform.position - transform.position, Vector3.up).eulerAngles.y;
-            float offset = UnityEngine.Random.Range(-15f, 15f);
-            float passAngle = baseAngle + offset - (shootScript.team == 1 ? 180f : 0f);
-            passAngle = Mathf.Repeat(passAngle, 360f);
-
-            shooting = true;
-            shootScript.AIFire(passAngle, 1, offset);
-        }
+        float baseAngle = Quaternion.LookRotation(GetEnemyPosition() - transform.position, Vector3.up).eulerAngles.y;
+        float offset = UnityEngine.Random.Range(-15f, 15f);
+        float passAngle = baseAngle + offset - (shootScript.team == 1 ? 180f : 0f);
+        passAngle = Mathf.Repeat(passAngle, 360f);
+    
+        shooting = true;
+        shootScript.AIFire(passAngle, 1, offset);
     }
 
     private void DoAdvanceUpMapBehavior()
