@@ -677,7 +677,7 @@ public class GameManager : NetworkBehaviour
 
             if (!emoting)
             {
-                StartCoroutine(DoEmote(GetWeightedEmote()));
+                //StartCoroutine(DoEmote(GetWeightedEmote()));
                 emoting = true;
                 emoteTimer = UnityEngine.Random.Range(0.1f, 3f);
             }
@@ -848,11 +848,11 @@ private void DrawWorldGrid()
     Gizmos.color = Color.cyan;
 
     // Grid settings
-    int sizeX = 26;
+    int sizeX = 32;
     int sizeZ = 40;
 
     // Center of the grid
-    Vector3 center = new Vector3(13f, 0f, 20f);
+    Vector3 center = new Vector3(16f, 0f, 20f);
 
     // Bottom-left corner
     float startX = center.x - (sizeX * 0.5f);

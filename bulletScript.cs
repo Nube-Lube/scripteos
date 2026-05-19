@@ -40,9 +40,9 @@ public class bulletScript : NetworkBehaviour
         dmg = damage;
         if (myPlayer.name.Contains("AIPlayer") && UnityEngine.Random.value < 0.5f)
         {
-            float rand = 0.85f + UnityEngine.Random.Range(0f, 0.3f);
-            spd *= rand * 1.07f;
-            life /= rand;
+            float rand = 0.7f + UnityEngine.Random.Range(0f, 0.6f);
+            spd *= rand * 1.3f;
+            //life /= rand;
             transform.Rotate(0f, UnityEngine.Random.Range(-2, 2), 0f);
         }
         lifeTime = Time.time + life;
@@ -146,7 +146,7 @@ public class bulletScript : NetworkBehaviour
         if (enemy != null)
         {
             float dist = Vector3.Distance(transform.position, enemy.transform.position);
-            if (dist <= 0.9f) //USE 0.9f
+            if (dist <= 1.0f) //USE 0.9f
             {
                 hitPlayer = true;
                 hitCol = enemy.GetComponent<Collider>();
@@ -202,11 +202,11 @@ public class bulletScript : NetworkBehaviour
                 if (myShoot.aiTrainingMode && Time.time > nextHit)
                 {
                     nextHit = Time.time + 0.5f;
-                    myShoot.GetComponent<TestAgent>().SafeAddReward(0.8f);
-                    other.GetComponent<TestAgent>().SafeAddReward(-0.9f);
+                    myShoot.GetComponent<TestAgent>().SafeAddReward(0.6f);
+                    other.GetComponent<TestAgent>().SafeAddReward(-1.5f);
                     myShoot.hitSomeone = true;
                     enemyScript.lastHitter = myPlayer;
-                    enemyScript.health -= dmg;
+                    enemyScript.health -= (int)(dmg * (0.3 + UnityEngine.Random.value * 1f));
                     Destroy();
                 }
                 if (false && Time.time > nextHit)
