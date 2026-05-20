@@ -690,7 +690,7 @@ public class GameManager : NetworkBehaviour
 
             getInputs();
 
-            if ((elapsed % cycleLength) < shiftDuration && timer > 60)
+/*             if ((elapsed % cycleLength) < shiftDuration && timer > 60)
             {
                 if (shifting)
                     SimulateKeyUp(KeyCode.H);
@@ -701,7 +701,7 @@ public class GameManager : NetworkBehaviour
             else
             {
                 SimulateKeyUp(KeyCode.H);
-            }
+            } */
 
             yield return new WaitForSecondsRealtime(normalInterval);
         }
@@ -798,9 +798,9 @@ public class GameManager : NetworkBehaviour
             0.02f
         ));
 
-        yield return new WaitForSeconds(0.02f);
+        yield return new WaitForSeconds(0.04f);
         // Now press keys AFTER drag finishes, one after the other
-        StartCoroutine(PressKey(bluestacksInput, KeyCode.V, 0.02f));
+        //StartCoroutine(PressKey(bluestacksInput, KeyCode.V, 0.02f));
         StartCoroutine(PressKey(bluestacksInput, KeyCode.I, 0.02f));
     }
 
@@ -832,53 +832,6 @@ public class GameManager : NetworkBehaviour
     }
 
 
-    #if UNITY_EDITOR
-private void OnDrawGizmos()
-{
-    DrawWorldGrid();
-}
-
-private void OnDrawGizmosSelected()
-{
-    DrawWorldGrid();
-}
-
-private void DrawWorldGrid()
-{
-    Gizmos.color = Color.cyan;
-
-    // Grid settings
-    int sizeX = 32;
-    int sizeZ = 40;
-
-    // Center of the grid
-    Vector3 center = new Vector3(16f, 0f, 20f);
-
-    // Bottom-left corner
-    float startX = center.x - (sizeX * 0.5f);
-    float startZ = center.z - (sizeZ * 0.5f);
-
-    // Draw vertical lines (Z direction)
-    for (int x = 0; x <= sizeX; x++)
-    {
-        float worldX = startX + x;
-
-        Vector3 from = new Vector3(worldX, 0f, startZ);
-        Vector3 to   = new Vector3(worldX, 0f, startZ + sizeZ);
-
-        Gizmos.DrawLine(from, to);
-    }
-
-    // Draw horizontal lines (X direction)
-    for (int z = 0; z <= sizeZ; z++)
-    {
-        float worldZ = startZ + z;
-
-        Vector3 from = new Vector3(startX, 0f, worldZ);
-        Vector3 to   = new Vector3(startX + sizeX, 0f, worldZ);
-
-        Gizmos.DrawLine(from, to);
-    }
-}
-#endif
+        // Grid drawing moved to WorldGridEditor.cs (Assets/Editor/)
+        // Uses Handles which render regardless of the Gizmo toggle
 }
