@@ -10,6 +10,7 @@ using Unity.VisualScripting;
 using UnityEditor;
 using UnityEngine;
 
+// TODO: Delete this lil comment
 [CLSCompliant(false)]
 public class TestAgent : Agent
 {
@@ -289,8 +290,13 @@ public class TestAgent : Agent
                 es = p.GetComponent<shootScript>();
                 shootScriptCache[p] = es;
             }
+<<<<<<< HEAD
             
             if (es != null && es.world == shootScript.world && es.team != shootScript.team && (backboneControlled || Math.Abs(es.transform.position.z - transform.position.z) <  Mathf.Clamp(sightRange, 0, 1300)))
+=======
+
+            if (es != null && es.world == shootScript.world && es.team != shootScript.team && (backboneControlled || Math.Abs(es.transform.position.z - transform.position.z) < Mathf.Clamp(sightRange, 10, 13)))
+>>>>>>> e40b4a977566392c623ebce79cdb822eeb9c6aa9
             {
                 enemyAgent = p;
                 if (enemyMoveScript == null)
@@ -414,13 +420,13 @@ public class TestAgent : Agent
 
         if (backboneControlled)
         {
-            for (int i = 0; i < 20; i++) 
+            for (int i = 0; i < 20; i++)
                 sensor.AddObservation(0f);
-            return; 
+            return;
         }
 
-            /*        float normalizedWorldX = (transform.position.x - (shootScript.world * 200f)) / 40f;
-                    sensor.AddObservation(normalizedWorldX);*/
+        /*        float normalizedWorldX = (transform.position.x - (shootScript.world * 200f)) / 40f;
+                sensor.AddObservation(normalizedWorldX);*/
         myVel = moveScript.velocity.normalized;
         sensor.AddObservation(myVel.x);
         sensor.AddObservation(myVel.z);
@@ -435,7 +441,7 @@ public class TestAgent : Agent
             sensor.AddObservation(relPos.x / 20f);
             sensor.AddObservation(relPos.z / 32f);
             sensor.AddObservation(relPos.magnitude / 40f);
-        
+
             enemyVel = GetEnemyVelocity();
 
             sensor.AddObservation(enemyVel.x);
@@ -451,27 +457,27 @@ public class TestAgent : Agent
 
         if (nearestBullet != null)
         {
-                rel = nearestBullet.transform.position - transform.position;
-                vel = shootScript.gameManager.visioning ? nearestBullet.GetComponent<soypro>().velocity.normalized : nearestBullet.GetComponent<bulletScript>().velocity.normalized;
-                float speed = vel.magnitude;
+            rel = nearestBullet.transform.position - transform.position;
+            vel = shootScript.gameManager.visioning ? nearestBullet.GetComponent<soypro>().velocity.normalized : nearestBullet.GetComponent<bulletScript>().velocity.normalized;
+            float speed = vel.magnitude;
 
-                sensor.AddObservation(rel.x / 20f);
-                sensor.AddObservation(rel.z / 32f);
-                sensor.AddObservation(vel.x);
-                sensor.AddObservation(vel.z);
-                sensor.AddObservation(1);
+            sensor.AddObservation(rel.x / 20f);
+            sensor.AddObservation(rel.z / 32f);
+            sensor.AddObservation(vel.x);
+            sensor.AddObservation(vel.z);
+            sensor.AddObservation(1);
         }
-        else 
+        else
             for (int j = 0; j < 5; j++) sensor.AddObservation(1f);
 
         float normalizedHealth = shootScript.health / shootScript.maxHealth;
         sensor.AddObservation(Mathf.Clamp01(normalizedHealth));
-//#if UNITY_EDITOR
+        //#if UNITY_EDITOR
         notes += "\nDistance to Enemy: " + Vector3.Distance(transform.position, GetEnemyPosition());
-        notes += "\nSpeed: " + ((int)(moveScript.velocity.magnitude * 1000))/1000f;
+        notes += "\nSpeed: " + ((int)(moveScript.velocity.magnitude * 1000)) / 1000f;
         {
             Vector3 enemyPos = GetEnemyPosition();
-            notes += "\nVelocity relative to enemy: " + ((int)(Vector3.Dot((enemyPos - transform.position).normalized, moveScript.velocity.normalized) * 1000))/1000f + ", " + ((int)(Vector3.Cross((enemyPos - transform.position).normalized, moveScript.velocity.normalized).magnitude * 1000))/1000f;
+            notes += "\nVelocity relative to enemy: " + ((int)(Vector3.Dot((enemyPos - transform.position).normalized, moveScript.velocity.normalized) * 1000)) / 1000f + ", " + ((int)(Vector3.Cross((enemyPos - transform.position).normalized, moveScript.velocity.normalized).magnitude * 1000)) / 1000f;
         }
         notes += "\nReward: " + Mathf.Round(GetCumulativeReward() * 1000) / 1000f;
         notes += "\nHealth: " + shootScript.health;
@@ -483,9 +489,9 @@ $"\nAngle:{aim:F3}");
         notes += nearestBullet != null ? $"\nNearest Bullet at {rel.magnitude:F2} units" : "\nNo Bullet";
         if (backboneControlled)
             notes += "\nMIND CONTROLLED";
-//#endif
+        //#endif
     }
-    
+
 
     private GameObject FindNearestBullet(float radius)
     {
@@ -506,11 +512,11 @@ $"\nAngle:{aim:F3}");
             foreach (GameObject b in bullets)
             {
                 if (b == null) continue;
-                
+
                 // Fast distance check using squared magnitude
                 float distSqr = (b.transform.position - transform.position).sqrMagnitude;
                 if (distSqr > radiusSqr) continue; // Early exit if outside radius
-                
+
                 //bulletScript bs = b.GetComponent<bulletScript>();
                 //if (bs == null || bs.playerId == agentIdentity.id || !bs.seeable) continue;
 
@@ -536,7 +542,7 @@ $"\nAngle:{aim:F3}");
 
                 float distSqr = (bs.transform.position - transform.position).sqrMagnitude;
                 if (distSqr > radiusSqr) continue; // Early exit if outside radius
-                
+
                 if (distSqr < minDistSqr)
                 {
                     minDistSqr = distSqr;
@@ -726,7 +732,7 @@ $"\nAngle:{aim:F3}");
         float offset = UnityEngine.Random.Range(-15f, 15f);
         float passAngle = baseAngle + offset - (shootScript.team == 1 ? 180f : 0f);
         passAngle = Mathf.Repeat(passAngle, 360f);
-    
+
         shooting = true;
         shootScript.AIFire(passAngle, 1, offset);
     }
