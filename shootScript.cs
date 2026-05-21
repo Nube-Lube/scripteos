@@ -15,7 +15,7 @@ using static UnityEngine.Rendering.DebugUI.Table;
 [CLSCompliant(false)]
 public class shootScript : NetworkBehaviour
 {
-    
+
     public Camera cam;
     public bool straightFromScene;
     [SyncVar]
@@ -145,8 +145,8 @@ public class shootScript : NetworkBehaviour
         GameObject weaponModel = Instantiate(gameManager.weaponModels[type], transform);
         newModel.GetComponent<modelScript>().movementScript = gameObject.GetComponent<movementScript>();
         moveScript.anim = newModel.GetComponent<Animator>();
-/*        if (!isAI)
-            GetComponent<NetworkAnimator>().animator = newModel.GetComponent<Animator>();*/
+        /*        if (!isAI)
+                    GetComponent<NetworkAnimator>().animator = newModel.GetComponent<Animator>();*/
         if (!isAI)
             Reset();
         unloadSpd = gameManager.unloadSpd[type];
@@ -158,8 +158,8 @@ public class shootScript : NetworkBehaviour
 
     void Update()
     {
-        
-        Init();
+
+        Init(); // TODO: why so paranoid
         if ((isLocalPlayer || isAI) && !dead)
         {
             if (Input.GetKeyUp(KeyCode.LeftShift) && gadgetTime < 1 && !isAI)
@@ -283,7 +283,7 @@ public class shootScript : NetworkBehaviour
             }
             if (aiScript.shooting && gameManager.visioning)
             {
-//                Debug.Log("H: " + aiScript.horizontal + " V: " + aiScript.vertical + " Angle: " + aiScript.aim + " Distance: " + (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position)));
+                //                Debug.Log("H: " + aiScript.horizontal + " V: " + aiScript.vertical + " Angle: " + aiScript.aim + " Distance: " + (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position)));
                 Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
                 float randomAngle = Math.Clamp(aiScript.aim, -1, 1) * 4;//UnityEngine.Random.Range(-maxAngle, maxAngle);
                 Quaternion rot = Quaternion.Euler(0f, randomAngle, 0f);
@@ -378,9 +378,9 @@ public class shootScript : NetworkBehaviour
                 /* if (dotVelToEnemy > 0.3f && dist > 11) */
                 aiScript.SafeAddReward((team == 0 ? 1 : -1) * dotVelToEnemy * dist * 0.0002f);
                 aiScript.SafeAddReward(moveScript.velocity.x * toEnemy.x * toEnemy.x * toEnemy.x * 0.0001f);
-                aiScript.SafeAddReward(dotVelToEnemy * (float)((1.0f / (Math.Pow(dist * 0.1 + (health/maxHealth) * 0.05, 8) + 1.0f) * (-0.3f / ((health/maxHealth) + 2.0f))))); //increase?
-                aiScript.SafeAddReward(-0.06f/(1 + (float)(Math.Pow(Math.E, 0.2 * (30 - distToSpawn)))));
-                aiScript.SafeAddReward(-0.06f/(1 + (float)(Math.Pow(Math.E, distToSpawn))));
+                aiScript.SafeAddReward(dotVelToEnemy * (float)((1.0f / (Math.Pow(dist * 0.1 + (health / maxHealth) * 0.05, 8) + 1.0f) * (-0.3f / ((health / maxHealth) + 2.0f))))); //increase?
+                aiScript.SafeAddReward(-0.06f / (1 + (float)(Math.Pow(Math.E, 0.2 * (30 - distToSpawn)))));
+                aiScript.SafeAddReward(-0.06f / (1 + (float)(Math.Pow(Math.E, distToSpawn))));
             }
 
             if (isAI && aiTrainingMode)
@@ -442,27 +442,30 @@ public class shootScript : NetworkBehaviour
     {
         health -= dmg;
     }
-    public void AIFire(float d, int s, float a)
+
+    // TODO: Rename these back if you want i just had these renamed so it would be easier to understand
+    public void AIFire(float direction, int should_shoot, float alignment)
     {
         if (team == 1)
         {
-            transform.eulerAngles = new Vector3(transform.eulerAngles.x, d + 180, transform.eulerAngles.z);
+            transform.eulerAngles = new Vector3(transform.eulerAngles.x, direction + 180, transform.eulerAngles.z);
         }
         else
-            transform.eulerAngles = new Vector3(transform.eulerAngles.x, d, transform.eulerAngles.z);
+            transform.eulerAngles = new Vector3(transform.eulerAngles.x, direction, transform.eulerAngles.z);
 
-        if (fireTime + unloadSpd < Time.time && superTime + superUnloadSpd < Time.time && ammo > 1 && NetworkServer.active && !dead && s == 1)
+        if (fireTime + unloadSpd < Time.time && superTime + superUnloadSpd < Time.time && ammo > 1 && NetworkServer.active && !dead && should_shoot == 1)
         {
             Vector3 enemyPos = aiScript.GetEnemyPosition();
             float distToEnemy = Vector3.Distance(enemyPos, transform.position);
+            // TODO: Whats this??
             if (distToEnemy < 11)
             {
-    
+
             }
             else if (distToEnemy > 12)
             {
             }
-            if (health/maxHealth < 0.35f)
+            if (health / maxHealth < 0.35f)
             {
             }
             /* Vector3 toEnemy = (enemyPos - transform.position).normalized;
@@ -473,20 +476,20 @@ public class shootScript : NetworkBehaviour
                 aiScript.SafeAddReward(-0.1f);*/
             aiScript.SafeAddReward(-0.1f);
             aiScript.SafeAddReward((13 - distToEnemy) / 10);
-            //aiScript.SafeAddReward((float)(Math.Sqrt(Math.Abs(a) * 0.003)) * -1f + 0.15f);
+            //aiScript.SafeAddReward((float)(Math.Sqrt(Math.Abs(alignment) * 0.003)) * -1f + 0.15f);
             isShooting = true;
             fireTime = Time.time;
             if (team == 1)
             {
-                AIShoot(d + 180, netId);
-                AIDir = d + 180;
+                AIShoot(direction + 180, netId);
+                AIDir = direction + 180;
             }
             else
             {
-                AIShoot(d, netId);
-                AIDir = d;
+                AIShoot(direction, netId);
+                AIDir = direction;
             }
-            
+
             regenTimer = Time.time;
         }
     }
@@ -499,17 +502,17 @@ public class shootScript : NetworkBehaviour
             switch (type * 2 + (firstGadget ? 0 : 1))
             {
                 case 0:
-                {
-                    dashSpd = 0.2f;
-                    dashTick = 17;
-                    break;
-                }
+                    {
+                        dashSpd = 0.2f;
+                        dashTick = 17;
+                        break;
+                    }
                 case 1:
-                {
-                    effects.Add(0);
-                    effectsTime.Add(250);
-                    break;
-                }
+                    {
+                        effects.Add(0);
+                        effectsTime.Add(250);
+                        break;
+                    }
 
                 case 2:
                     {
@@ -532,11 +535,12 @@ public class shootScript : NetworkBehaviour
         {
             gadgetIcon.color = Color.white;
             gadgetFill.color = Color.clear;
-        } else
+        }
+        else
         {
             gadgetIcon.color = Color.gray;
             gadgetFill.color = new Color(0.2f, 0.2f, 0.2f, 0.9f);
-            gadgetFill.fillAmount = ((float)gadgetTime)/gameManager.gadgetCooldowns[type * 2 + (firstGadget ? 0 : 1)];
+            gadgetFill.fillAmount = ((float)gadgetTime) / gameManager.gadgetCooldowns[type * 2 + (firstGadget ? 0 : 1)];
         }
     }
     public void updateHealth()
@@ -559,8 +563,8 @@ public class shootScript : NetworkBehaviour
     [ClientRpc]
     public void clientSetHealth(int h, uint n)
     {
-       // if (netId == n && !isLocalPlayer)
-       //     health = h;
+        // if (netId == n && !isLocalPlayer)
+        //     health = h;
     }
     public void Init()
     {
@@ -600,8 +604,8 @@ public class shootScript : NetworkBehaviour
                     reloadSpd = gameManager.reloadSpd[type];
                     superUnloadSpd = gameManager.superUnloadSpd[type];
                 }
-            else
-                straightFromScene = true;
+                else
+                    straightFromScene = true;
             }
         }
         else
@@ -692,7 +696,7 @@ public class shootScript : NetworkBehaviour
     [Command]
     private void CmdShoot(int d, uint id)
     {
-        Shoot(d, id);    
+        Shoot(d, id);
     }
 
     [Command]
@@ -791,7 +795,7 @@ public class shootScript : NetworkBehaviour
         switch (type)
         {
             case 0:
-            {
+                {
                     Clone(0, 0.5f, 0, 0.8f, 1);
                     Clone(0, 0.5f, 3.75f, 0.8f, 1);
                     Clone(0, 0.5f, -3.75f, 0.8f, 1);
@@ -810,35 +814,35 @@ public class shootScript : NetworkBehaviour
                     Clone(0, 0.5f, -25f, 0.8f, 1);
                     Clone(0, 0.5f, 25f, 0.8f, 1);
                     break;
-            }
+                }
             case 1:
-            {
-                Clone(-0.17f, 0.5f, 0, 0.7f, 3);
-                yield return new WaitForSeconds(0.12f);
-                Clone(0.17f, 0.5f, 0, 0.7f, 3);
-                yield return new WaitForSeconds(0.12f);
-                Clone(-0.17f, 0.5f, 0, 0.7f, 3);
-                yield return new WaitForSeconds(0.12f);
-                Clone(0.17f, 0.5f, 0, 0.7f, 3);
-                yield return new WaitForSeconds(0.12f);
-                Clone(-0.17f, 0.5f, 0, 0.7f, 3);
-                yield return new WaitForSeconds(0.12f);
-                Clone(0.17f, 0.5f, 0, 0.7f, 3);
-                yield return new WaitForSeconds(0.12f);
-                Clone(-0.17f, 0.5f, 0, 0.7f, 3);
-                yield return new WaitForSeconds(0.12f);
-                Clone(0.17f, 0.5f, 0, 0.7f, 3);
-                yield return new WaitForSeconds(0.12f);
-                Clone(-0.17f, 0.5f, 0, 0.7f, 3);
-                yield return new WaitForSeconds(0.12f);
-                Clone(0.17f, 0.5f, 0, 0.7f, 3);
-                yield return new WaitForSeconds(0.12f);
-                Clone(-0.17f, 0.5f, 0, 0.7f, 3);
-                yield return new WaitForSeconds(0.12f);
-                Clone(0.17f, 0.5f, 0, 0.7f, 3);
-                yield return new WaitForSeconds(0.12f);
-                break;
-            }
+                {
+                    Clone(-0.17f, 0.5f, 0, 0.7f, 3);
+                    yield return new WaitForSeconds(0.12f);
+                    Clone(0.17f, 0.5f, 0, 0.7f, 3);
+                    yield return new WaitForSeconds(0.12f);
+                    Clone(-0.17f, 0.5f, 0, 0.7f, 3);
+                    yield return new WaitForSeconds(0.12f);
+                    Clone(0.17f, 0.5f, 0, 0.7f, 3);
+                    yield return new WaitForSeconds(0.12f);
+                    Clone(-0.17f, 0.5f, 0, 0.7f, 3);
+                    yield return new WaitForSeconds(0.12f);
+                    Clone(0.17f, 0.5f, 0, 0.7f, 3);
+                    yield return new WaitForSeconds(0.12f);
+                    Clone(-0.17f, 0.5f, 0, 0.7f, 3);
+                    yield return new WaitForSeconds(0.12f);
+                    Clone(0.17f, 0.5f, 0, 0.7f, 3);
+                    yield return new WaitForSeconds(0.12f);
+                    Clone(-0.17f, 0.5f, 0, 0.7f, 3);
+                    yield return new WaitForSeconds(0.12f);
+                    Clone(0.17f, 0.5f, 0, 0.7f, 3);
+                    yield return new WaitForSeconds(0.12f);
+                    Clone(-0.17f, 0.5f, 0, 0.7f, 3);
+                    yield return new WaitForSeconds(0.12f);
+                    Clone(0.17f, 0.5f, 0, 0.7f, 3);
+                    yield return new WaitForSeconds(0.12f);
+                    break;
+                }
 
             case 2:
                 {
@@ -881,12 +885,12 @@ public class shootScript : NetworkBehaviour
     {
         if (isLocalPlayer && typ == 1)
             gameManager.shake(0.25f);
-            
+
         // Use bullet pool if available
         GameObject newy = null;
         if (BulletPool.Instance != null)
         {
-            newy = BulletPool.Instance.GetBullet(typ, 
+            newy = BulletPool.Instance.GetBullet(typ,
                 transform.position + transform.forward * y + transform.right * x + Vector3.up * 0.5f,
                 transform.rotation * Quaternion.Euler(0, dir, 0));
         }
@@ -897,7 +901,7 @@ public class shootScript : NetworkBehaviour
             newy.transform.position = transform.position + newy.transform.forward * y + newy.transform.right * x + Vector3.up * 0.5f;
             newy.transform.eulerAngles += new Vector3(0, dir, 0);
         }
-        
+
         bulletScript bulScript = newy.GetComponent<bulletScript>();
         bulScript.myPlayer = gameObject;
         bulScript.playerId = netId;
@@ -909,7 +913,7 @@ public class shootScript : NetworkBehaviour
         bulScript.GetComponent<AudioSource>().clip = gameManager.sounds[typ];
         if (!aiTrainingMode)
             bulScript.GetComponent<AudioSource>().Play();
-            
+
         // Only make model if not using pool (pool bullets already have models)
         if (BulletPool.Instance == null)
         {
@@ -936,7 +940,7 @@ public class shootScript : NetworkBehaviour
         bulScript.thrown = true;
         bulScript.GetComponent<AudioSource>().clip = gameManager.sounds[typ];
         bulScript.GetComponent<AudioSource>().pitch = UnityEngine.Random.value * 0.4f + 0.8f;
-        bulScript.GetComponent<AudioSource>().volume = 3/(Vector3.Distance(transform.position, gameManager.myPlayer.transform.position) + 3);
+        bulScript.GetComponent<AudioSource>().volume = 3 / (Vector3.Distance(transform.position, gameManager.myPlayer.transform.position) + 3);
         bulScript.GetComponent<AudioSource>().Play();
         bulScript.makeModel(gameManager.bulletModels[typ]);
         /*        if (typ == 0)
@@ -973,40 +977,40 @@ public class shootScript : NetworkBehaviour
 
             transform.position = new Vector3(x + world * 200, 0, z); */
             if (team == 0)
-        	{
-        		Vector3 basePos = new Vector3(UnityEngine.Random.value * 20 + world * 200, 0, 0);
-        		transform.position = (UnityEngine.Random.value < 0.0f && !gameManager.visioning)
-        			? basePos + (UnityEngine.Random.insideUnitSphere * 12f)
-        			: basePos;
-        		transform.position = new Vector3(transform.position.x, 0, transform.position.z);
-        	}
-        	else
-        	{
-        		Vector3 basePos = new Vector3(UnityEngine.Random.value * 20 + world * 200, 0, 32);
-        		transform.position = (UnityEngine.Random.value < 0.0f && !gameManager.visioning)
-        			? basePos + (UnityEngine.Random.insideUnitSphere * 12f)
-        			: basePos;
-        		transform.position = new Vector3(transform.position.x, 0, transform.position.z);
-        	}
+            {
+                Vector3 basePos = new Vector3(UnityEngine.Random.value * 20 + world * 200, 0, 0);
+                transform.position = (UnityEngine.Random.value < 0.0f && !gameManager.visioning)
+                    ? basePos + (UnityEngine.Random.insideUnitSphere * 12f)
+                    : basePos;
+                transform.position = new Vector3(transform.position.x, 0, transform.position.z);
+            }
+            else
+            {
+                Vector3 basePos = new Vector3(UnityEngine.Random.value * 20 + world * 200, 0, 32);
+                transform.position = (UnityEngine.Random.value < 0.0f && !gameManager.visioning)
+                    ? basePos + (UnityEngine.Random.insideUnitSphere * 12f)
+                    : basePos;
+                transform.position = new Vector3(transform.position.x, 0, transform.position.z);
+            }
         }
         else
         {
-        	if (team == 0)
-        	{
-        		Vector3 basePos = new Vector3(10 + world * 200, 0, 0);
-        		transform.position = (UnityEngine.Random.value < 0.0f)
-        			? basePos + (UnityEngine.Random.insideUnitSphere * 1f)
-        			: basePos;
-        		transform.position = new Vector3(transform.position.x, 0, transform.position.z);
-        	}
-        	else
-        	{
-        		Vector3 basePos = new Vector3(10 + world * 200, 0, 32);
-        		transform.position = (UnityEngine.Random.value < 0.0f)
-        			? basePos + (UnityEngine.Random.insideUnitSphere * 1f)
-        			: basePos;
-        		transform.position = new Vector3(transform.position.x, 0, transform.position.z);
-        	}
+            if (team == 0)
+            {
+                Vector3 basePos = new Vector3(10 + world * 200, 0, 0);
+                transform.position = (UnityEngine.Random.value < 0.0f)
+                    ? basePos + (UnityEngine.Random.insideUnitSphere * 1f)
+                    : basePos;
+                transform.position = new Vector3(transform.position.x, 0, transform.position.z);
+            }
+            else
+            {
+                Vector3 basePos = new Vector3(10 + world * 200, 0, 32);
+                transform.position = (UnityEngine.Random.value < 0.0f)
+                    ? basePos + (UnityEngine.Random.insideUnitSphere * 1f)
+                    : basePos;
+                transform.position = new Vector3(transform.position.x, 0, transform.position.z);
+            }
         }
     }
 
