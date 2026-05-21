@@ -38,7 +38,7 @@ public class BackBoneAgent : MonoBehaviour
             testAgent = GetComponent<TestAgent>();
     }
 
-    // Reset the position
+    // Reset the thing
     public void ResetBehaviorState()
     {
         originalPositionSaved = false;
