@@ -41,28 +41,51 @@ public class TestAgent : Agent
     private Vector3 dummyEnemyPos;
     private Vector3 dummyEnemyVel;
     private bool dummyEnemyGenerated = false;
-
+    
+    // Last-known-position tracking: when enemy disappears, extrapolate 25% further for 3 seconds
+    private bool hadEnemyLastFrame = false;
+    private Vector3 lastKnownEnemyPos;
+    private Vector3 lastKnownEnemyVel;
+    private float lastKnownEnemyTime = -999f;
+    private const float lastKnownGraceDuration = 3f; // seconds to keep extrapolating after enemy disappears
+    
     /// <summary>
-    /// Returns the enemy position, falling back to a dummy position (30-70 units +Z)
-    /// consistent with CollectObservations when no enemy is present.
+    /// Returns the enemy position. When the enemy just disappeared (out of Z range),
+    /// extrapolates 50% further in the last known direction for 3 seconds before
+    /// falling back to a distant dummy position.
     /// </summary>
     public Vector3 GetEnemyPosition()
     {
         if (enemyAgent != null)
             return enemyAgent.transform.position;
-
+    
+        // Enemy is gone — check if we're still in the grace period
+        float timeSinceLost = Time.time - lastKnownEnemyTime;
+        if (hadEnemyLastFrame && timeSinceLost < lastKnownGraceDuration)
+        {
+            // Extrapolate: last known position + 50% of the direction from us to them
+            Vector3 dir = (lastKnownEnemyPos - transform.position).normalized;
+            float lastDist = Vector3.Distance(transform.position, lastKnownEnemyPos);
+            return lastKnownEnemyPos + dir * (lastDist * 0.5f);
+        }
+    
+        // Grace period expired — use distant dummy
         if (!dummyEnemyGenerated)
         {
+<<<<<<< HEAD
             // TODO: Might be a good place to predict enemy location
             dummyEnemyPos = transform.position + new Vector3(0, 0, 50);
+=======
+            dummyEnemyPos = transform.position + new Vector3(0, 0, 40);
+>>>>>>> b4492f52c0c583d6d0fa67aedb3f74ca803f76da
             dummyEnemyGenerated = true;
         }
         return dummyEnemyPos;
     }
-
+    
     /// <summary>
-    /// Returns the enemy velocity, falling back to a random normalized velocity
-    /// consistent with CollectObservations when no enemy is present.
+    /// Returns the enemy velocity. During the grace period after enemy disappears,
+    /// returns the last known velocity. After that, returns a random normalized velocity.
     /// </summary>
     public Vector3 GetEnemyVelocity()
     {
@@ -73,29 +96,62 @@ public class TestAgent : Agent
                 ? (enemyMoveScript != null ? enemyMoveScript.velocity.normalized : Vector3.zero)
                 : (enemyAgent.GetComponent<soypro>() != null ? enemyAgent.GetComponent<soypro>().velocity.normalized : Vector3.zero);
         }
-
+    
+        // During grace period, keep using last known velocity
+        float timeSinceLost = Time.time - lastKnownEnemyTime;
+        if (hadEnemyLastFrame && timeSinceLost < lastKnownGraceDuration)
+        {
+            return lastKnownEnemyVel;
+        }
+    
+        // Grace period expired — use random dummy velocity
         if (!dummyEnemyGenerated)
         {
             dummyEnemyVel = new Vector3(UnityEngine.Random.Range(-1f, 1f), 0, UnityEngine.Random.Range(-1f, 1f)).normalized;
         }
         return dummyEnemyVel;
     }
-
+    
     /// <summary>
-    /// Regenerate dummy enemy values. Call once per fixed update / observation cycle
-    /// so that the same dummy is reused within a step (consistent between observations & rewards).
+    /// Track enemy presence and regenerate dummy values. Call once per fixed update.
+    /// When enemy disappears, saves last known position/velocity and timestamps it.
+    /// After the grace period (3s), falls back to distant dummy values.
     /// </summary>
     public void RefreshDummyEnemy()
     {
-        if (enemyAgent == null)
+        if (enemyAgent != null)
         {
-            dummyEnemyPos = transform.position + new Vector3(0, 0, 40);
-            dummyEnemyVel = new Vector3(UnityEngine.Random.Range(-1f, 1f), 0, UnityEngine.Random.Range(-1f, 1f)).normalized;
-            dummyEnemyGenerated = true;
+            // Save last known state every frame while enemy is visible
+            lastKnownEnemyPos = enemyAgent.transform.position;
+            bool useNormalObservations = shootScript.gameManager.dummyEye || !shootScript.gameManager.visioning;
+            lastKnownEnemyVel = useNormalObservations
+                ? (enemyMoveScript != null ? enemyMoveScript.velocity.normalized : Vector3.zero)
+                : (enemyAgent.GetComponent<soypro>() != null ? enemyAgent.GetComponent<soypro>().velocity.normalized : Vector3.zero);
+    
+            if (!hadEnemyLastFrame)
+            {
+                // Enemy just appeared — mark transition
+                hadEnemyLastFrame = true;
+            }
+            dummyEnemyGenerated = false;
         }
         else
         {
-            dummyEnemyGenerated = false;
+            if (hadEnemyLastFrame)
+            {
+                // Enemy just disappeared — start grace period
+                lastKnownEnemyTime = Time.time;
+                hadEnemyLastFrame = false;
+            }
+    
+            // Only generate distant dummy if grace period has expired
+            float timeSinceLost = Time.time - lastKnownEnemyTime;
+            if (timeSinceLost >= lastKnownGraceDuration)
+            {
+                dummyEnemyPos = transform.position + new Vector3(0, 0, UnityEngine.Random.value * 40 + 30);
+                dummyEnemyVel = new Vector3(UnityEngine.Random.Range(-1f, 1f), 0, UnityEngine.Random.Range(-1f, 1f)).normalized;
+                dummyEnemyGenerated = true;
+            }
         }
     }
 
@@ -103,11 +159,11 @@ public class TestAgent : Agent
     public enum BackboneBehaviorType
     {
         Strafe,
-        ChargeAt,
-        ChargeAway,
+        //ChargeAt,       // temporarily removed
+        //ChargeAway,     // temporarily removed
         ZigZag,
         StraightWithStutter,
-        AdvanceUpMap,
+        //AdvanceUpMap,   // temporarily removed
         ErraticTeleport,
         VanishAppearCycle
     }
@@ -176,7 +232,7 @@ public class TestAgent : Agent
             }
         }
 
-        if (activeBehavior != BackboneBehaviorType.AdvanceUpMap && farDummy)
+        if (farDummy)
         {
             farDummy = false;
             RestoreOriginalPositionIfNeeded();
@@ -239,8 +295,8 @@ public class TestAgent : Agent
                 es = p.GetComponent<shootScript>();
                 shootScriptCache[p] = es;
             }
-
-            if (es != null && es.world == shootScript.world && es.team != shootScript.team && (backboneControlled || Math.Abs(es.transform.position.z - transform.position.z) < Mathf.Clamp(sightRange, 10, 13)))
+            
+            if (es != null && es.world == shootScript.world && es.team != shootScript.team && (backboneControlled || Math.Abs(es.transform.position.z - transform.position.z) <  Mathf.Clamp(sightRange, 0, 1300)))
             {
                 enemyAgent = p;
                 if (enemyMoveScript == null)
@@ -261,10 +317,10 @@ public class TestAgent : Agent
 
         TestAgent a = this;
         shootScript.timer = Time.time + 40f;
-        sightRange = UnityEngine.Random.value * 2 + 11;
+        sightRange = 912;
 
         // Normal backbone logic
-        a.backboneControlled = UnityEngine.Random.value < 0.3;
+        a.backboneControlled = UnityEngine.Random.value < 0.0f;
 #if UNITY_EDITOR
         //a.backboneControlled = false;
 #endif
@@ -295,8 +351,7 @@ public class TestAgent : Agent
         List<BackboneBehaviorType> list = new List<BackboneBehaviorType>();
         foreach (BackboneBehaviorType v in values)
         {
-            if (v != BackboneBehaviorType.AdvanceUpMap)
-                list.Add(v);
+            list.Add(v); // All remaining enum values are valid (ChargeAt, ChargeAway, AdvanceUpMap removed from enum)
         }
         return list[rng.Next(list.Count)];
     }
@@ -396,10 +451,6 @@ public class TestAgent : Agent
             relDir = relPos.normalized;
             sensor.AddObservation(Vector3.Dot(transform.forward, relDir));
             sensor.AddObservation(Vector3.Cross(transform.forward, relDir).y);
-        }
-        else
-        {
-            for (int i = 0; i < 8; i++) sensor.AddObservation(0f);
         }
 
         nearestBullet = FindNearestBullet(20f);
@@ -580,38 +631,28 @@ $"\nAngle:{aim:F3}");
 
         switch (activeBehavior)
         {
-            case BackboneBehaviorType.AdvanceUpMap:
-                DoAdvanceUpMapBehavior();
-                return;
-
+            // ChargeAt, ChargeAway, AdvanceUpMap temporarily removed
+    
             case BackboneBehaviorType.Strafe:
                 MoveTowardEnemyWithOffset(90f);
                 break;
-
-            case BackboneBehaviorType.ChargeAt:
-                MoveTowardEnemyWithOffset(0f);
-                break;
-
-            case BackboneBehaviorType.ChargeAway:
-                MoveTowardEnemyWithOffset(180f);
-                break;
-
+    
             case BackboneBehaviorType.ZigZag:
                 MoveZigZag();
                 break;
-
+    
             case BackboneBehaviorType.StraightWithStutter:
                 MoveStraightWithStutter();
                 break;
-
+    
             case BackboneBehaviorType.ErraticTeleport:
                 DoErraticTeleportBehavior();
                 break;
-
+    
             case BackboneBehaviorType.VanishAppearCycle:
                 DoVanishAppearCycleBehavior();
                 return;
-
+    
         }
 
         AimAndShootAtEnemy();
@@ -696,6 +737,7 @@ $"\nAngle:{aim:F3}");
         shootScript.AIFire(passAngle, 1, offset);
     }
 
+    /* AdvanceUpMap behavior temporarily removed
     private void DoAdvanceUpMapBehavior()
     {
         if (!originalPositionSaved)
@@ -730,7 +772,7 @@ $"\nAngle:{aim:F3}");
                 transform.position = new Vector3(transform.position.x, 0f, targetZ);
             }
 
-            // Reset movement so they don’t slide
+            // Reset movement so they don't slide
             if (moveScript != null)
             {
                 moveScript.velocity = Vector3.zero;
@@ -754,6 +796,7 @@ $"\nAngle:{aim:F3}");
             hybridTimer = 0f;
         }
     }
+    */
 
     private void DoVanishAppearCycleBehavior()
     {

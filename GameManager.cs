@@ -690,7 +690,7 @@ public class GameManager : NetworkBehaviour
 
             getInputs();
 
-            if ((elapsed % cycleLength) < shiftDuration && timer > 60)
+/*             if ((elapsed % cycleLength) < shiftDuration && timer > 60)
             {
                 if (shifting)
                     SimulateKeyUp(KeyCode.H);
@@ -701,7 +701,7 @@ public class GameManager : NetworkBehaviour
             else
             {
                 SimulateKeyUp(KeyCode.H);
-            }
+            } */
 
             yield return new WaitForSecondsRealtime(normalInterval);
         }
@@ -798,9 +798,9 @@ public class GameManager : NetworkBehaviour
             0.02f
         ));
 
-        yield return new WaitForSeconds(0.02f);
+        yield return new WaitForSeconds(0.04f);
         // Now press keys AFTER drag finishes, one after the other
-        StartCoroutine(PressKey(bluestacksInput, KeyCode.V, 0.02f));
+        //StartCoroutine(PressKey(bluestacksInput, KeyCode.V, 0.02f));
         StartCoroutine(PressKey(bluestacksInput, KeyCode.I, 0.02f));
     }
 
@@ -832,6 +832,7 @@ public class GameManager : NetworkBehaviour
     }
 
 
+<<<<<<< HEAD
 #if UNITY_EDITOR
 private void OnDrawGizmos()
 {
@@ -881,4 +882,8 @@ private void DrawWorldGrid()
     }
 }
 #endif
+=======
+        // Grid drawing moved to WorldGridEditor.cs (Assets/Editor/)
+        // Uses Handles which render regardless of the Gizmo toggle
+>>>>>>> b4492f52c0c583d6d0fa67aedb3f74ca803f76da
 }
