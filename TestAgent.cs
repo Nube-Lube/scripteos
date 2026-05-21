@@ -320,11 +320,11 @@ public class TestAgent : Agent
         shootScript.Reset();
         if (gameObject.tag != "player") return;
         dr.enabled = !backboneControlled;
-    
+
         TestAgent a = this;
         shootScript.timer = Time.time + 40f;
         sightRange = 912;
-    
+
         // --- Circle modes: lock or spawn-in-circle ---
         float circleRoll = UnityEngine.Random.value;
         circleLocked = circleRoll < CIRCLE_LOCK_CHANCE;
@@ -333,22 +333,22 @@ public class TestAgent : Agent
         {
             circleRadius = UnityEngine.Random.Range(CIRCLE_RADIUS_MIN, CIRCLE_RADIUS_MAX);
             circleCenter = new Vector3(CIRCLE_CENTER_X_LOCAL + shootScript.world * 200f, 0f, CIRCLE_CENTER_Z);
-    
+
             // Spawn this agent at a random point inside the circle
             Vector2 offset2D = UnityEngine.Random.insideUnitCircle * circleRadius;
             transform.position = new Vector3(circleCenter.x + offset2D.x, 0f, circleCenter.z + offset2D.y);
         }
-    
+
         // Normal backbone logic
         a.backboneControlled = UnityEngine.Random.value < 0.0f;
-    #if UNITY_EDITOR
+#if UNITY_EDITOR
         //a.backboneControlled = false;
-    #endif
+#endif
         if (enemyAgent != null && enemyAgent.GetComponent<BehaviorParameters>()?.BehaviorType == BehaviorType.HeuristicOnly)
         {
             a.backboneControlled = false;
         }
-    
+
         if (a.backboneControlled)
         {
             a.bp.BehaviorType = BehaviorType.HeuristicOnly;
@@ -357,14 +357,14 @@ public class TestAgent : Agent
         {
             a.bp.BehaviorType = BehaviorType.Default;
         }
-    
+
         // Reset behavior state
         a.state = UnityEngine.Random.Range(0, 10);
         originalPositionSaved = false;
     }
 
 
-
+    // MOVED
     private BackboneBehaviorType RandomNonAdvanceBehavior()
     {
         var values = Enum.GetValues(typeof(BackboneBehaviorType));
@@ -450,27 +450,27 @@ public class TestAgent : Agent
         myVel = moveScript.velocity.normalized;
         sensor.AddObservation(myVel.x);
         sensor.AddObservation(myVel.z);
-        sensor.AddObservation(shootScript.ammo/3f); // ammo
+        sensor.AddObservation(shootScript.ammo / 3f); // ammo
         sensor.AddObservation(transform.forward.x);
         sensor.AddObservation(transform.forward.z);
-/*         sensor.AddObservation(shootScript.distToSpawn / 100); // NEW - spawnpoint tracking */
+        /*         sensor.AddObservation(shootScript.distToSpawn / 100); // NEW - spawnpoint tracking */
 
         if (true)
         {
             relPos = GetEnemyPosition() - transform.position;
             sensor.AddObservation(relPos.x / 20f);
             sensor.AddObservation(relPos.z / 32f);
-/*             sensor.AddObservation(relPos.magnitude / 40f); */
+            /*             sensor.AddObservation(relPos.magnitude / 40f); */
 
             enemyVel = GetEnemyVelocity();
 
-/*             sensor.AddObservation(enemyVel.x);
-            sensor.AddObservation(enemyVel.z); */
+            /*             sensor.AddObservation(enemyVel.x);
+                        sensor.AddObservation(enemyVel.z); */
             //sensor.AddObservation(1);
 
             relDir = relPos.normalized;
-/*             sensor.AddObservation(Vector3.Dot(myVel, relDir));
-            sensor.AddObservation(Vector3.Cross(myVel, relDir).y); */
+            /*             sensor.AddObservation(Vector3.Dot(myVel, relDir));
+                        sensor.AddObservation(Vector3.Cross(myVel, relDir).y); */
         }
 
         nearestBullet = FindNearestBullet(20f);
@@ -494,7 +494,7 @@ public class TestAgent : Agent
 
         float normalizedHealth = shootScript.health / shootScript.maxHealth;
         sensor.AddObservation(Mathf.Clamp01(normalizedHealth));
-    
+
         //#if UNITY_EDITOR
         notes += "\nDistance to Enemy: " + Vector3.Distance(transform.position, GetEnemyPosition());
         notes += "\nSpeed: " + ((int)(moveScript.velocity.magnitude * 1000)) / 1000f;
@@ -940,7 +940,7 @@ $"\nAngle:{aim:F3}");
     {
         if (!Application.isPlaying) return;
         if (!circleLocked && !circleSpawnOnly) return;
-    
+
         // Draw the circle on the XZ plane
         Gizmos.color = circleLocked
             ? new Color(1f, 0.3f, 0.3f, 0.6f)  // red = locked
