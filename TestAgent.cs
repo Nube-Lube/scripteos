@@ -10,7 +10,6 @@ using Unity.VisualScripting;
 using UnityEditor;
 using UnityEngine;
 
-// TODO: Delete this lil comment
 [CLSCompliant(false)]
 public class TestAgent : Agent
 {
