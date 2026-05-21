@@ -53,6 +53,7 @@ public class TestAgent : Agent
 
         if (!dummyEnemyGenerated)
         {
+            // TODO: Might be a good place to predict enemy location
             dummyEnemyPos = transform.position + new Vector3(0, 0, 50);
             dummyEnemyGenerated = true;
         }
