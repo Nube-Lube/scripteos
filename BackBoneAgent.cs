@@ -53,4 +53,17 @@ public class BackBoneAgent : MonoBehaviour
             originalPositionSaved = false;
         }
     }
+
+    // From RandomNonAdvanceBehavior(), some more descriptive variables.
+    // Just chooses which deterministic behavior to do
+    private TestAgent.BackboneBehaviorType RandomNonAdvanceBehavior()
+    {
+        var behaviors = Enum.GetValues(typeof(TestAgent.BackboneBehaviorType));
+        List<TestAgent.BackboneBehaviorType> behavings = new List<TestAgent.BackboneBehaviorType>();
+        foreach (TestAgent.BackboneBehaviorType behavior in behaviors)
+        {
+            behavings.Add(behavior);
+        }
+        return behavings[rng.Next(behavings.Count)];
+    }
 }
