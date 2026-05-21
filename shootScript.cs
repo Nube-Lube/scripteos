@@ -477,6 +477,20 @@ public class shootScript : NetworkBehaviour
             //aiScript.SafeAddReward(-0.05f);
             // AI MOVEMENT
             aiScript.SafeAddReward((11 - distToEnemy) / 10);
+
+            // TODO: Verify this normal distribution based reward:
+            aiScript.SafeAddReward(exp(-pow((distToEnemy - dist_desired()) / (slow_mult()), 2)));
+            // change the return value of this to your desired distance
+            static int dist_desired()
+            {
+                // Controls the distance the reward should target
+                return 12;
+            }
+            static int slow_mult()
+            {
+                // Smaller means slower decay
+                return -6;
+            }
             //aiScript.SafeAddReward((float)(Math.Sqrt(Math.Abs(a) * 0.003)) * -1f + 0.15f);
             isShooting = true;
             fireTime = Time.time;
