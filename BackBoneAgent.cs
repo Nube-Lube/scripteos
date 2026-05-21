@@ -9,3 +9,48 @@ using Unity.MLAgents.Sensors;
 using Unity.VisualScripting;
 using UnityEditor;
 using UnityEngine;
+
+/// Deterministic brain
+/// it can directly read the world state and outputs like TestAgent did but not now
+[CLSCompliant(false)]
+public class BackBoneAgent : MonoBehaviour
+{
+    public TestAgent testAgent;
+
+    // a bunch of states that were there so yea
+    private float behaviorTimer = 0f;
+    private const float behaviorDuration = 30f;
+    private Vector3 zigzagDirection;
+    private float stutterCooldown = 0f;
+    private float hybridTimer = 0f;
+    private const float hybridInterval = 2f;
+    private System.Random rng = new System.Random();
+    private Vector3 originalPosition;
+    private bool originalPositionSaved = false;
+
+    // TODO: remove this when you add smoothing, but keep for now i guess.
+    private float erraticTimer = 0f;
+    private float nextTeleportTime = 0f;
+
+    private void Awake()
+    {
+        if (testAgent == null)
+            testAgent = GetComponent<TestAgent>();
+    }
+
+    // Reset the position
+    public void ResetBehaviorState()
+    {
+        originalPositionSaved = false;
+    }
+
+    /// Kept the same, move it back to the original position if it has one
+    public void RestoreOriginalPositionIfNeeded()
+    {
+        if (originalPositionSaved)
+        {
+            transform.position = originalPosition;
+            originalPositionSaved = false;
+        }
+    }
+}
