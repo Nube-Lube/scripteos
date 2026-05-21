@@ -138,4 +138,188 @@ public class BackBoneAgent : MonoBehaviour
             transform.position += blink;
         }
     }
+
+    // TODO: write documentation later
+    private void AimAndShootAtEnemy()
+    {
+        float baseAngle = Quaternion.LookRotation(testAgent.GetEnemyPosition() - transform.position, Vector3.up).eulerAngles.y;
+        float offset = UnityEngine.Random.Range(-15f, 15f);
+        float passAngle = baseAngle + offset - (testAgent.shootScript.team == 1 ? 180f : 0f);
+        passAngle = Mathf.Repeat(passAngle, 360f);
+
+        testAgent.shooting = true;
+        testAgent.shootScript.AIFire(passAngle, 1, offset);
+    }
+
+    /* AdvanceUpMap behavior temporarily removed
+    private void DoAdvanceUpMapBehavior()
+    {
+        if (!originalPositionSaved)
+        {
+            originalPosition = transform.position;
+            originalPositionSaved = true;
+
+            int enemyTeam = -1;
+            if (enemyAgent != null)
+            {
+                var es = enemyAgent.GetComponent<shootScript>();
+                if (es != null) enemyTeam = es.team;
+            }
+
+            if (enemyTeam == -1)
+            {
+                enemyTeam = (shootScript != null && shootScript.team == 0) ? 1 : 0;
+            }
+
+            // --- NEW BEHAVIOR, but only chosen ONCE ---
+            if (UnityEngine.Random.value < 0.5f)
+            {
+                // 50% chance: place 72 tiles away in a random direction
+                float angle = UnityEngine.Random.Range(0f, 360f);
+                Vector3 offset = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 18f;
+                transform.position = originalPosition + offset;
+            }
+            else
+            {
+                // 50% chance: keep the original "advance up map" straight positioning
+                float targetZ = (enemyTeam == 0) ? 40f : -8f;
+                transform.position = new Vector3(transform.position.x, 0f, targetZ);
+            }
+
+            // Reset movement so they don't slide
+            if (moveScript != null)
+            {
+                moveScript.velocity = Vector3.zero;
+                moveScript.move = Vector3.zero;
+                moveScript.horizontal = 0;
+                moveScript.vertical = 0;
+            }
+
+            farDummy = true;
+            shooting = false;
+        }
+
+        // Timer control (unchanged)
+        behaviorTimer += Time.fixedDeltaTime;
+        if (behaviorTimer >= behaviorDuration)
+        {
+            farDummy = false;
+            RestoreOriginalPositionIfNeeded();
+            behaviorTimer = 0f;
+            activeBehavior = RandomNonAdvanceBehavior();
+            hybridTimer = 0f;
+        }
+    }
+    */
+
+    // Inspired from TestAgent.cs lines around the old special backbone behavior.
+    // The anchor/teleport flow is left intact; only the ownership moved.
+    private void DoVanishAppearCycleBehavior()
+    {
+        if (testAgent.moveScript == null || testAgent.shootScript == null) return;
+
+        int teamDir = (testAgent.shootScript.team == 0) ? 1 : 1; // team 0 moves +Z, team 1 moves -Z
+        float phaseDuration = 2f + UnityEngine.Random.Range(0f, 3f); // 2–5 seconds active
+        behaviorTimer += Time.fixedDeltaTime;
+
+        // First few seconds = anchored phase
+        if (behaviorTimer < phaseDuration)
+        {
+            // Hold steady at AdvanceUpMap anchor
+            float baseZ = (testAgent.shootScript.team == 0) ? 72f : -40f;
+            transform.position = new Vector3(transform.position.x, 0f, baseZ);
+
+            testAgent.moveScript.horizontal = 0;
+            testAgent.moveScript.vertical = 0;
+            testAgent.shooting = false;
+        }
+        else
+        {
+            // Now teleport into the "active" phase
+            if (behaviorTimer < phaseDuration + 3f)
+            {
+                if (!testAgent.farDummy)
+                {
+                    float xOffset = UnityEngine.Random.Range(-10f, 10f);
+                    Vector3 offset = new Vector3(xOffset, 0f, 13f * teamDir);
+                    transform.position += offset;
+                    testAgent.farDummy = true;
+
+                    // pick a random regular play behavior for the reappear window
+                    testAgent.activeBehavior = RandomNonAdvanceBehavior();
+                    behaviorTimer = 0f; // reset timer so sub-behavior runs cleanly
+                }
+            }
+            else
+            {
+                // After active phase ends, reset and repeat vanish phase
+                testAgent.farDummy = false;
+                behaviorTimer = 0f;
+            }
+        }
+    }
+
+    public void ExecuteBackboneBehavior()
+    {
+        // add a guard here to prevent testagent from being nothing or else all breaks
+        if (testAgent == null)
+            testAgent = GetComponent<TestAgent>();
+        if (testAgent == null || testAgent.moveScript == null || testAgent.shootScript == null) return;
+
+        if (testAgent.hybridMode)
+        {
+            hybridTimer += Time.fixedDeltaTime;
+            if (hybridTimer >= hybridInterval)
+            {
+                testAgent.activeBehavior = RandomNonAdvanceBehavior();
+                hybridTimer = 0f;
+                behaviorTimer = 0f;
+                if (testAgent.farDummy)
+                {
+                    testAgent.farDummy = false;
+                    RestoreOriginalPositionIfNeeded();
+                }
+            }
+        }
+        else
+        {
+            behaviorTimer += Time.fixedDeltaTime;
+            if (behaviorTimer >= behaviorDuration || testAgent.activeBehavior == default(TestAgent.BackboneBehaviorType) && behaviorTimer == 0f)
+            {
+                if (UnityEngine.Random.value < 0.5f)
+                    testAgent.activeBehavior = TestAgent.BackboneBehaviorType.VanishAppearCycle;//(BackboneBehaviorType)rng.Next(Enum.GetNames(typeof(BackboneBehaviorType)).Length);
+                else
+                    testAgent.activeBehavior = (TestAgent.BackboneBehaviorType)rng.Next(Enum.GetNames(typeof(TestAgent.BackboneBehaviorType)).Length);
+                behaviorTimer = 0f;
+            }
+        }
+
+        switch (testAgent.activeBehavior)
+        {
+            // ChargeAt, ChargeAway, AdvanceUpMap temporarily removed
+
+            case TestAgent.BackboneBehaviorType.Strafe:
+                MoveTowardEnemyWithOffset(90f);
+                break;
+
+            case TestAgent.BackboneBehaviorType.ZigZag:
+                MoveZigZag();
+                break;
+
+            case TestAgent.BackboneBehaviorType.StraightWithStutter:
+                MoveStraightWithStutter();
+                break;
+
+            case TestAgent.BackboneBehaviorType.ErraticTeleport:
+                DoErraticTeleportBehavior();
+                break;
+
+            case TestAgent.BackboneBehaviorType.VanishAppearCycle:
+                DoVanishAppearCycleBehavior();
+                return;
+
+        }
+
+        AimAndShootAtEnemy();
+    }
 }

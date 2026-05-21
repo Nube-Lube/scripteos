@@ -623,6 +623,7 @@ $"\nAngle:{aim:F3}");
         cont[0] = Input.mousePosition.x / Screen.width * 2f - 1f;
     }
 
+    // MOVED
     private void ExecuteBackboneBehavior()
     {
         if (moveScript == null || shootScript == null) return;
@@ -756,6 +757,7 @@ $"\nAngle:{aim:F3}");
         }
     }
 
+    // MOVED
     private void AimAndShootAtEnemy()
     {
         float baseAngle = Quaternion.LookRotation(GetEnemyPosition() - transform.position, Vector3.up).eulerAngles.y;
@@ -828,6 +830,7 @@ $"\nAngle:{aim:F3}");
     }
     */
 
+    // MOVED
     private void DoVanishAppearCycleBehavior()
     {
         if (moveScript == null || shootScript == null) return;
