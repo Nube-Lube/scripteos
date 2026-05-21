@@ -454,7 +454,7 @@ public class shootScript : NetworkBehaviour
         else
             transform.eulerAngles = new Vector3(transform.eulerAngles.x, direction, transform.eulerAngles.z);
 
-        if (fireTime + unloadSpd * 1.5f < Time.time && superTime + superUnloadSpd * 3 < Time.time && ammo > 1 && NetworkServer.active && !dead && s == 1)
+        if (fireTime + unloadSpd * 1.5f < Time.time && superTime + superUnloadSpd * 3 < Time.time && ammo > 1 && NetworkServer.active && !dead && should_shoot == 1)
         {
             Vector3 enemyPos = aiScript.GetEnemyPosition();
             float distToEnemy = Vector3.Distance(enemyPos, transform.position);
