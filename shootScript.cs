@@ -475,7 +475,7 @@ public class shootScript : NetworkBehaviour
             /* else
                 aiScript.SafeAddReward(-0.1f);*/
             aiScript.SafeAddReward(-0.1f);
-            aiScript.SafeAddReward((13 - distToEnemy) / 10);
+            aiScript.SafeAddReward((13 - distToEnemy) / 10); // TODO: rewards d -> 0?
             //aiScript.SafeAddReward((float)(Math.Sqrt(Math.Abs(alignment) * 0.003)) * -1f + 0.15f);
             isShooting = true;
             fireTime = Time.time;
