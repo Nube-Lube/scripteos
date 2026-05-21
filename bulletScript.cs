@@ -39,7 +39,7 @@ public class bulletScript : NetworkBehaviour
         spd = speed / 2000f;
         life *= 1.8f;
         dmg = damage;
-        if (myPlayer.name.Contains("AIPlayer") && UnityEngine.Random.value < 0.5f)
+        if (myPlayer.name.Contains("AIPlayer") && UnityEngine.Random.value < 1f)
         {
             float rand = 0.5f + UnityEngine.Random.Range(0f, 1f);
             spd *= rand * 0.5f;
@@ -203,8 +203,8 @@ public class bulletScript : NetworkBehaviour
                 if (myShoot.aiTrainingMode && Time.time > nextHit)
                 {
                     nextHit = Time.time + 0.5f;
-                    myShoot.GetComponent<TestAgent>().SafeAddReward(0.6f);
-                    other.GetComponent<TestAgent>().SafeAddReward(-1f);
+                    //myShoot.GetComponent<TestAgent>().SafeAddReward(0.6f);
+                    //other.GetComponent<TestAgent>().SafeAddReward(-1f);
                     myShoot.hitSomeone = true;
                     enemyScript.lastHitter = myPlayer;
                     enemyScript.health -= (int)(dmg * (0.3 + UnityEngine.Random.value * 1f));

@@ -159,6 +159,20 @@ public class movementScript : NetworkBehaviour
                     transform.position = new Vector3(0 + shootScript.world * 200, transform.position.y, transform.position.z);
                 if (transform.position.x > 30 + shootScript.world * 200)
                     transform.position = new Vector3(30 + shootScript.world * 200, transform.position.y, transform.position.z);
+    
+                // Circle lock boundary enforcement
+                if (agent.circleLocked)
+                {
+                    Vector2 pos2D = new Vector2(transform.position.x, transform.position.z);
+                    Vector2 center2D = new Vector2(agent.circleCenter.x, agent.circleCenter.z);
+                    float dist = Vector2.Distance(pos2D, center2D);
+                    if (dist > agent.circleRadius)
+                    {
+                        Vector2 dir = (pos2D - center2D).normalized;
+                        Vector2 clamped2D = center2D + dir * agent.circleRadius;
+                        transform.position = new Vector3(clamped2D.x, transform.position.y, clamped2D.y);
+                    }
+                }
             }
             else
             {
