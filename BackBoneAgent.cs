@@ -66,4 +66,76 @@ public class BackBoneAgent : MonoBehaviour
         }
         return behavings[rng.Next(behavings.Count)];
     }
+
+    /// Move towards the enemy but not *exactly* towards the enemy to dont get shot i guess
+    private void MoveTowardEnemyWithOffset(float baseAngleOffset)
+    {
+        Vector3 toEnemy = (testAgent.GetEnemyPosition() - transform.position).normalized;
+        Vector3 dir = Quaternion.Euler(0, baseAngleOffset + UnityEngine.Random.Range(-10f, 10f), 0) * toEnemy;
+        // must be a bit more verbose now
+        testAgent.moveScript.horizontal = dir.x >= 0 ? 1 : -1;
+        testAgent.moveScript.vertical = dir.z >= 0 ? 1 : -1;
+    }
+
+    /// Move towards the enemy but zigzag (improve documentation later)
+    private void MoveZigZag()
+    {
+        Vector3 toEnemy = (testAgent.GetEnemyPosition() - transform.position).normalized;
+        if (behaviorTimer % 1.0f > 0.5f)
+            zigzagDirection = Quaternion.Euler(0, 90 * (UnityEngine.Random.value > 0.5f ? 1 : -1) + UnityEngine.Random.Range(-10f, 10f), 0) * toEnemy;
+        testAgent.moveScript.horizontal = zigzagDirection.x >= 0 ? 1 : -1;
+        testAgent.moveScript.vertical = zigzagDirection.z >= 0 ? 1 : -1;
+    }
+
+    private void MoveStraightWithStutter()
+    {
+        Vector3 toEnemy = (testAgent.GetEnemyPosition() - transform.position).normalized;
+        stutterCooldown -= Time.fixedDeltaTime;
+        Vector3 dir = Quaternion.Euler(0, UnityEngine.Random.Range(-10f, 10f), 0) * toEnemy;
+        if (stutterCooldown <= 0)
+        {
+            if (UnityEngine.Random.value < 0.3f)
+            {
+                testAgent.moveScript.horizontal = 0;
+                testAgent.moveScript.vertical = 0;
+            }
+            stutterCooldown = 0.5f;
+        }
+        else
+        {
+            testAgent.moveScript.horizontal = dir.x >= 0 ? 1 : -1;
+            testAgent.moveScript.vertical = dir.z >= 0 ? 1 : -1;
+        }
+    }
+
+    /// TODO: Remove eventually?
+    private void DoErraticTeleportBehavior()
+    {
+        erraticTimer += Time.fixedDeltaTime;
+
+        // frantic movement
+        testAgent.moveScript.horizontal = UnityEngine.Random.Range(-2, 2);
+        testAgent.moveScript.vertical = UnityEngine.Random.Range(-2, 2);
+
+        // small jitter teleports
+        if (erraticTimer >= nextTeleportTime)
+        {
+            float jitterX = UnityEngine.Random.Range(-1f, 1f);
+            float jitterZ = UnityEngine.Random.Range(-1f, 1f);
+            transform.position += new Vector3(jitterX, 0f, jitterZ);
+
+            nextTeleportTime = erraticTimer + UnityEngine.Random.Range(0.2f, 0.6f);
+        }
+
+        // occasional big blinks
+        if (UnityEngine.Random.value < 0.02f)
+        {
+            Vector3 blink = new Vector3(
+                UnityEngine.Random.Range(-3f, 3f),
+                0f,
+                UnityEngine.Random.Range(-3f, 3f)
+            );
+            transform.position += blink;
+        }
+    }
 }

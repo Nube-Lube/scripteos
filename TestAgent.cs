@@ -684,6 +684,7 @@ $"\nAngle:{aim:F3}");
         AimAndShootAtEnemy();
     }
 
+    // MOVED
     private void MoveTowardEnemyWithOffset(float baseAngleOffset)
     {
         Vector3 toEnemy = (GetEnemyPosition() - transform.position).normalized;
@@ -692,6 +693,7 @@ $"\nAngle:{aim:F3}");
         moveScript.vertical = dir.z >= 0 ? 1 : -1;
     }
 
+    // MOVED
     private void MoveZigZag()
     {
         Vector3 toEnemy = (GetEnemyPosition() - transform.position).normalized;
@@ -701,6 +703,7 @@ $"\nAngle:{aim:F3}");
         moveScript.vertical = zigzagDirection.z >= 0 ? 1 : -1;
     }
 
+    // MOVED
     private void MoveStraightWithStutter()
     {
         Vector3 toEnemy = (GetEnemyPosition() - transform.position).normalized;
@@ -722,6 +725,7 @@ $"\nAngle:{aim:F3}");
         }
     }
 
+    // MOVED
     private void DoErraticTeleportBehavior()
     {
         erraticTimer += Time.fixedDeltaTime;
