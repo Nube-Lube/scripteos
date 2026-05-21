@@ -188,20 +188,20 @@ public class GameManager : NetworkBehaviour
         List<YOLOClient.BoundingBox> bullets = new List<YOLOClient.BoundingBox>();
         List<YOLOClient.BoundingBox> spawnpoints = new List<YOLOClient.BoundingBox>();
         List<YOLOClient.BoundingBox> others = new List<YOLOClient.BoundingBox>();
-    
+
         foreach (YOLOClient.BoundingBox box in yoloClient.currentBoundingBoxes)
         {
             // --- Per-class confidence threshold filter ---
             if (!PassesClassThreshold(box.label, box.confidence))
                 continue;
-    
+
             if (box.label == 1) // class 1 bullet
                 bullets.Add(box);
             else if (box.label == 3) // class 3 spawnpoint
                 spawnpoints.Add(box);
             else
                 others.Add(box);
-    
+
             if (box.label == 2) // enemy
                 foundEnemy = true;
         }
@@ -295,7 +295,7 @@ public class GameManager : NetworkBehaviour
             }
 
             if (Math.Abs(Math.Abs(e.transform.position.z - playerWorld.z) - dummyDist) < 2)
-            { 
+            {
                 e.transform.position = new Vector3(e.transform.position.x, 0, dummyDist + playerWorld.z);
                 e.GetComponent<soypro>().UpdatePosition(new Vector3(e.transform.position.x, 0, dummyDist + playerWorld.z));
             }
@@ -360,7 +360,7 @@ public class GameManager : NetworkBehaviour
             bulletObjects[i].tag = "detectile"; // class 1 bullet tag
             bulletObjects[i].GetComponent<MeshRenderer>().material.color = Color.magenta;
         }
-    
+
         // --- Handle class 3 spawnpoints ---
         // Resize spawnpointObjects pool if needed
         while (spawnpointObjects.Count < spawnpoints.Count)
@@ -377,7 +377,7 @@ public class GameManager : NetworkBehaviour
             }
             spawnpointObjects.Add(s);
         }
-    
+
         // Deactivate unused spawnpoints and return to pool
         for (int i = spawnpoints.Count; i < spawnpointObjects.Count; i++)
         {
@@ -385,13 +385,13 @@ public class GameManager : NetworkBehaviour
             spawnpointPool.Enqueue(spawnpointObjects[i]);
         }
         spawnpointObjects.RemoveRange(spawnpoints.Count, spawnpointObjects.Count - spawnpoints.Count);
-    
+
         // Update spawnpoint positions and calculate distToSpawn
         for (int i = 0; i < spawnpoints.Count; i++)
         {
             var box = spawnpoints[i];
             Vector3 targetPos;
-    
+
             if (playerFound)
             {
                 Vector3 offset = new Vector3(
@@ -405,19 +405,19 @@ public class GameManager : NetworkBehaviour
             {
                 targetPos = Vector3.zero;
             }
-    
+
             spawnpointObjects[i].transform.position = targetPos;
             spawnpointObjects[i].GetComponent<soypro>().UpdatePosition(targetPos);
             spawnpointObjects[i].tag = "Untagged"; // no detectile tag
             spawnpointObjects[i].GetComponent<MeshRenderer>().material.color = Color.yellow;
-    
+
             // Use the first (or most recent) spawnpoint to calculate distToSpawn
             if (i == 0)
             {
                 lastSpawnpointZ = targetPos.z;
             }
         }
-    
+
         // Update distToSpawn on mainCharacter when visioning
         if (mainCharacter != null && spawnpoints.Count > 0)
         {
@@ -690,18 +690,18 @@ public class GameManager : NetworkBehaviour
 
             getInputs();
 
-/*             if ((elapsed % cycleLength) < shiftDuration && timer > 60)
-            {
-                if (shifting)
-                    SimulateKeyUp(KeyCode.H);
-                else
-                    SimulateKeyDown(KeyCode.H);
-                shifting = !shifting;
-            }
-            else
-            {
-                SimulateKeyUp(KeyCode.H);
-            } */
+            /*             if ((elapsed % cycleLength) < shiftDuration && timer > 60)
+                        {
+                            if (shifting)
+                                SimulateKeyUp(KeyCode.H);
+                            else
+                                SimulateKeyDown(KeyCode.H);
+                            shifting = !shifting;
+                        }
+                        else
+                        {
+                            SimulateKeyUp(KeyCode.H);
+                        } */
 
             yield return new WaitForSecondsRealtime(normalInterval);
         }
@@ -832,6 +832,55 @@ public class GameManager : NetworkBehaviour
     }
 
 
-        // Grid drawing moved to WorldGridEditor.cs (Assets/Editor/)
-        // Uses Handles which render regardless of the Gizmo toggle
+#if UNITY_EDITOR
+private void OnDrawGizmos()
+{
+    DrawWorldGrid();
+}
+
+private void OnDrawGizmosSelected()
+{
+    DrawWorldGrid();
+}
+
+private void DrawWorldGrid()
+{
+    Gizmos.color = Color.cyan;
+
+    // Grid settings
+    int sizeX = 32;
+    int sizeZ = 40;
+
+    // Center of the grid
+    Vector3 center = new Vector3(16f, 0f, 20f);
+
+    // Bottom-left corner
+    float startX = center.x - (sizeX * 0.5f);
+    float startZ = center.z - (sizeZ * 0.5f);
+
+    // Draw vertical lines (Z direction)
+    for (int x = 0; x <= sizeX; x++)
+    {
+        float worldX = startX + x;
+
+        Vector3 from = new Vector3(worldX, 0f, startZ);
+        Vector3 to   = new Vector3(worldX, 0f, startZ + sizeZ);
+
+        Gizmos.DrawLine(from, to);
+    }
+
+    // Draw horizontal lines (X direction)
+    for (int z = 0; z <= sizeZ; z++)
+    {
+        float worldZ = startZ + z;
+
+        Vector3 from = new Vector3(startX, 0f, worldZ);
+        Vector3 to   = new Vector3(startX + sizeX, 0f, worldZ);
+
+        Gizmos.DrawLine(from, to);
+    }
+}
+#endif
+    // Grid drawing moved to WorldGridEditor.cs (Assets/Editor/)
+    // Uses Handles which render regardless of the Gizmo toggle
 }

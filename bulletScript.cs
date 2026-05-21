@@ -36,15 +36,14 @@ public class bulletScript : NetworkBehaviour
     {
         BulletList.bullets.Add(this);
         gameManager = GameObject.FindWithTag("GameManager").GetComponent<GameManager>();
-        spd = speed / 2000f;
-        life *= 1.8f;
+        spd = speed / 1000f;
         dmg = damage;
         if (myPlayer.name.Contains("AIPlayer") && UnityEngine.Random.value < 1f)
         {
-            float rand = 0.5f + UnityEngine.Random.Range(0f, 1f);
-            spd *= rand * 0.5f;
-            life /= (rand * 0.5f);
-            //transform.Rotate(0f, UnityEngine.Random.Range(-2, 2), 0f);
+            float rand = 0.7f + UnityEngine.Random.Range(0f, 0.6f);
+            spd *= rand * 1.3f;
+            life /= rand;
+            transform.Rotate(0f, UnityEngine.Random.Range(-2, 2), 0f);
         }
         lifeTime = Time.time + life;
 /*        foreach (GameObject player in GameObject.FindGameObjectsWithTag("player"))
@@ -147,7 +146,7 @@ public class bulletScript : NetworkBehaviour
         if (enemy != null)
         {
             float dist = Vector3.Distance(transform.position, enemy.transform.position);
-            if (dist <= 0.9f) //USE 0.9f
+            if (dist <= 1.0f) //USE 0.9f
             {
                 hitPlayer = true;
                 hitCol = enemy.GetComponent<Collider>();

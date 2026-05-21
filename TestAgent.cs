@@ -10,7 +10,6 @@ using Unity.VisualScripting;
 using UnityEditor;
 using UnityEngine;
 
-// TODO: Delete this lil comment
 [CLSCompliant(false)]
 public class TestAgent : Agent
 {
@@ -29,6 +28,7 @@ public class TestAgent : Agent
     public GameObject nearestBullet;
     private GameObject[] bullets;
     private GameObject nearest;
+    public BackBoneAgent backboneAgent; // add a backbone agent object
 
     private float behaviorTimer = 0f;
     private const float behaviorDuration = 30f;
@@ -53,14 +53,14 @@ public class TestAgent : Agent
     private Vector3 dummyEnemyPos;
     private Vector3 dummyEnemyVel;
     private bool dummyEnemyGenerated = false;
-    
+
     // Last-known-position tracking: when enemy disappears, extrapolate 25% further for 3 seconds
     private bool hadEnemyLastFrame = false;
     private Vector3 lastKnownEnemyPos;
     private Vector3 lastKnownEnemyVel;
     private float lastKnownEnemyTime = -999f;
     private const float lastKnownGraceDuration = 3f; // seconds to keep extrapolating after enemy disappears
-    
+
     /// <summary>
     /// Returns the enemy position. When the enemy just disappeared (out of Z range),
     /// extrapolates 50% further in the last known direction for 3 seconds before
@@ -70,7 +70,7 @@ public class TestAgent : Agent
     {
         if (enemyAgent != null)
             return enemyAgent.transform.position;
-    
+
         // Enemy is gone — check if we're still in the grace period
         float timeSinceLost = Time.time - lastKnownEnemyTime;
         if (hadEnemyLastFrame && timeSinceLost < lastKnownGraceDuration)
@@ -80,7 +80,7 @@ public class TestAgent : Agent
             float lastDist = Vector3.Distance(transform.position, lastKnownEnemyPos);
             return lastKnownEnemyPos + dir * (lastDist * 0.5f);
         }
-    
+
         // Grace period expired — use distant dummy
         if (!dummyEnemyGenerated)
         {
@@ -89,7 +89,7 @@ public class TestAgent : Agent
         }
         return dummyEnemyPos;
     }
-    
+
     /// <summary>
     /// Returns the enemy velocity. During the grace period after enemy disappears,
     /// returns the last known velocity. After that, returns a random normalized velocity.
@@ -103,14 +103,14 @@ public class TestAgent : Agent
                 ? (enemyMoveScript != null ? enemyMoveScript.velocity.normalized : Vector3.zero)
                 : (enemyAgent.GetComponent<soypro>() != null ? enemyAgent.GetComponent<soypro>().velocity.normalized : Vector3.zero);
         }
-    
+
         // During grace period, keep using last known velocity
         float timeSinceLost = Time.time - lastKnownEnemyTime;
         if (hadEnemyLastFrame && timeSinceLost < lastKnownGraceDuration)
         {
             return lastKnownEnemyVel;
         }
-    
+
         // Grace period expired — use random dummy velocity
         if (!dummyEnemyGenerated)
         {
@@ -118,7 +118,7 @@ public class TestAgent : Agent
         }
         return dummyEnemyVel;
     }
-    
+
     /// <summary>
     /// Track enemy presence and regenerate dummy values. Call once per fixed update.
     /// When enemy disappears, saves last known position/velocity and timestamps it.
@@ -134,7 +134,7 @@ public class TestAgent : Agent
             lastKnownEnemyVel = useNormalObservations
                 ? (enemyMoveScript != null ? enemyMoveScript.velocity.normalized : Vector3.zero)
                 : (enemyAgent.GetComponent<soypro>() != null ? enemyAgent.GetComponent<soypro>().velocity.normalized : Vector3.zero);
-    
+
             if (!hadEnemyLastFrame)
             {
                 // Enemy just appeared — mark transition
@@ -150,7 +150,7 @@ public class TestAgent : Agent
                 lastKnownEnemyTime = Time.time;
                 hadEnemyLastFrame = false;
             }
-    
+
             // Only generate distant dummy if grace period has expired
             float timeSinceLost = Time.time - lastKnownEnemyTime;
             if (timeSinceLost >= lastKnownGraceDuration)
@@ -302,8 +302,8 @@ public class TestAgent : Agent
                 es = p.GetComponent<shootScript>();
                 shootScriptCache[p] = es;
             }
-            
-            if (es != null && es.world == shootScript.world && es.team != shootScript.team && (backboneControlled || Math.Abs(es.transform.position.z - transform.position.z) <  Mathf.Clamp(sightRange, 0, 1300)))
+
+            if (es != null && es.world == shootScript.world && es.team != shootScript.team && (backboneControlled || Math.Abs(es.transform.position.z - transform.position.z) < Mathf.Clamp(sightRange, 0, 1300)))
             {
                 enemyAgent = p;
                 if (enemyMoveScript == null)
@@ -659,27 +659,27 @@ $"\nAngle:{aim:F3}");
         switch (activeBehavior)
         {
             // ChargeAt, ChargeAway, AdvanceUpMap temporarily removed
-    
+
             case BackboneBehaviorType.Strafe:
                 MoveTowardEnemyWithOffset(90f);
                 break;
-    
+
             case BackboneBehaviorType.ZigZag:
                 MoveZigZag();
                 break;
-    
+
             case BackboneBehaviorType.StraightWithStutter:
                 MoveStraightWithStutter();
                 break;
-    
+
             case BackboneBehaviorType.ErraticTeleport:
                 DoErraticTeleportBehavior();
                 break;
-    
+
             case BackboneBehaviorType.VanishAppearCycle:
                 DoVanishAppearCycleBehavior();
                 return;
-    
+
         }
 
         AimAndShootAtEnemy();
