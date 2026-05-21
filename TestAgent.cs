@@ -290,13 +290,8 @@ public class TestAgent : Agent
                 es = p.GetComponent<shootScript>();
                 shootScriptCache[p] = es;
             }
-<<<<<<< HEAD
             
             if (es != null && es.world == shootScript.world && es.team != shootScript.team && (backboneControlled || Math.Abs(es.transform.position.z - transform.position.z) <  Mathf.Clamp(sightRange, 0, 1300)))
-=======
-
-            if (es != null && es.world == shootScript.world && es.team != shootScript.team && (backboneControlled || Math.Abs(es.transform.position.z - transform.position.z) < Mathf.Clamp(sightRange, 10, 13)))
->>>>>>> e40b4a977566392c623ebce79cdb822eeb9c6aa9
             {
                 enemyAgent = p;
                 if (enemyMoveScript == null)
