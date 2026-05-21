@@ -832,7 +832,6 @@ public class GameManager : NetworkBehaviour
     }
 
 
-<<<<<<< HEAD
 #if UNITY_EDITOR
 private void OnDrawGizmos()
 {
