@@ -28,6 +28,7 @@ public class TestAgent : Agent
     public GameObject nearestBullet;
     private GameObject[] bullets;
     private GameObject nearest;
+    public BackBoneAgent backboneAgent; // add a backbone agent object
 
     private float behaviorTimer = 0f;
     private const float behaviorDuration = 30f;
