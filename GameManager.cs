@@ -690,18 +690,18 @@ public class GameManager : NetworkBehaviour
 
             getInputs();
 
-/*             if ((elapsed % cycleLength) < shiftDuration && timer > 60)
-            {
-                if (shifting)
-                    SimulateKeyUp(KeyCode.H);
-                else
-                    SimulateKeyDown(KeyCode.H);
-                shifting = !shifting;
-            }
-            else
-            {
-                SimulateKeyUp(KeyCode.H);
-            } */
+            /*             if ((elapsed % cycleLength) < shiftDuration && timer > 60)
+                        {
+                            if (shifting)
+                                SimulateKeyUp(KeyCode.H);
+                            else
+                                SimulateKeyDown(KeyCode.H);
+                            shifting = !shifting;
+                        }
+                        else
+                        {
+                            SimulateKeyUp(KeyCode.H);
+                        } */
 
             yield return new WaitForSecondsRealtime(normalInterval);
         }
@@ -882,8 +882,6 @@ private void DrawWorldGrid()
     }
 }
 #endif
-=======
-        // Grid drawing moved to WorldGridEditor.cs (Assets/Editor/)
-        // Uses Handles which render regardless of the Gizmo toggle
->>>>>>> b4492f52c0c583d6d0fa67aedb3f74ca803f76da
+    // Grid drawing moved to WorldGridEditor.cs (Assets/Editor/)
+    // Uses Handles which render regardless of the Gizmo toggle
 }
