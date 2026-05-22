@@ -403,16 +403,16 @@ public class TestAgent : Agent
 
 
     // MOVED
-    private BackboneBehaviorType RandomNonAdvanceBehavior()
-    {
-        var values = Enum.GetValues(typeof(BackboneBehaviorType));
-        List<BackboneBehaviorType> list = new List<BackboneBehaviorType>();
-        foreach (BackboneBehaviorType v in values)
-        {
-            list.Add(v); // All remaining enum values are valid (ChargeAt, ChargeAway, AdvanceUpMap removed from enum)
-        }
-        return list[rng.Next(list.Count)];
-    }
+    // private BackboneBehaviorType RandomNonAdvanceBehavior()
+    // {
+    //     var values = Enum.GetValues(typeof(BackboneBehaviorType));
+    //     List<BackboneBehaviorType> list = new List<BackboneBehaviorType>();
+    //     foreach (BackboneBehaviorType v in values)
+    //     {
+    //         list.Add(v); // All remaining enum values are valid (ChargeAt, ChargeAway, AdvanceUpMap removed from enum)
+    //     }
+    //     return list[rng.Next(list.Count)];
+    // }
 
     public override void OnActionReceived(ActionBuffers actions)
     {
@@ -669,151 +669,152 @@ $"\nAngle:{aim:F3}");
     }
 
     // MOVED
-    private void ExecuteBackboneBehavior()
-    {
-        if (moveScript == null || shootScript == null) return;
+    // private void ExecuteBackboneBehavior()
+    // {
+    //     if (moveScript == null || shootScript == null) return;
 
-        if (hybridMode)
-        {
-            hybridTimer += Time.fixedDeltaTime;
-            if (hybridTimer >= hybridInterval)
-            {
-                activeBehavior = RandomNonAdvanceBehavior();
-                hybridTimer = 0f;
-                behaviorTimer = 0f;
-                if (farDummy)
-                {
-                    farDummy = false;
-                    RestoreOriginalPositionIfNeeded();
-                }
-            }
-        }
-        else
-        {
-            behaviorTimer += Time.fixedDeltaTime;
-            if (behaviorTimer >= behaviorDuration || activeBehavior == default(BackboneBehaviorType) && behaviorTimer == 0f)
-            {
-                if (UnityEngine.Random.value < 0.5f)
-                    activeBehavior = BackboneBehaviorType.VanishAppearCycle;//(BackboneBehaviorType)rng.Next(Enum.GetNames(typeof(BackboneBehaviorType)).Length);
-                else
-                    activeBehavior = (BackboneBehaviorType)rng.Next(Enum.GetNames(typeof(BackboneBehaviorType)).Length);
-                behaviorTimer = 0f;
-            }
-        }
+    //     if (hybridMode)
+    //     {
+    //         hybridTimer += Time.fixedDeltaTime;
+    //         if (hybridTimer >= hybridInterval)
+    //         {
+    //             activeBehavior = RandomNonAdvanceBehavior();
+    //             hybridTimer = 0f;
+    //             behaviorTimer = 0f;
+    //             if (farDummy)
+    //             {
+    //                 farDummy = false;
+    //                 RestoreOriginalPositionIfNeeded();
+    //             }
+    //         }
+    //     }
+    //     else
+    //     {
+    //         behaviorTimer += Time.fixedDeltaTime;
+    //         if (behaviorTimer >= behaviorDuration || activeBehavior == default(BackboneBehaviorType) && behaviorTimer == 0f)
+    //         {
+    //             if (UnityEngine.Random.value < 0.5f)
+    //                 activeBehavior = BackboneBehaviorType.VanishAppearCycle;//(BackboneBehaviorType)rng.Next(Enum.GetNames(typeof(BackboneBehaviorType)).Length);
+    //             else
+    //                 activeBehavior = (BackboneBehaviorType)rng.Next(Enum.GetNames(typeof(BackboneBehaviorType)).Length);
+    //             behaviorTimer = 0f;
+    //         }
+    //     }
 
-        switch (activeBehavior)
-        {
-            // ChargeAt, ChargeAway, AdvanceUpMap temporarily removed
+    //     switch (activeBehavior)
+    //     {
+    //         // ChargeAt, ChargeAway, AdvanceUpMap temporarily removed
 
-            case BackboneBehaviorType.Strafe:
-                MoveTowardEnemyWithOffset(90f);
-                break;
+    //         case BackboneBehaviorType.Strafe:
+    //             MoveTowardEnemyWithOffset(90f);
+    //             break;
 
-            case BackboneBehaviorType.ZigZag:
-                MoveZigZag();
-                break;
+    //         case BackboneBehaviorType.ZigZag:
+    //             MoveZigZag();
+    //             break;
 
-            case BackboneBehaviorType.StraightWithStutter:
-                MoveStraightWithStutter();
-                break;
+    //         case BackboneBehaviorType.StraightWithStutter:
+    //             MoveStraightWithStutter();
+    //             break;
 
-            case BackboneBehaviorType.ErraticTeleport:
-                DoErraticTeleportBehavior();
-                break;
+    //         case BackboneBehaviorType.ErraticTeleport:
+    //             DoErraticTeleportBehavior();
+    //             break;
 
-            case BackboneBehaviorType.VanishAppearCycle:
-                DoVanishAppearCycleBehavior();
-                return;
+    //         case BackboneBehaviorType.VanishAppearCycle:
+    //             DoVanishAppearCycleBehavior();
+    //             return;
 
-        }
+    //     }
 
-        AimAndShootAtEnemy();
-    }
-
-    // MOVED
-    private void MoveTowardEnemyWithOffset(float baseAngleOffset)
-    {
-        Vector3 toEnemy = (GetEnemyPosition() - transform.position).normalized;
-        Vector3 dir = Quaternion.Euler(0, baseAngleOffset + UnityEngine.Random.Range(-10f, 10f), 0) * toEnemy;
-        moveScript.horizontal = dir.x >= 0 ? 1 : -1;
-        moveScript.vertical = dir.z >= 0 ? 1 : -1;
-    }
+    //     AimAndShootAtEnemy();
+    // }
 
     // MOVED
-    private void MoveZigZag()
-    {
-        Vector3 toEnemy = (GetEnemyPosition() - transform.position).normalized;
-        if (behaviorTimer % 1.0f > 0.5f)
-            zigzagDirection = Quaternion.Euler(0, 90 * (UnityEngine.Random.value > 0.5f ? 1 : -1) + UnityEngine.Random.Range(-10f, 10f), 0) * toEnemy;
-        moveScript.horizontal = zigzagDirection.x >= 0 ? 1 : -1;
-        moveScript.vertical = zigzagDirection.z >= 0 ? 1 : -1;
-    }
+    // private void MoveTowardEnemyWithOffset(float baseAngleOffset)
+    // {
+    //     Vector3 toEnemy = (GetEnemyPosition() - transform.position).normalized;
+    //     Vector3 dir = Quaternion.Euler(0, baseAngleOffset + UnityEngine.Random.Range(-10f, 10f), 0) * toEnemy;
+    //     moveScript.horizontal = dir.x >= 0 ? 1 : -1;
+    //     moveScript.vertical = dir.z >= 0 ? 1 : -1;
+    // }
 
     // MOVED
-    private void MoveStraightWithStutter()
-    {
-        Vector3 toEnemy = (GetEnemyPosition() - transform.position).normalized;
-        stutterCooldown -= Time.fixedDeltaTime;
-        Vector3 dir = Quaternion.Euler(0, UnityEngine.Random.Range(-10f, 10f), 0) * toEnemy;
-        if (stutterCooldown <= 0)
-        {
-            if (UnityEngine.Random.value < 0.3f)
-            {
-                moveScript.horizontal = 0;
-                moveScript.vertical = 0;
-            }
-            stutterCooldown = 0.5f;
-        }
-        else
-        {
-            moveScript.horizontal = dir.x >= 0 ? 1 : -1;
-            moveScript.vertical = dir.z >= 0 ? 1 : -1;
-        }
-    }
+    // private void MoveZigZag()
+    // {
+    //     Vector3 toEnemy = (GetEnemyPosition() - transform.position).normalized;
+    //     if (behaviorTimer % 1.0f > 0.5f)
+    //         zigzagDirection = Quaternion.Euler(0, 90 * (UnityEngine.Random.value > 0.5f ? 1 : -1) + UnityEngine.Random.Range(-10f, 10f), 0) * toEnemy;
+    //     moveScript.horizontal = zigzagDirection.x >= 0 ? 1 : -1;
+    //     moveScript.vertical = zigzagDirection.z >= 0 ? 1 : -1;
+    // }
 
     // MOVED
-    private void DoErraticTeleportBehavior()
-    {
-        erraticTimer += Time.fixedDeltaTime;
-
-        // frantic movement
-        moveScript.horizontal = UnityEngine.Random.Range(-2, 2);
-        moveScript.vertical = UnityEngine.Random.Range(-2, 2);
-
-        // small jitter teleports
-        if (erraticTimer >= nextTeleportTime)
-        {
-            float jitterX = UnityEngine.Random.Range(-1f, 1f);
-            float jitterZ = UnityEngine.Random.Range(-1f, 1f);
-            transform.position += new Vector3(jitterX, 0f, jitterZ);
-
-            nextTeleportTime = erraticTimer + UnityEngine.Random.Range(0.2f, 0.6f);
-        }
-
-        // occasional big blinks
-        if (UnityEngine.Random.value < 0.02f)
-        {
-            Vector3 blink = new Vector3(
-                UnityEngine.Random.Range(-3f, 3f),
-                0f,
-                UnityEngine.Random.Range(-3f, 3f)
-            );
-            transform.position += blink;
-        }
-    }
+    // private void MoveStraightWithStutter()
+    // {
+    //     Vector3 toEnemy = (GetEnemyPosition() - transform.position).normalized;
+    //     stutterCooldown -= Time.fixedDeltaTime;
+    //     Vector3 dir = Quaternion.Euler(0, UnityEngine.Random.Range(-10f, 10f), 0) * toEnemy;
+    //     if (stutterCooldown <= 0)
+    //     {
+    //         if (UnityEngine.Random.value < 0.3f)
+    //         {
+    //             moveScript.horizontal = 0;
+    //             moveScript.vertical = 0;
+    //         }
+    //         stutterCooldown = 0.5f;
+    //     }
+    //     else
+    //     {
+    //         moveScript.horizontal = dir.x >= 0 ? 1 : -1;
+    //         moveScript.vertical = dir.z >= 0 ? 1 : -1;
+    //     }
+    // }
 
     // MOVED
-    private void AimAndShootAtEnemy()
-    {
-        float baseAngle = Quaternion.LookRotation(GetEnemyPosition() - transform.position, Vector3.up).eulerAngles.y;
-        float offset = UnityEngine.Random.Range(-15f, 15f);
-        float passAngle = baseAngle + offset - (shootScript.team == 1 ? 180f : 0f);
-        passAngle = Mathf.Repeat(passAngle, 360f);
+    // private void DoErraticTeleportBehavior()
+    // {
+    //     erraticTimer += Time.fixedDeltaTime;
 
-        shooting = true;
-        shootScript.AIFire(passAngle, 1, offset);
-    }
+    //     // frantic movement
+    //     moveScript.horizontal = UnityEngine.Random.Range(-2, 2);
+    //     moveScript.vertical = UnityEngine.Random.Range(-2, 2);
 
+    //     // small jitter teleports
+    //     if (erraticTimer >= nextTeleportTime)
+    //     {
+    //         float jitterX = UnityEngine.Random.Range(-1f, 1f);
+    //         float jitterZ = UnityEngine.Random.Range(-1f, 1f);
+    //         transform.position += new Vector3(jitterX, 0f, jitterZ);
+
+    //         nextTeleportTime = erraticTimer + UnityEngine.Random.Range(0.2f, 0.6f);
+    //     }
+
+    //     // occasional big blinks
+    //     if (UnityEngine.Random.value < 0.02f)
+    //     {
+    //         Vector3 blink = new Vector3(
+    //             UnityEngine.Random.Range(-3f, 3f),
+    //             0f,
+    //             UnityEngine.Random.Range(-3f, 3f)
+    //         );
+    //         transform.position += blink;
+    //     }
+    // }
+
+    // MOVED
+    // private void AimAndShootAtEnemy()
+    // {
+    //     float baseAngle = Quaternion.LookRotation(GetEnemyPosition() - transform.position, Vector3.up).eulerAngles.y;
+    //     float offset = UnityEngine.Random.Range(-15f, 15f);
+    //     float passAngle = baseAngle + offset - (shootScript.team == 1 ? 180f : 0f);
+    //     passAngle = Mathf.Repeat(passAngle, 360f);
+
+    //     shooting = true;
+    //     shootScript.AIFire(passAngle, 1, offset);
+    // }
+
+    // MOVED
     /* AdvanceUpMap behavior temporarily removed
     private void DoAdvanceUpMapBehavior()
     {
@@ -876,50 +877,50 @@ $"\nAngle:{aim:F3}");
     */
 
     // MOVED
-    private void DoVanishAppearCycleBehavior()
-    {
-        if (moveScript == null || shootScript == null) return;
+    // private void DoVanishAppearCycleBehavior()
+    // {
+    //     if (moveScript == null || shootScript == null) return;
 
-        int teamDir = (shootScript.team == 0) ? 1 : 1; // team 0 moves +Z, team 1 moves -Z
-        float phaseDuration = 2f + UnityEngine.Random.Range(0f, 3f); // 2–5 seconds active
-        behaviorTimer += Time.fixedDeltaTime;
+    //     int teamDir = (shootScript.team == 0) ? 1 : 1; // team 0 moves +Z, team 1 moves -Z
+    //     float phaseDuration = 2f + UnityEngine.Random.Range(0f, 3f); // 2–5 seconds active
+    //     behaviorTimer += Time.fixedDeltaTime;
 
-        // First few seconds = anchored phase
-        if (behaviorTimer < phaseDuration)
-        {
-            // Hold steady at AdvanceUpMap anchor
-            float baseZ = (shootScript.team == 0) ? 72f : -40f;
-            transform.position = new Vector3(transform.position.x, 0f, baseZ);
+    //     // First few seconds = anchored phase
+    //     if (behaviorTimer < phaseDuration)
+    //     {
+    //         // Hold steady at AdvanceUpMap anchor
+    //         float baseZ = (shootScript.team == 0) ? 72f : -40f;
+    //         transform.position = new Vector3(transform.position.x, 0f, baseZ);
 
-            moveScript.horizontal = 0;
-            moveScript.vertical = 0;
-            shooting = false;
-        }
-        else
-        {
-            // Now teleport into the "active" phase
-            if (behaviorTimer < phaseDuration + 3f)
-            {
-                if (!farDummy)
-                {
-                    float xOffset = UnityEngine.Random.Range(-10f, 10f);
-                    Vector3 offset = new Vector3(xOffset, 0f, 13f * teamDir);
-                    transform.position += offset;
-                    farDummy = true;
+    //         moveScript.horizontal = 0;
+    //         moveScript.vertical = 0;
+    //         shooting = false;
+    //     }
+    //     else
+    //     {
+    //         // Now teleport into the "active" phase
+    //         if (behaviorTimer < phaseDuration + 3f)
+    //         {
+    //             if (!farDummy)
+    //             {
+    //                 float xOffset = UnityEngine.Random.Range(-10f, 10f);
+    //                 Vector3 offset = new Vector3(xOffset, 0f, 13f * teamDir);
+    //                 transform.position += offset;
+    //                 farDummy = true;
 
-                    // pick a random regular play behavior for the reappear window
-                    activeBehavior = RandomNonAdvanceBehavior();
-                    behaviorTimer = 0f; // reset timer so sub-behavior runs cleanly
-                }
-            }
-            else
-            {
-                // After active phase ends, reset and repeat vanish phase
-                farDummy = false;
-                behaviorTimer = 0f;
-            }
-        }
-    }
+    //                 // pick a random regular play behavior for the reappear window
+    //                 activeBehavior = RandomNonAdvanceBehavior();
+    //                 behaviorTimer = 0f; // reset timer so sub-behavior runs cleanly
+    //             }
+    //         }
+    //         else
+    //         {
+    //             // After active phase ends, reset and repeat vanish phase
+    //             farDummy = false;
+    //             behaviorTimer = 0f;
+    //         }
+    //     }
+    // }
 
 
     private void RestoreOriginalPositionIfNeeded()
