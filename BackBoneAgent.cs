@@ -56,6 +56,7 @@ public class BackBoneAgent : MonoBehaviour
 
     // From RandomNonAdvanceBehavior(), some more descriptive variables.
     // Just chooses which deterministic behavior to do
+    // CHANGE: copied from TestAgent.RandomNonAdvanceBehavior().
     private TestAgent.BackboneBehaviorType RandomNonAdvanceBehavior()
     {
         var behaviors = Enum.GetValues(typeof(TestAgent.BackboneBehaviorType));
@@ -68,6 +69,7 @@ public class BackBoneAgent : MonoBehaviour
     }
 
     /// Move towards the enemy but not *exactly* towards the enemy to dont get shot i guess
+    // CHANGE: copied from TestAgent.MoveTowardEnemyWithOffset().
     private void MoveTowardEnemyWithOffset(float baseAngleOffset)
     {
         Vector3 toEnemy = (testAgent.GetEnemyPosition() - transform.position).normalized;
@@ -78,6 +80,7 @@ public class BackBoneAgent : MonoBehaviour
     }
 
     /// Move towards the enemy but zigzag (improve documentation later)
+    // CHANGE: copied from TestAgent.MoveZigZag().
     private void MoveZigZag()
     {
         Vector3 toEnemy = (testAgent.GetEnemyPosition() - transform.position).normalized;
@@ -87,6 +90,7 @@ public class BackBoneAgent : MonoBehaviour
         testAgent.moveScript.vertical = zigzagDirection.z >= 0 ? 1 : -1;
     }
 
+    // CHANGE: copied from TestAgent.MoveStraightWithStutter().
     private void MoveStraightWithStutter()
     {
         Vector3 toEnemy = (testAgent.GetEnemyPosition() - transform.position).normalized;
@@ -109,6 +113,7 @@ public class BackBoneAgent : MonoBehaviour
     }
 
     /// TODO: Remove eventually?
+    // CHANGE: copied from TestAgent.DoErraticTeleportBehavior().
     private void DoErraticTeleportBehavior()
     {
         erraticTimer += Time.fixedDeltaTime;
@@ -140,6 +145,7 @@ public class BackBoneAgent : MonoBehaviour
     }
 
     // TODO: write documentation later
+    // CHANGE: copied from TestAgent.AimAndShootAtEnemy().
     private void AimAndShootAtEnemy()
     {
         float baseAngle = Quaternion.LookRotation(testAgent.GetEnemyPosition() - transform.position, Vector3.up).eulerAngles.y;
@@ -212,8 +218,9 @@ public class BackBoneAgent : MonoBehaviour
     }
     */
 
-    // Inspired from TestAgent.cs lines around the old special backbone behavior.
-    // The anchor/teleport flow is left intact; only the ownership moved.
+    /// AI to disappear and reappear with a different behavior for chaos
+    /// TODO: Function could be improved?
+    // CHANGE: copied from TestAgent.DoVanishAppearCycleBehavior().
     private void DoVanishAppearCycleBehavior()
     {
         if (testAgent.moveScript == null || testAgent.shootScript == null) return;
@@ -259,6 +266,7 @@ public class BackBoneAgent : MonoBehaviour
         }
     }
 
+    // CHANGE: copied from TestAgent.ExecuteBackboneBehavior().
     public void ExecuteBackboneBehavior()
     {
         // add a guard here to prevent testagent from being nothing or else all breaks
