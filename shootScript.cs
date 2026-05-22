@@ -382,7 +382,7 @@ public class shootScript : NetworkBehaviour
                 aiScript.SafeAddReward((float)(dotVelToEnemy / (Math.Pow(dist * 0.15, 8) + 1) * -0.1f)); //increase?
                 aiScript.SafeAddReward(-0.02f/(1 + (float)(Math.Pow(Math.E, distToSpawn)))); */
                 //aiScript.SafeAddReward(-0.02f / (1 + (float)(Math.Pow(Math.E, distToSpawn))));
-                aiScript.SafeAddReward(dotVelToEnemy * -0.005f);
+                //aiScript.SafeAddReward(dotVelToEnemy * -0.02f);
             }
 
             if (isAI && aiTrainingMode)

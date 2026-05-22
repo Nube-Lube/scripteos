@@ -521,7 +521,7 @@ public class TestAgent : Agent
         }
 
         nearestBullet = FindNearestBullet(20f);
-
+        sensor.AddObservation(nearestBullet ? 1 : 0);
         if (nearestBullet != null)
         {
             rel = transform.position - nearestBullet.transform.position;
@@ -621,7 +621,7 @@ $"\nAngle:{aim:F3}");
             // Use BulletList which is already maintained
             foreach (bulletScript bs in BulletList.bullets)
             {
-                if (!((bs && bs.myShoot) && ((bs.myShoot.team != shootScript.team) && (bs.myShoot.world == shootScript.world))) || !bs.seeable) continue;
+                if (!((bs && bs.myShoot) && ((bs.myShoot.team != shootScript.team) && (bs.myShoot.world == shootScript.world)))) continue;
 
                 float distSqr = (bs.transform.position - transform.position).sqrMagnitude;
                 if (distSqr > radiusSqr) continue; // Early exit if outside radius
