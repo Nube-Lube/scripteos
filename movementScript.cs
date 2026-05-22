@@ -23,7 +23,7 @@ public class movementScript : NetworkBehaviour
     private bool wasMoving, inGrass;
     public Vector3 move, velocity;
     public Vector3 smoothedVelocity; // rolling average of velocity over last 5 FixedUpdate frames
-    private Vector3[] velocityHistory = new Vector3[5];
+    private Vector3[] velocityHistory = new Vector3[20];
     private int velocityHistoryIndex = 0;
     private int velocityHistoryCount = 0;
     public float spd, transparency;
@@ -129,7 +129,7 @@ public class movementScript : NetworkBehaviour
             if (shootScript.aiScript.state == 0)
                 velocity *= 0;
             if (!shootScript.dead)
-                transform.position += velocity / 1300;
+                transform.position += velocity / 3100;
         }
         else if (isAI)
         {
@@ -144,7 +144,7 @@ public class movementScript : NetworkBehaviour
                 shootScript.aiScript.AddReward(-0.001f);
             }*/
             if (!shootScript.dead)
-                transform.position += velocity / 1300;
+                transform.position += velocity / 3100;
         }
         rb.velocity = Vector3.zero;
     

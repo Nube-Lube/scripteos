@@ -36,8 +36,8 @@ public class bulletScript : NetworkBehaviour
     {
         BulletList.bullets.Add(this);
         gameManager = GameObject.FindWithTag("GameManager").GetComponent<GameManager>();
-        spd = speed / 2500f;
-        life *= 1.75f;
+        spd = speed / 5000f;
+        life *= 3.5f;
         dmg = damage;
         if (myPlayer.name.Contains("AIPlayer") && UnityEngine.Random.value < 1f)
         {
@@ -203,12 +203,12 @@ public class bulletScript : NetworkBehaviour
                 if (myShoot.aiTrainingMode && Time.time > nextHit)
                 {
                     nextHit = Time.time + 0.5f;
-                    myShoot.GetComponent<TestAgent>().SafeAddReward(0.1f);
-                    other.GetComponent<TestAgent>().SafeAddReward(-0.1f);
+                    //myShoot.GetComponent<TestAgent>().SafeAddReward(0.1f);
+                    //other.GetComponent<TestAgent>().SafeAddReward(-0.1f);
                     myShoot.hitSomeone = true;
                     enemyScript.lastHitter = myPlayer;
-                    enemyScript.health -= (int)(dmg * (0.3 + UnityEngine.Random.value * 1f));
-                    Destroy();
+                    enemyScript.health -= 0 * (int)(dmg * (0.3 + UnityEngine.Random.value * 1f));
+                    StartCoroutine(DelayedDestroy(0.5f));
                 }
                 if (false && Time.time > nextHit)
                 {
@@ -280,9 +280,17 @@ public class bulletScript : NetworkBehaviour
                         nextHit += 0.5f;
                 }
                 if (typ != 6)
-                    Destroy();
+                    StartCoroutine(DelayedDestroy(0.5f));
             }
         }
+    }
+
+    private IEnumerator DelayedDestroy(float delay)
+    {
+        // Stop movement so the bullet stays in place visually
+        velocity = Vector3.zero;
+        yield return new WaitForSeconds(delay);
+        Destroy();
     }
 
     public void Destroy()

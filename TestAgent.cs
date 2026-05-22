@@ -48,7 +48,7 @@ public class TestAgent : Agent
     private const float CIRCLE_CENTER_X_LOCAL = 10f; // local x within the world
     private const float CIRCLE_CENTER_Z = 16f;
     private const float CIRCLE_RADIUS_MIN = 4f;
-    private const float CIRCLE_RADIUS_MAX = 5f;
+    private const float CIRCLE_RADIUS_MAX = 5.5f;
 
     // Static shared circle state — keyed by world so each world's agent pair
     // gets its own independent circle params regardless of initialization order.
@@ -534,21 +534,8 @@ public class TestAgent : Agent
             sensor.AddObservation(vel.x);
             sensor.AddObservation(vel.z);
             sensor.AddObservation(Vector3.Dot(vel.normalized, rel.normalized));
-            if (Vector3.Dot(vel.normalized, rel.normalized) > 0.3f)
-            {
-                Vector3 perp =
-                    Vector3.Cross(vel.normalized, Vector3.up).normalized;
-
-                float dodge =
-                    Mathf.Abs(
-                        Vector3.Dot(
-                            moveScript.smoothedVelocity.normalized,
-                            perp
-                        )
-                    );
-
-                SafeAddReward(dodge * 0.003f);
-            }
+            SafeAddReward(Vector3.Dot(vel.normalized, rel.normalized) * -0.05f);
+            //SafeAddReward(0.03f/(rel.magnitude + 1));
             //sensor.AddObservation(1);
         }
         else
