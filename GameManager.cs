@@ -344,9 +344,9 @@ public class GameManager : NetworkBehaviour
             if (playerFound)
             {
                 Vector3 offset = new Vector3(
-                    (box.bbox[0] - playerPos.x) * detectSize,
+                    ((box.bbox[0] + box.bbox[2])/2 - playerPos.x) * detectSize,
                     0,
-                    (box.bbox[1] - playerPos.y) * detectSize * -1
+                    ((box.bbox[1] + box.bbox[3])/2 - playerPos.y) * detectSize * -1
                 );
                 targetPos = chained ? mainCharacter.transform.position + offset : offset;
             }
