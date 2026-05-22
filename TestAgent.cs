@@ -195,9 +195,9 @@ public class TestAgent : Agent
 
     private void Awake()
     {
+        // CHANGE: use the backbone agent here
         dr = GetComponent<DecisionRequester>();
         bp = GetComponent<BehaviorParameters>();
-        // CHANGE: use the backbone agent here
         backboneAgent = GetComponent<BackBoneAgent>();
         if (backboneAgent == null)
             backboneAgent = gameObject.AddComponent<BackBoneAgent>();
