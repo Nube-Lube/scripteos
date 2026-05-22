@@ -30,10 +30,11 @@ public class TestAgent : Agent
     private GameObject nearest;
     public BackBoneAgent backboneAgent; // CHANGE: require backbone agent
 
-    private float behaviorTimer = 0f;
-    private const float behaviorDuration = 30f;
-    private Vector3 zigzagDirection;
-    private float stutterCooldown = 0f;
+    // MOVED 2
+    // private float behaviorTimer = 0f;
+    // private const float behaviorDuration = 30f;
+    // private Vector3 zigzagDirection;
+    // private float stutterCooldown = 0f;
     private Vector3 relPos, relDir, enemyVel, myVel, rel, vel;
     public bool farDummy = false;
 
@@ -187,19 +188,22 @@ public class TestAgent : Agent
     public BackboneBehaviorType activeBehavior;
 
     public bool hybridMode = false;
-    private float hybridTimer = 0f;
-    private const float hybridInterval = 2f;
-    private System.Random rng = new System.Random();
+    // MOVED 2
+    // private float hybridTimer = 0f;
+    // private const float hybridInterval = 2f;
+    // private System.Random rng = new System.Random();
 
-    private Vector3 originalPosition;
-    private bool originalPositionSaved = false;
+    // MOVED 2
+    // private Vector3 originalPosition;
+    // private bool originalPositionSaved = false;
 
     private DecisionRequester dr;
     private BehaviorParameters bp;
 
     // erratic control
-    private float erraticTimer = 0f;
-    private float nextTeleportTime = 0f;
+    // MOVED 2
+    // private float erraticTimer = 0f;
+    // private float nextTeleportTime = 0f;
     public float aimAdjustment = 0f;
 
     private void Awake()
@@ -398,7 +402,8 @@ public class TestAgent : Agent
         // CHANGE: you can have this /\
         // reset the backbone agent's behavior state
         backboneAgent.ResetBehaviorState();
-        originalPositionSaved = false;
+        // MOVED 2
+        // originalPositionSaved = false;
     }
 
 
@@ -923,14 +928,15 @@ $"\nAngle:{aim:F3}");
     // }
 
 
-    private void RestoreOriginalPositionIfNeeded()
-    {
-        if (originalPositionSaved)
-        {
-            transform.position = originalPosition;
-            originalPositionSaved = false;
-        }
-    }
+    // MOVED 2
+    // private void RestoreOriginalPositionIfNeeded()
+    // {
+    //     if (originalPositionSaved)
+    //     {
+    //         transform.position = originalPosition;
+    //         originalPositionSaved = false;
+    //     }
+    // }
 
     public void SafeAddReward(float r)
     {
