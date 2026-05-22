@@ -534,7 +534,9 @@ public class TestAgent : Agent
             sensor.AddObservation(vel.x);
             sensor.AddObservation(vel.z);
             sensor.AddObservation(Vector3.Dot(vel.normalized, rel.normalized));
-            SafeAddReward(Vector3.Dot(vel.normalized, rel.normalized) * -0.05f);
+            SafeAddReward((float)(Vector3.Dot(moveScript.smoothedVelocity.normalized, rel) / (Math.Pow(rel.magnitude * 1, 1) + 1) * 0.1f)); //increase?
+            if (moveScript.smoothedVelocity.magnitude < 0.6)
+                SafeAddReward(-0.1f);
             //SafeAddReward(0.03f/(rel.magnitude + 1));
             //sensor.AddObservation(1);
         }

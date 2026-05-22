@@ -22,10 +22,10 @@ public class movementScript : NetworkBehaviour
     public bool moving;
     private bool wasMoving, inGrass;
     public Vector3 move, velocity;
-    public Vector3 smoothedVelocity; // rolling average of velocity over last 5 FixedUpdate frames
-    private Vector3[] velocityHistory = new Vector3[20];
-    private int velocityHistoryIndex = 0;
-    private int velocityHistoryCount = 0;
+    public Vector3 smoothedVelocity; // position now minus position 20 frames ago
+    private Vector3[] positionHistory = new Vector3[20];
+    private int positionHistoryIndex = 0;
+    private int positionHistoryCount = 0;
     public float spd, transparency;
     public float lastMoveDir;
     public float horizontal, vertical;
@@ -148,13 +148,14 @@ public class movementScript : NetworkBehaviour
         }
         rb.velocity = Vector3.zero;
     
-        // Update smoothed velocity (rolling average over last 5 frames)
-        velocityHistory[velocityHistoryIndex] = velocity;
-        velocityHistoryIndex = (velocityHistoryIndex + 1) % velocityHistory.Length;
-        if (velocityHistoryCount < velocityHistory.Length) velocityHistoryCount++;
-        Vector3 sum = Vector3.zero;
-        for (int i = 0; i < velocityHistoryCount; i++) sum += velocityHistory[i];
-        smoothedVelocity = sum / velocityHistoryCount;
+        // Update smoothed velocity (position now minus position 20 frames ago)
+        positionHistory[positionHistoryIndex] = transform.position;
+        positionHistoryIndex = (positionHistoryIndex + 1) % positionHistory.Length;
+        if (positionHistoryCount < positionHistory.Length) positionHistoryCount++;
+        Vector3 oldPos = positionHistoryCount >= positionHistory.Length
+            ? positionHistory[positionHistoryIndex]
+            : positionHistory[0];
+        smoothedVelocity = transform.position - oldPos;
     
         if (!agent.farDummy)
         {
