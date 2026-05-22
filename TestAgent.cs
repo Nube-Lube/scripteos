@@ -494,7 +494,7 @@ public class TestAgent : Agent
 
         /*        float normalizedWorldX = (transform.position.x - (shootScript.world * 200f)) / 40f;
                 sensor.AddObservation(normalizedWorldX);*/
-        myVel = moveScript.velocity.normalized;
+        myVel = moveScript.smoothedVelocity.normalized;
         sensor.AddObservation(myVel.x);
         sensor.AddObservation(myVel.z);
         sensor.AddObservation(shootScript.ammo / 3f); // ammo
@@ -524,9 +524,8 @@ public class TestAgent : Agent
 
         if (nearestBullet != null)
         {
-            rel = nearestBullet.transform.position - transform.position;
+            rel = transform.position - nearestBullet.transform.position;
             // AI MOVEMENT type shit
-            SafeAddReward(-0.05f/(rel.magnitude * rel.magnitude + 1));
             vel = shootScript.gameManager.visioning ? nearestBullet.GetComponent<soypro>().velocity.normalized : nearestBullet.GetComponent<bulletScript>().velocity.normalized;
             float speed = vel.magnitude;
 
@@ -534,7 +533,22 @@ public class TestAgent : Agent
             sensor.AddObservation(rel.z / 32f);
             sensor.AddObservation(vel.x);
             sensor.AddObservation(vel.z);
-            sensor.AddObservation(Vector3.Dot(vel, rel));
+            sensor.AddObservation(Vector3.Dot(vel.normalized, rel.normalized));
+            if (Vector3.Dot(vel.normalized, rel.normalized) > 0.3f)
+            {
+                Vector3 perp =
+                    Vector3.Cross(vel.normalized, Vector3.up).normalized;
+
+                float dodge =
+                    Mathf.Abs(
+                        Vector3.Dot(
+                            moveScript.smoothedVelocity.normalized,
+                            perp
+                        )
+                    );
+
+                SafeAddReward(dodge * 0.003f);
+            }
             //sensor.AddObservation(1);
         }
         else
@@ -551,10 +565,10 @@ public class TestAgent : Agent
 
         //#if UNITY_EDITOR
         notes += "\nDistance to Enemy: " + Vector3.Distance(transform.position, GetEnemyPosition());
-        notes += "\nSpeed: " + ((int)(moveScript.velocity.magnitude * 1000)) / 1000f;
+        notes += "\nSpeed: " + ((int)(moveScript.smoothedVelocity.magnitude * 1000)) / 1000f;
         {
             Vector3 enemyPos = GetEnemyPosition();
-            notes += "\nVelocity relative to enemy: " + ((int)(Vector3.Dot((enemyPos - transform.position).normalized, moveScript.velocity.normalized) * 1000)) / 1000f + ", " + ((int)(Vector3.Cross((enemyPos - transform.position).normalized, moveScript.velocity.normalized).magnitude * 1000)) / 1000f;
+            notes += "\nVelocity relative to enemy: " + ((int)(Vector3.Dot((enemyPos - transform.position).normalized, moveScript.smoothedVelocity.normalized) * 1000)) / 1000f + ", " + ((int)(Vector3.Cross((enemyPos - transform.position).normalized, moveScript.smoothedVelocity.normalized).magnitude * 1000)) / 1000f;
         }
         notes += "\nReward: " + Mathf.Round(GetCumulativeReward() * 1000) / 1000f;
         notes += "\nHealth: " + shootScript.health;
@@ -618,7 +632,7 @@ $"\nAngle:{aim:F3}");
             // Use BulletList which is already maintained
             foreach (bulletScript bs in BulletList.bullets)
             {
-                if (bs == null || bs.playerId == agentIdentity.netId || !bs.seeable) continue;
+                if (!((bs && bs.myShoot) && ((bs.myShoot.team != shootScript.team) && (bs.myShoot.world == shootScript.world))) || !bs.seeable) continue;
 
                 float distSqr = (bs.transform.position - transform.position).sqrMagnitude;
                 if (distSqr > radiusSqr) continue; // Early exit if outside radius

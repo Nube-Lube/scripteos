@@ -20,7 +20,7 @@ public class bulletScript : NetworkBehaviour
     public Vector3 velocity;
     public GameObject model;
     public Vector2 targetPos;
-    private shootScript shoot, myShoot;
+    public shootScript shoot, myShoot;
     public int speed, damage, typ;
     private float spd;
     private int dmg;
@@ -37,7 +37,7 @@ public class bulletScript : NetworkBehaviour
         BulletList.bullets.Add(this);
         gameManager = GameObject.FindWithTag("GameManager").GetComponent<GameManager>();
         spd = speed / 2500f;
-        life *= 1.25f;
+        life *= 1.75f;
         dmg = damage;
         if (myPlayer.name.Contains("AIPlayer") && UnityEngine.Random.value < 1f)
         {

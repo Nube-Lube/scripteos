@@ -22,6 +22,10 @@ public class movementScript : NetworkBehaviour
     public bool moving;
     private bool wasMoving, inGrass;
     public Vector3 move, velocity;
+    public Vector3 smoothedVelocity; // rolling average of velocity over last 5 FixedUpdate frames
+    private Vector3[] velocityHistory = new Vector3[5];
+    private int velocityHistoryIndex = 0;
+    private int velocityHistoryCount = 0;
     public float spd, transparency;
     public float lastMoveDir;
     public float horizontal, vertical;
@@ -143,6 +147,15 @@ public class movementScript : NetworkBehaviour
                 transform.position += velocity / 1300;
         }
         rb.velocity = Vector3.zero;
+    
+        // Update smoothed velocity (rolling average over last 5 frames)
+        velocityHistory[velocityHistoryIndex] = velocity;
+        velocityHistoryIndex = (velocityHistoryIndex + 1) % velocityHistory.Length;
+        if (velocityHistoryCount < velocityHistory.Length) velocityHistoryCount++;
+        Vector3 sum = Vector3.zero;
+        for (int i = 0; i < velocityHistoryCount; i++) sum += velocityHistory[i];
+        smoothedVelocity = sum / velocityHistoryCount;
+    
         if (!agent.farDummy)
         {
             if (shootScript.aiTrainingMode)
