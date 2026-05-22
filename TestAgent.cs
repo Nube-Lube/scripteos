@@ -242,21 +242,24 @@ public class TestAgent : Agent
         RefreshDummyEnemy();
         if (backboneControlled)
         {
-            ExecuteBackboneBehavior();
+            // CHANGE: direct towards the new backbone class
+            backboneAgent.ExecuteBackboneBehavior();
         }
         else
         {
             if (farDummy)
             {
                 farDummy = false;
-                RestoreOriginalPositionIfNeeded();
+                // CHANGE: direct towards the new backbone class
+                backboneAgent.RestoreOriginalPositionIfNeeded();
             }
         }
 
         if (farDummy)
         {
             farDummy = false;
-            RestoreOriginalPositionIfNeeded();
+            // CHANGE: direct towards the new backbone class
+            backboneAgent.RestoreOriginalPositionIfNeeded();
         }
     }
 
@@ -358,12 +361,12 @@ public class TestAgent : Agent
             }
             sharedCircleInitCount = 0;
         }
-    
+
         circleLocked = sharedCircleLocked;
         circleSpawnOnly = sharedCircleSpawnOnly;
         circleRadius = sharedCircleRadius;
         circleCenter = sharedCircleCenter;
-    
+
         if (circleLocked || circleSpawnOnly)
         {
             // Spawn this agent at a random point inside the circle
@@ -392,6 +395,9 @@ public class TestAgent : Agent
 
         // Reset behavior state
         a.state = UnityEngine.Random.Range(0, 10);
+        // CHANGE: you can have this /\
+        // reset the backbone agent's behavior state
+        backboneAgent.ResetBehaviorState();
         originalPositionSaved = false;
     }
 
@@ -412,9 +418,9 @@ public class TestAgent : Agent
     {
         if (gameObject.tag != "player") return;
 
-        if (backboneControlled && bp != null && bp.BehaviorType != BehaviorType.HeuristicOnly)
+        if (backboneControlled)
         {
-            ExecuteBackboneBehavior();
+            // CHANGE: use the backbone class!!!
             return;
         }
 
@@ -482,10 +488,10 @@ public class TestAgent : Agent
         myVel = moveScript.velocity.normalized;
         sensor.AddObservation(myVel.x);
         sensor.AddObservation(myVel.z);
-        sensor.AddObservation(shootScript.ammo/3f); // ammo
-/*         sensor.AddObservation(transform.forward.x);
-        sensor.AddObservation(transform.forward.z); */
-/*         sensor.AddObservation(shootScript.distToSpawn / 100); // NEW - spawnpoint tracking */
+        sensor.AddObservation(shootScript.ammo / 3f); // ammo
+        /*         sensor.AddObservation(transform.forward.x);
+                sensor.AddObservation(transform.forward.z); */
+        /*         sensor.AddObservation(shootScript.distToSpawn / 100); // NEW - spawnpoint tracking */
 
         if (true)
         {
@@ -523,13 +529,13 @@ public class TestAgent : Agent
             //sensor.AddObservation(1);
         }
         else
-            {
-                sensor.AddObservation(0f);
-                sensor.AddObservation(1f);
-                sensor.AddObservation(0f);
-                sensor.AddObservation(0f);
-                sensor.AddObservation(0f);
-            }
+        {
+            sensor.AddObservation(0f);
+            sensor.AddObservation(1f);
+            sensor.AddObservation(0f);
+            sensor.AddObservation(0f);
+            sensor.AddObservation(0f);
+        }
 
         float normalizedHealth = shootScript.health / shootScript.maxHealth;
         sensor.AddObservation(Mathf.Clamp01(normalizedHealth));
