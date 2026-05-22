@@ -37,16 +37,25 @@ public class TestAgent : Agent
     public bool farDummy = false;
 
     // Circle modes — random chance per episode to either lock or spawn agents in a circle
-    public bool circleLocked = false;   // agents are confined to the circle
+    public bool circleLocked = false; // agents are confined to the circle
     public bool circleSpawnOnly = false; // agents spawn in the circle but can leave
     public Vector3 circleCenter; // world-space center (accounts for world offset)
     public float circleRadius;
-    private const float CIRCLE_LOCK_CHANCE = 1.00f;      // 25% chance: locked inside circle
+    private const float CIRCLE_LOCK_CHANCE = 1.00f; // 25% chance: locked inside circle
     private const float CIRCLE_SPAWN_ONLY_CHANCE = 0.0f; // 25% chance: spawn in circle but free to leave
     private const float CIRCLE_CENTER_X_LOCAL = 10f; // local x within the world
     private const float CIRCLE_CENTER_Z = 16f;
     private const float CIRCLE_RADIUS_MIN = 4f;
     private const float CIRCLE_RADIUS_MAX = 15.5f;
+
+    // Static shared circle state — ensures both agents in the same episode
+    // get the same radius, center, and mode regardless of initialization order.
+    private static int sharedCircleEpisode = -1;
+    private static bool sharedCircleLocked = false;
+    private static bool sharedCircleSpawnOnly = false;
+    private static float sharedCircleRadius = 0f;
+    private static Vector3 sharedCircleCenter = Vector3.zero;
+    private static int sharedCircleInitCount = 0;
 
     // Dummy enemy state — used when enemyAgent is null, consistent with CollectObservations
     private Vector3 dummyEnemyPos;
@@ -326,14 +335,31 @@ public class TestAgent : Agent
         sightRange = 912;
     
         // --- Circle modes: lock or spawn-in-circle ---
-        float circleRoll = UnityEngine.Random.value;
-        circleLocked = circleRoll < CIRCLE_LOCK_CHANCE;
-        circleSpawnOnly = !circleLocked && circleRoll < CIRCLE_LOCK_CHANCE + CIRCLE_SPAWN_ONLY_CHANCE;
+        // Use static shared state so both agents get the same circle params
+        // regardless of which OnEpisodeBegin() runs first.
+        int thisEpisode = CompletedEpisodes;
+        if (thisEpisode != sharedCircleEpisode)
+        {
+            // First agent this episode — generate shared circle params
+            sharedCircleEpisode = thisEpisode;
+            float circleRoll = UnityEngine.Random.value;
+            sharedCircleLocked = circleRoll < CIRCLE_LOCK_CHANCE;
+            sharedCircleSpawnOnly = !sharedCircleLocked && circleRoll < CIRCLE_LOCK_CHANCE + CIRCLE_SPAWN_ONLY_CHANCE;
+            if (sharedCircleLocked || sharedCircleSpawnOnly)
+            {
+                sharedCircleRadius = UnityEngine.Random.Range(CIRCLE_RADIUS_MIN, CIRCLE_RADIUS_MAX);
+                sharedCircleCenter = new Vector3(CIRCLE_CENTER_X_LOCAL + shootScript.world * 200f, 0f, CIRCLE_CENTER_Z);
+            }
+            sharedCircleInitCount = 0;
+        }
+    
+        circleLocked = sharedCircleLocked;
+        circleSpawnOnly = sharedCircleSpawnOnly;
+        circleRadius = sharedCircleRadius;
+        circleCenter = sharedCircleCenter;
+    
         if (circleLocked || circleSpawnOnly)
         {
-            circleRadius = UnityEngine.Random.Range(CIRCLE_RADIUS_MIN, CIRCLE_RADIUS_MAX);
-            circleCenter = new Vector3(CIRCLE_CENTER_X_LOCAL + shootScript.world * 200f, 0f, CIRCLE_CENTER_Z);
-    
             // Spawn this agent at a random point inside the circle
             Vector2 offset2D = UnityEngine.Random.insideUnitCircle * circleRadius;
             transform.position = new Vector3(circleCenter.x + offset2D.x, 0f, circleCenter.z + offset2D.y);
@@ -451,8 +477,8 @@ public class TestAgent : Agent
         sensor.AddObservation(myVel.x);
         sensor.AddObservation(myVel.z);
         sensor.AddObservation(shootScript.ammo/3f); // ammo
-        sensor.AddObservation(transform.forward.x);
-        sensor.AddObservation(transform.forward.z);
+/*         sensor.AddObservation(transform.forward.x);
+        sensor.AddObservation(transform.forward.z); */
 /*         sensor.AddObservation(shootScript.distToSpawn / 100); // NEW - spawnpoint tracking */
 
         if (true)
@@ -487,10 +513,17 @@ public class TestAgent : Agent
             sensor.AddObservation(rel.z / 32f);
             sensor.AddObservation(vel.x);
             sensor.AddObservation(vel.z);
+            sensor.AddObservation(Vector3.Dot(vel, rel));
             //sensor.AddObservation(1);
         }
         else
-            for (int j = 0; j < 4; j++) sensor.AddObservation(2f);
+            {
+                sensor.AddObservation(0f);
+                sensor.AddObservation(1f);
+                sensor.AddObservation(0f);
+                sensor.AddObservation(0f);
+                sensor.AddObservation(0f);
+            }
 
         float normalizedHealth = shootScript.health / shootScript.maxHealth;
         sensor.AddObservation(Mathf.Clamp01(normalizedHealth));
