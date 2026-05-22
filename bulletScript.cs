@@ -36,7 +36,8 @@ public class bulletScript : NetworkBehaviour
     {
         BulletList.bullets.Add(this);
         gameManager = GameObject.FindWithTag("GameManager").GetComponent<GameManager>();
-        spd = speed / 2000f;
+        spd = speed / 2500f;
+        life *= 1.25f;
         dmg = damage;
         if (myPlayer.name.Contains("AIPlayer") && UnityEngine.Random.value < 1f)
         {

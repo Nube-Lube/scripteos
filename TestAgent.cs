@@ -48,16 +48,16 @@ public class TestAgent : Agent
     private const float CIRCLE_CENTER_X_LOCAL = 10f; // local x within the world
     private const float CIRCLE_CENTER_Z = 16f;
     private const float CIRCLE_RADIUS_MIN = 4f;
-    private const float CIRCLE_RADIUS_MAX = 15.5f;
+    private const float CIRCLE_RADIUS_MAX = 5f;
 
-    // Static shared circle state — ensures both agents in the same episode
-    // get the same radius, center, and mode regardless of initialization order.
-    private static int sharedCircleEpisode = -1;
-    private static bool sharedCircleLocked = false;
-    private static bool sharedCircleSpawnOnly = false;
-    private static float sharedCircleRadius = 0f;
-    private static Vector3 sharedCircleCenter = Vector3.zero;
-    private static int sharedCircleInitCount = 0;
+    // Static shared circle state — keyed by world so each world's agent pair
+    // gets its own independent circle params regardless of initialization order.
+    private static Dictionary<int, int> sharedCircleEpisode = new Dictionary<int, int>();
+    private static Dictionary<int, bool> sharedCircleLocked = new Dictionary<int, bool>();
+    private static Dictionary<int, bool> sharedCircleSpawnOnly = new Dictionary<int, bool>();
+    private static Dictionary<int, float> sharedCircleRadius = new Dictionary<int, float>();
+    private static Dictionary<int, Vector3> sharedCircleCenter = new Dictionary<int, Vector3>();
+    private static Dictionary<int, int> sharedCircleInitCount = new Dictionary<int, int>();
 
     // Dummy enemy state — used when enemyAgent is null, consistent with CollectObservations
     private Vector3 dummyEnemyPos;
@@ -350,29 +350,31 @@ public class TestAgent : Agent
         sightRange = 912;
 
         // --- Circle modes: lock or spawn-in-circle ---
-        // Use static shared state so both agents get the same circle params
-        // regardless of which OnEpisodeBegin() runs first.
+        // Use static shared state keyed by world so each world's agent pair
+        // gets its own independent circle params regardless of initialization order.
+        int worldKey = shootScript.world;
         int thisEpisode = CompletedEpisodes;
-        if (thisEpisode != sharedCircleEpisode)
+        bool needsInit = !sharedCircleEpisode.ContainsKey(worldKey) || thisEpisode != sharedCircleEpisode[worldKey];
+        if (needsInit)
         {
-            // First agent this episode — generate shared circle params
-            sharedCircleEpisode = thisEpisode;
+            // First agent in this world this episode — generate shared circle params
+            sharedCircleEpisode[worldKey] = thisEpisode;
             float circleRoll = UnityEngine.Random.value;
-            sharedCircleLocked = circleRoll < CIRCLE_LOCK_CHANCE;
-            sharedCircleSpawnOnly = !sharedCircleLocked && circleRoll < CIRCLE_LOCK_CHANCE + CIRCLE_SPAWN_ONLY_CHANCE;
-            if (sharedCircleLocked || sharedCircleSpawnOnly)
+            sharedCircleLocked[worldKey] = circleRoll < CIRCLE_LOCK_CHANCE;
+            sharedCircleSpawnOnly[worldKey] = !sharedCircleLocked[worldKey] && circleRoll < CIRCLE_LOCK_CHANCE + CIRCLE_SPAWN_ONLY_CHANCE;
+            if (sharedCircleLocked[worldKey] || sharedCircleSpawnOnly[worldKey])
             {
-                sharedCircleRadius = UnityEngine.Random.Range(CIRCLE_RADIUS_MIN, CIRCLE_RADIUS_MAX);
-                sharedCircleCenter = new Vector3(CIRCLE_CENTER_X_LOCAL + shootScript.world * 200f, 0f, CIRCLE_CENTER_Z);
+                sharedCircleRadius[worldKey] = UnityEngine.Random.Range(CIRCLE_RADIUS_MIN, CIRCLE_RADIUS_MAX);
+                sharedCircleCenter[worldKey] = new Vector3(CIRCLE_CENTER_X_LOCAL + worldKey * 200f, 0f, CIRCLE_CENTER_Z);
             }
-            sharedCircleInitCount = 0;
+            sharedCircleInitCount[worldKey] = 0;
         }
-
-        circleLocked = sharedCircleLocked;
-        circleSpawnOnly = sharedCircleSpawnOnly;
-        circleRadius = sharedCircleRadius;
-        circleCenter = sharedCircleCenter;
-
+    
+        circleLocked = sharedCircleLocked[worldKey];
+        circleSpawnOnly = sharedCircleSpawnOnly[worldKey];
+        circleRadius = sharedCircleRadius[worldKey];
+        circleCenter = sharedCircleCenter[worldKey];
+    
         if (circleLocked || circleSpawnOnly)
         {
             // Spawn this agent at a random point inside the circle
@@ -456,7 +458,7 @@ public class TestAgent : Agent
                 // Continuous action normalized in [-1,1]
                 float a = actions.ContinuousActions[0];
                 //aimAdjustment = (1f - Mathf.Abs(a)) * 60f * Mathf.Sign(a);
-                aimAdjustment = a * 60f;
+                aimAdjustment = a * 30f;
                 aimAdjustment += UnityEngine.Random.Range(-1f, 1f);
             }
 
@@ -524,7 +526,7 @@ public class TestAgent : Agent
         {
             rel = nearestBullet.transform.position - transform.position;
             // AI MOVEMENT type shit
-            //SafeAddReward(-0.2f/(rel.magnitude * rel.magnitude + 1));
+            SafeAddReward(-0.05f/(rel.magnitude * rel.magnitude + 1));
             vel = shootScript.gameManager.visioning ? nearestBullet.GetComponent<soypro>().velocity.normalized : nearestBullet.GetComponent<bulletScript>().velocity.normalized;
             float speed = vel.magnitude;
 
