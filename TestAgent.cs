@@ -28,6 +28,7 @@ public class TestAgent : Agent
     public GameObject nearestBullet;
     private GameObject[] bullets;
     private GameObject nearest;
+    public BackBoneAgent backboneAgent; // CHANGE: require backbone agent
 
     private float behaviorTimer = 0f;
     private const float behaviorDuration = 30f;
@@ -196,6 +197,11 @@ public class TestAgent : Agent
     {
         dr = GetComponent<DecisionRequester>();
         bp = GetComponent<BehaviorParameters>();
+        // CHANGE: use the backbone agent here
+        backboneAgent = GetComponent<BackBoneAgent>();
+        if (backboneAgent == null)
+            backboneAgent = gameObject.AddComponent<BackBoneAgent>();
+        backboneAgent.testAgent = this;
 
         // --- Absolute heuristic override ---
         if (bp != null && bp.BehaviorType == BehaviorType.HeuristicOnly)
