@@ -329,11 +329,11 @@ public class TestAgent : Agent
         shootScript.Reset();
         if (gameObject.tag != "player") return;
         dr.enabled = !backboneControlled;
-    
+
         TestAgent a = this;
         shootScript.timer = Time.time + 40f;
         sightRange = 912;
-    
+
         // --- Circle modes: lock or spawn-in-circle ---
         // Use static shared state so both agents get the same circle params
         // regardless of which OnEpisodeBegin() runs first.
@@ -364,17 +364,17 @@ public class TestAgent : Agent
             Vector2 offset2D = UnityEngine.Random.insideUnitCircle * circleRadius;
             transform.position = new Vector3(circleCenter.x + offset2D.x, 0f, circleCenter.z + offset2D.y);
         }
-    
+
         // Normal backbone logic
         a.backboneControlled = UnityEngine.Random.value < 0.0f;
-    #if UNITY_EDITOR
+#if UNITY_EDITOR
         //a.backboneControlled = false;
-    #endif
+#endif
         if (enemyAgent != null && enemyAgent.GetComponent<BehaviorParameters>()?.BehaviorType == BehaviorType.HeuristicOnly)
         {
             a.backboneControlled = false;
         }
-    
+
         if (a.backboneControlled)
         {
             a.bp.BehaviorType = BehaviorType.HeuristicOnly;
@@ -383,14 +383,14 @@ public class TestAgent : Agent
         {
             a.bp.BehaviorType = BehaviorType.Default;
         }
-    
+
         // Reset behavior state
         a.state = UnityEngine.Random.Range(0, 10);
         originalPositionSaved = false;
     }
 
 
-
+    // MOVED
     private BackboneBehaviorType RandomNonAdvanceBehavior()
     {
         var values = Enum.GetValues(typeof(BackboneBehaviorType));
@@ -486,17 +486,17 @@ public class TestAgent : Agent
             relPos = GetEnemyPosition() - transform.position;
             sensor.AddObservation(relPos.x / 20f);
             sensor.AddObservation(relPos.z / 32f);
-/*             sensor.AddObservation(relPos.magnitude / 40f); */
+            /*             sensor.AddObservation(relPos.magnitude / 40f); */
 
             enemyVel = GetEnemyVelocity();
 
-/*             sensor.AddObservation(enemyVel.x);
-            sensor.AddObservation(enemyVel.z); */
+            /*             sensor.AddObservation(enemyVel.x);
+                        sensor.AddObservation(enemyVel.z); */
             //sensor.AddObservation(1);
 
             relDir = relPos.normalized;
-/*             sensor.AddObservation(Vector3.Dot(myVel, relDir));
-            sensor.AddObservation(Vector3.Cross(myVel, relDir).y); */
+            /*             sensor.AddObservation(Vector3.Dot(myVel, relDir));
+                        sensor.AddObservation(Vector3.Cross(myVel, relDir).y); */
         }
 
         nearestBullet = FindNearestBullet(20f);
@@ -527,7 +527,7 @@ public class TestAgent : Agent
 
         float normalizedHealth = shootScript.health / shootScript.maxHealth;
         sensor.AddObservation(Mathf.Clamp01(normalizedHealth));
-    
+
         //#if UNITY_EDITOR
         notes += "\nDistance to Enemy: " + Vector3.Distance(transform.position, GetEnemyPosition());
         notes += "\nSpeed: " + ((int)(moveScript.velocity.magnitude * 1000)) / 1000f;
@@ -656,6 +656,7 @@ $"\nAngle:{aim:F3}");
         cont[0] = Input.mousePosition.x / Screen.width * 2f - 1f;
     }
 
+    // MOVED
     private void ExecuteBackboneBehavior()
     {
         if (moveScript == null || shootScript == null) return;
@@ -717,6 +718,7 @@ $"\nAngle:{aim:F3}");
         AimAndShootAtEnemy();
     }
 
+    // MOVED
     private void MoveTowardEnemyWithOffset(float baseAngleOffset)
     {
         Vector3 toEnemy = (GetEnemyPosition() - transform.position).normalized;
@@ -725,6 +727,7 @@ $"\nAngle:{aim:F3}");
         moveScript.vertical = dir.z >= 0 ? 1 : -1;
     }
 
+    // MOVED
     private void MoveZigZag()
     {
         Vector3 toEnemy = (GetEnemyPosition() - transform.position).normalized;
@@ -734,6 +737,7 @@ $"\nAngle:{aim:F3}");
         moveScript.vertical = zigzagDirection.z >= 0 ? 1 : -1;
     }
 
+    // MOVED
     private void MoveStraightWithStutter()
     {
         Vector3 toEnemy = (GetEnemyPosition() - transform.position).normalized;
@@ -755,6 +759,7 @@ $"\nAngle:{aim:F3}");
         }
     }
 
+    // MOVED
     private void DoErraticTeleportBehavior()
     {
         erraticTimer += Time.fixedDeltaTime;
@@ -785,6 +790,7 @@ $"\nAngle:{aim:F3}");
         }
     }
 
+    // MOVED
     private void AimAndShootAtEnemy()
     {
         float baseAngle = Quaternion.LookRotation(GetEnemyPosition() - transform.position, Vector3.up).eulerAngles.y;
@@ -857,6 +863,7 @@ $"\nAngle:{aim:F3}");
     }
     */
 
+    // MOVED
     private void DoVanishAppearCycleBehavior()
     {
         if (moveScript == null || shootScript == null) return;
@@ -973,7 +980,7 @@ $"\nAngle:{aim:F3}");
     {
         if (!Application.isPlaying) return;
         if (!circleLocked && !circleSpawnOnly) return;
-    
+
         // Draw the circle on the XZ plane
         Gizmos.color = circleLocked
             ? new Color(1f, 0.3f, 0.3f, 0.6f)  // red = locked
