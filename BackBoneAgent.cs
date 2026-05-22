@@ -17,6 +17,23 @@ public class BackBoneAgent : MonoBehaviour
 {
     public TestAgent testAgent;
 
+    // CHANGE: moved from TestAgent because this enum is deterministic-brain state.
+    public enum BackboneBehaviorType
+    {
+        Strafe,
+        //ChargeAt,       // temporarily removed
+        //ChargeAway,     // temporarily removed
+        ZigZag,
+        StraightWithStutter,
+        //AdvanceUpMap,   // temporarily removed
+        ErraticTeleport,
+        VanishAppearCycle
+    }
+
+    // CHANGE: moved from TestAgent because the currently active deterministic behavior
+    // belongs to the deterministic brain, not the ML wrapper.
+    public BackboneBehaviorType activeBehavior;
+
     // a bunch of states that were there so yea
     private float behaviorTimer = 0f;
     private const float behaviorDuration = 30f;
@@ -57,11 +74,11 @@ public class BackBoneAgent : MonoBehaviour
     // From RandomNonAdvanceBehavior(), some more descriptive variables.
     // Just chooses which deterministic behavior to do
     // CHANGE: copied from TestAgent.RandomNonAdvanceBehavior().
-    private TestAgent.BackboneBehaviorType RandomNonAdvanceBehavior()
+    private BackboneBehaviorType RandomNonAdvanceBehavior()
     {
-        var behaviors = Enum.GetValues(typeof(TestAgent.BackboneBehaviorType));
-        List<TestAgent.BackboneBehaviorType> behavings = new List<TestAgent.BackboneBehaviorType>();
-        foreach (TestAgent.BackboneBehaviorType behavior in behaviors)
+        var behaviors = Enum.GetValues(typeof(BackboneBehaviorType));
+        List<BackboneBehaviorType> behavings = new List<BackboneBehaviorType>();
+        foreach (BackboneBehaviorType behavior in behaviors)
         {
             behavings.Add(behavior);
         }
@@ -253,7 +270,7 @@ public class BackBoneAgent : MonoBehaviour
                     testAgent.farDummy = true;
 
                     // pick a random regular play behavior for the reappear window
-                    testAgent.activeBehavior = RandomNonAdvanceBehavior();
+                    activeBehavior = RandomNonAdvanceBehavior();
                     behaviorTimer = 0f; // reset timer so sub-behavior runs cleanly
                 }
             }
@@ -279,7 +296,7 @@ public class BackBoneAgent : MonoBehaviour
             hybridTimer += Time.fixedDeltaTime;
             if (hybridTimer >= hybridInterval)
             {
-                testAgent.activeBehavior = RandomNonAdvanceBehavior();
+                activeBehavior = RandomNonAdvanceBehavior();
                 hybridTimer = 0f;
                 behaviorTimer = 0f;
                 if (testAgent.farDummy)
@@ -292,37 +309,37 @@ public class BackBoneAgent : MonoBehaviour
         else
         {
             behaviorTimer += Time.fixedDeltaTime;
-            if (behaviorTimer >= behaviorDuration || testAgent.activeBehavior == default(TestAgent.BackboneBehaviorType) && behaviorTimer == 0f)
+            if (behaviorTimer >= behaviorDuration || activeBehavior == default(BackboneBehaviorType) && behaviorTimer == 0f)
             {
                 if (UnityEngine.Random.value < 0.5f)
-                    testAgent.activeBehavior = TestAgent.BackboneBehaviorType.VanishAppearCycle;//(BackboneBehaviorType)rng.Next(Enum.GetNames(typeof(BackboneBehaviorType)).Length);
+                    activeBehavior = BackboneBehaviorType.VanishAppearCycle;//(BackboneBehaviorType)rng.Next(Enum.GetNames(typeof(BackboneBehaviorType)).Length);
                 else
-                    testAgent.activeBehavior = (TestAgent.BackboneBehaviorType)rng.Next(Enum.GetNames(typeof(TestAgent.BackboneBehaviorType)).Length);
+                    activeBehavior = (BackboneBehaviorType)rng.Next(Enum.GetNames(typeof(BackboneBehaviorType)).Length);
                 behaviorTimer = 0f;
             }
         }
 
-        switch (testAgent.activeBehavior)
+        switch (activeBehavior)
         {
             // ChargeAt, ChargeAway, AdvanceUpMap temporarily removed
 
-            case TestAgent.BackboneBehaviorType.Strafe:
+            case BackboneBehaviorType.Strafe:
                 MoveTowardEnemyWithOffset(90f);
                 break;
 
-            case TestAgent.BackboneBehaviorType.ZigZag:
+            case BackboneBehaviorType.ZigZag:
                 MoveZigZag();
                 break;
 
-            case TestAgent.BackboneBehaviorType.StraightWithStutter:
+            case BackboneBehaviorType.StraightWithStutter:
                 MoveStraightWithStutter();
                 break;
 
-            case TestAgent.BackboneBehaviorType.ErraticTeleport:
+            case BackboneBehaviorType.ErraticTeleport:
                 DoErraticTeleportBehavior();
                 break;
 
-            case TestAgent.BackboneBehaviorType.VanishAppearCycle:
+            case BackboneBehaviorType.VanishAppearCycle:
                 DoVanishAppearCycleBehavior();
                 return;
 

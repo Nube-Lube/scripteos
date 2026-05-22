@@ -173,19 +173,21 @@ public class TestAgent : Agent
     }
 
     public bool backboneControlled = false, usingBackbone = true;
-    public enum BackboneBehaviorType
-    {
-        Strafe,
-        //ChargeAt,       // temporarily removed
-        //ChargeAway,     // temporarily removed
-        ZigZag,
-        StraightWithStutter,
-        //AdvanceUpMap,   // temporarily removed
-        ErraticTeleport,
-        VanishAppearCycle
-    }
+    // MOVED 2
+    // public enum BackboneBehaviorType
+    // {
+    //     Strafe,
+    //     //ChargeAt,       // temporarily removed
+    //     //ChargeAway,     // temporarily removed
+    //     ZigZag,
+    //     StraightWithStutter,
+    //     //AdvanceUpMap,   // temporarily removed
+    //     ErraticTeleport,
+    //     VanishAppearCycle
+    // }
 
-    public BackboneBehaviorType activeBehavior;
+    // MOVED 2
+    // public BackboneBehaviorType activeBehavior;
 
     public bool hybridMode = false;
     // MOVED 2
