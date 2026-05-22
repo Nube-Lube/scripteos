@@ -310,7 +310,7 @@ public class shootScript : NetworkBehaviour
         if (isAI)
         {
             if (ammo < 3 && !isShooting)
-                ammo += 0.01f / reloadSpd;
+                ammo += 0.015f / reloadSpd;
             if (dashTick > 0)
             {
                 transform.position += transform.forward * dashSpd;
@@ -319,7 +319,7 @@ public class shootScript : NetworkBehaviour
         if (isLocalPlayer)
         {
             if (ammo < 3 && !isShooting)
-                ammo += 0.01f / reloadSpd;
+                ammo += 0.015f / reloadSpd;
             if (dashTick > 0)
             {
                 transform.position += transform.forward * dashSpd;
@@ -381,7 +381,7 @@ public class shootScript : NetworkBehaviour
                 // AI MOVEMENT
                 aiScript.SafeAddReward((float)(dotVelToEnemy / (Math.Pow(dist * 0.15, 8) + 1) * -0.1f)); //increase?
                 aiScript.SafeAddReward(-0.02f/(1 + (float)(Math.Pow(Math.E, distToSpawn)))); */
-                aiScript.SafeAddReward(-0.02f / (1 + (float)(Math.Pow(Math.E, distToSpawn))));
+                //aiScript.SafeAddReward(-0.02f / (1 + (float)(Math.Pow(Math.E, distToSpawn))));
             }
 
             if (isAI && aiTrainingMode)
