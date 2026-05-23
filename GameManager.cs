@@ -178,6 +178,7 @@ public class GameManager : NetworkBehaviour
     private Queue<GameObject> spawnpointPool = new Queue<GameObject>();
     [HideInInspector] public float lastSpawnpointZ = 0f; // z position of the most recent spawnpoint detection
 
+    // CHANGE: convert detections to world offset from bbox centers to represent actual motion
     private void FixedUpdate()
     {
         if (!visioning) return;
@@ -225,7 +226,8 @@ public class GameManager : NetworkBehaviour
         {
             if (box.label == 0)
             {
-                playerPos = new Vector2(box.bbox[0], box.bbox[1]);
+                // CHANGE:
+                playerPos = GetBoxCenter(box);
                 playerFound = true;
                 break;
             }
@@ -241,11 +243,8 @@ public class GameManager : NetworkBehaviour
                 targetPos = chained ? mainCharacter.transform.position : Vector3.zero;
             else if (playerFound)
             {
-                Vector3 offset = new Vector3(
-                    (box.bbox[0] - playerPos.x) * detectSize,
-                    0,
-                    (box.bbox[1] - playerPos.y) * detectSize * -1
-                );
+                // CHANGE
+                Vector3 offset = GetRelativeOffset(box, playerPos);
                 targetPos = chained ? mainCharacter.transform.position + offset : offset;
 
                 if (box.label == 2)
@@ -343,11 +342,8 @@ public class GameManager : NetworkBehaviour
 
             if (playerFound)
             {
-                Vector3 offset = new Vector3(
-                    ((box.bbox[0] + box.bbox[2])/2 - playerPos.x) * detectSize,
-                    0,
-                    ((box.bbox[1] + box.bbox[3])/2 - playerPos.y) * detectSize * -1
-                );
+                // CHANGE
+                Vector3 offset = GetRelativeOffset(box, playerPos);
                 targetPos = chained ? mainCharacter.transform.position + offset : offset;
             }
             else
@@ -394,11 +390,8 @@ public class GameManager : NetworkBehaviour
 
             if (playerFound)
             {
-                Vector3 offset = new Vector3(
-                    (box.bbox[0] - playerPos.x) * detectSize,
-                    0,
-                    (box.bbox[1] - playerPos.y) * detectSize * -1
-                );
+                // CHANGE
+                Vector3 offset = GetRelativeOffset(box, playerPos);
                 targetPos = chained ? mainCharacter.transform.position + offset : offset;
             }
             else
@@ -425,14 +418,30 @@ public class GameManager : NetworkBehaviour
         }
     }
 
+    // CHANGE: bbox centers as the location instead of the corner which can fluctuate
+    private static Vector2 GetBoxCenter(YOLOClient.BoundingBox box)
+    {
+        return new Vector2(
+            (box.bbox[0] + box.bbox[2]) * 0.5f,
+            (box.bbox[1] + box.bbox[3]) * 0.5f
+        );
+    }
+
+    // CHANGE: reusable center based pixel to world converter for anything
+    private Vector3 GetRelativeOffset(YOLOClient.BoundingBox box, Vector2 referenceCenter)
+    {
+        Vector2 boxCenter = GetBoxCenter(box);
+        return new Vector3(
+            (boxCenter.x - referenceCenter.x) * detectSize,
+            0,
+            (boxCenter.y - referenceCenter.y) * detectSize * -1
+        );
+    }
 
 
-    /// <summary>
-    /// Checks whether a detection of the given class label passes its custom
-    /// confidence threshold. Returns true when the threshold is -1 (disabled)
-    /// or when the list has no entry for that label, or when confidence is
-    /// above the threshold. Threshold values are 0-100 (percentage).
-    /// </summary>
+
+    /// checks if a detection passes its confidence level and returns true if threshold is disabled (-1)
+    /// or there is no entry for the label
     public bool PassesClassThreshold(int label, float confidence)
     {
         if (classConfidenceThresholds == null || label < 0 || label >= classConfidenceThresholds.Count)
