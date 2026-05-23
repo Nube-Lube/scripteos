@@ -20,13 +20,10 @@ public class YOLOClient : MonoBehaviour
     [SerializeField] private string serverIP = "127.0.0.1";
     [SerializeField] private int serverPort = 65432;
     [SerializeField] private float persistTime = 1f;
-    // CHANGE: smoothing options.
-    // TODO: Verify that this header is correct and options are visible
+    // CHANGE: smoothing variables
     [Header("Smoother")]
-    /// bounding box smoothing factor
-    [SerializeField] private float smoothingMulter = 0.2f;
-    /// snapping distance in pixels
-    [SerializeField] private float snapDist = 120f;
+    [SerializeField] private float posSmoothFactor = 0.2f;
+    [SerializeField] private float snapDistPx = 120f;
 
     [Header("Window Info")]
     public Vector2 windowSize; // current capture window size
@@ -75,7 +72,7 @@ public class YOLOClient : MonoBehaviour
         }
     }
 
-    // CHANGE: smooth tracked corner points and replace bbox for future code to use better coordinates
+    // CHANGE: smooth tracked boxes to simplify calculations later on
     private void HandleIncomingData(string json)
     {
         try
@@ -98,14 +95,12 @@ public class YOLOClient : MonoBehaviour
                     {
                         foreach (var box in packet.bboxes)
                         {
-                            // CHANGE: linger here
                             float duration = box.linger > 0 ? box.linger : persistTime;
                             var existing = currentBoundingBoxes.Find(b => b.id == box.id);
                             if (existing != null)
                             {
                                 existing.confidence = box.confidence;
                                 existing.label = box.label;
-                                // CHANGE: replace with smoothed bounding box
                                 existing.bbox = GetSmoothedBoundingBox(existing, box);
                                 existing.expireAt = Time.time + duration;
                             }
@@ -124,12 +119,10 @@ public class YOLOClient : MonoBehaviour
         }
     }
 
-    // CHANGE: smooth bbox function if the change is less than the snapping distance set above.
-    // If they move too much it is just accepted as teleportation
+    // CHANGE: smooth bbox around center except for large jumps, which is out of our jurisdiction
     private float[] GetSmoothedBoundingBox(TimedBoundingBox existing, BoundingBox incoming)
     {
         float[] dirtyBox = CloneBoundingBox(incoming.bbox);
-        // if does not have a label
         if (!ShouldSmoothLabel(incoming.label))
         {
             existing.smoothedAnchor = GetBoxCenter(dirtyBox);
@@ -144,26 +137,25 @@ public class YOLOClient : MonoBehaviour
             existing.hasSmoothedAnchor = true;
             return dirtyBox;
         }
-        // good place for optimization later? (distSq) This is safer for now
-        if (Vector2.Distance(existing.smoothedAnchor, dirtyAnchor) >= snapDist)
+        if (Vector2.Distance(existing.smoothedAnchor, dirtyAnchor) >= snapDistPx)
         {
             existing.smoothedAnchor = dirtyAnchor;
         }
         else
         {
-            existing.smoothedAnchor = Vector2.Lerp(existing.smoothedAnchor, dirtyAnchor, smoothingMulter);
+            existing.smoothedAnchor = Vector2.Lerp(existing.smoothedAnchor, dirtyAnchor, posSmoothFactor);
         }
 
         return RecenterBoundingBox(dirtyBox, existing.smoothedAnchor);
     }
 
-    // CHANGE: skip stuff without stable ids like bullets
+    // CHANGE: skip smoothing for unstable things like bullets (smooth bullets later)
     private bool ShouldSmoothLabel(int label)
     {
         return label != 1;
     }
 
-    // CHANGE: no need for comments if you just use damn function calls
+    // CHANGE: use bbox centers as they are less susceptible to height/width weirdness
     private static Vector2 GetBoxCenter(float[] bbox)
     {
         return new Vector2(
@@ -172,7 +164,7 @@ public class YOLOClient : MonoBehaviour
         );
     }
 
-    // CHANGE: set the bounding box to the smoothed box
+    // CHANGE: rebuild bbox around the smoothed center
     private static float[] RecenterBoundingBox(float[] bbox, Vector2 anchor)
     {
         float width = bbox[2] - bbox[0];
@@ -189,7 +181,7 @@ public class YOLOClient : MonoBehaviour
         };
     }
 
-    // CHANGE: functional way to clone the box without needing comments vbgrnuij nujig ew ewnoig
+    // CHANGE: clone bboxes to seperate them from the original dirty format
     private static float[] CloneBoundingBox(float[] bbox)
     {
         return new float[] { bbox[0], bbox[1], bbox[2], bbox[3] };
@@ -218,11 +210,11 @@ public class YOLOClient : MonoBehaviour
         public float linger = 1f; // default if Python didn't send
     }
 
-    // CHANGE: Store smoothing state alongside each detection so averaging persists across frames for the same tracked id.
+    // CHANGE: store smoothing state with each detection to preserve the averaging velocity across frames
     public class TimedBoundingBox : BoundingBox
     {
         public float expireAt;
-        // CHANGE: add smoothed functions to the bounding box
+        // CHANGE: check for smoothed anchors
         public Vector2 smoothedAnchor;
         public bool hasSmoothedAnchor;
 
@@ -233,7 +225,6 @@ public class YOLOClient : MonoBehaviour
             label = box.label;
             confidence = box.confidence;
             expireAt = expireTime;
-            // CHANGE: smooth box here
             smoothedAnchor = GetBoxCenter(bbox);
             hasSmoothedAnchor = true;
         }
