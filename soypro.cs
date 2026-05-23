@@ -8,12 +8,16 @@ using UnityEngine;
 public class soypro : MonoBehaviour
 {
     public Vector3 velocity;
+    // unsmoothed velocity is available for debug
+    public Vector3 rawVelocity;
     public Vector3 lastPos;
     public int updates;
     public float updateTime;
 
     [Tooltip("Use this delta time instead of Time.deltaTime for velocity calculation")]
     public float customDeltaTime = 0.05f; // default 20ms
+    // CHANGE: keep position estimates raw but at least motion looks less jittery
+    [SerializeField] private float velocitySmoothingFactor = 0.25f;
 
     void Start()
     {
@@ -22,26 +26,19 @@ public class soypro : MonoBehaviour
         updateTime = Time.time;
     }
 
+    // CHANGE: compute raw position but smooth velocity
     public void UpdatePosition(Vector3 newPos)
     {
         Vector3 delta = newPos - lastPos;
         float deltaTime = customDeltaTime;
+        // CHANGE
+        rawVelocity = delta.magnitude < 0.0001f ? Vector3.zero : delta / deltaTime;
 
-        if (delta.magnitude < 0.0001f)
-        {
-            velocity = Vector3.zero;
-        }
+        // CHANGE
+        if (updates == 0)
+            velocity = rawVelocity;
         else
-        {
-            // Compute velocity
-            velocity = delta / deltaTime;
-
-            // If magnitude exceeds 3, cap it while preserving direction
-/*            if (velocity.magnitude > 3f)
-            {
-                velocity = velocity.normalized * 3f;
-            }*/
-        }
+            velocity = Vector3.Lerp(velocity, rawVelocity, velocitySmoothingFactor);
 
         lastPos = newPos;
         updateTime = Time.time;
