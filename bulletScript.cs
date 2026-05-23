@@ -94,28 +94,6 @@ public class bulletScript : NetworkBehaviour
     {
         if (Time.time > lifeTime)
         {
-/*            if (typ == 5 && model.GetComponent<BoxCollider>().size.x == 0.5f)
-            {
-                GameObject newy;
-                newy = Instantiate(myShoot.projectile);
-                newy.transform.rotation = transform.rotation;
-                newy.transform.position = transform.position;
-                newy.transform.eulerAngles += Vector3.zero;
-                bulletScript bulScript = newy.GetComponent<bulletScript>();
-                bulScript.playerNum = playerNum;
-                bulScript.speed = gameManager.speed[6];
-                bulScript.damage = gameManager.damage[6];
-                bulScript.life = 2.9f;
-                bulScript.typ = 6;
-
-                bulScript.makeModel(gameManager.bulletModels[6]);
-            }*/
-            /*            if (myShoot.isAI)
-                            myShoot.gameObject.GetComponent<TestAgent>().AddReward(-0.006f);*/
-/*            if (willHit && myShoot.aiScript.enemyAgent != null)
-            {
-                myShoot.aiScript.enemyAgent.GetComponent<TestAgent>().SafeAddReward(0.01f); //strafe
-            }*/
             Destroy();
         }
     }
@@ -138,9 +116,6 @@ public class bulletScript : NetworkBehaviour
 
         // get enemy reference
         enemy = myShoot.aiScript.enemyAgent;
-
-        //enemy.GetComponent<TestAgent>()?.SafeAddReward(-0.001f / Vector3.Distance(transform.position, enemy.transform.position));
-        //myShoot.aiScript.SafeAddReward(0.001f / Vector3.Distance(transform.position, enemy.transform.position));
 
         bool hitPlayer = false;
         Collider hitCol = null;
@@ -203,11 +178,11 @@ public class bulletScript : NetworkBehaviour
                 if (myShoot.aiTrainingMode && Time.time > nextHit)
                 {
                     nextHit = Time.time + 0.5f;
-                    //myShoot.GetComponent<TestAgent>().SafeAddReward(0.1f);
-                    //other.GetComponent<TestAgent>().SafeAddReward(-0.1f);
+                    myShoot.GetComponent<TestAgent>().SafeAddReward(0.1f);
+                    other.GetComponent<TestAgent>().SafeAddReward(-0.2f);
                     myShoot.hitSomeone = true;
                     enemyScript.lastHitter = myPlayer;
-                    enemyScript.health -= 0 * (int)(dmg * (0.3 + UnityEngine.Random.value * 1f));
+                    enemyScript.health -= 1 * (int)(dmg * (0.3 + UnityEngine.Random.value * 1f));
                     StartCoroutine(DelayedDestroy(0.5f));
                 }
                 if (false && Time.time > nextHit)
@@ -216,8 +191,6 @@ public class bulletScript : NetworkBehaviour
                     {
                         if (myShoot.aiTrainingMode)
                         {
-                            //myShoot.GetComponent<TestAgent>().SafeAddReward(0.01f);
-                            //other.GetComponent<TestAgent>().SafeAddReward(-0.01f);
                             myShoot.hitSomeone = true;
                         }
                         if (gameManager.myPlayer != null)
