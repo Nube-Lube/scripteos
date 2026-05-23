@@ -47,8 +47,8 @@ public class TestAgent : Agent
     private const float CIRCLE_SPAWN_ONLY_CHANCE = 0.0f; // 25% chance: spawn in circle but free to leave
     private const float CIRCLE_CENTER_X_LOCAL = 10f; // local x within the world
     private const float CIRCLE_CENTER_Z = 16f;
-    private const float CIRCLE_RADIUS_MIN = 4f;
-    private const float CIRCLE_RADIUS_MAX = 5.5f;
+    private const float CIRCLE_RADIUS_MIN = 5f;
+    private const float CIRCLE_RADIUS_MAX = 15.5f;
 
     // Static shared circle state — keyed by world so each world's agent pair
     // gets its own independent circle params regardless of initialization order.
@@ -458,7 +458,7 @@ public class TestAgent : Agent
                 // Continuous action normalized in [-1,1]
                 float a = actions.ContinuousActions[0];
                 //aimAdjustment = (1f - Mathf.Abs(a)) * 60f * Mathf.Sign(a);
-                aimAdjustment = a * 30f;
+                aimAdjustment = a * 0f;
                 aimAdjustment += UnityEngine.Random.Range(-1f, 1f);
             }
 
@@ -533,17 +533,59 @@ public class TestAgent : Agent
             sensor.AddObservation(rel.z / 32f);
             sensor.AddObservation(vel.x);
             sensor.AddObservation(vel.z);
-            sensor.AddObservation(Vector3.Dot(vel.normalized, rel.normalized));
-            SafeAddReward((float)(Vector3.Dot(moveScript.smoothedVelocity.normalized, rel) / (Math.Pow(rel.magnitude * 1, 1) + 1) * 0.1f)); //increase?
-            if (moveScript.smoothedVelocity.magnitude < 0.6)
-                SafeAddReward(-0.1f);
+            sensor.AddObservation(rel.magnitude/32f);
+            
+            if (true)
+            {
+                Vector3 bulletVel = vel.normalized;
+                Vector3 myVel = moveScript.smoothedVelocity.normalized;
+
+                // +1 = moving WITH bullet
+                // -1 = moving AGAINST bullet
+                //  0 = perfect sidestep
+                float moveAlignment =
+                    Math.Abs(Vector3.Dot(myVel, bulletVel));
+                float posAlignment =
+                    Math.Abs(Vector3.Dot(rel.normalized, vel.normalized));
+
+                // reward perpendicular movement
+                float perpendicular =
+                    0 - Mathf.Abs(moveAlignment);
+
+                // punish moving into bullet trajectory
+                float towardBullet =
+                    Mathf.Max(0f, 0 - moveAlignment);
+
+                float proximity =
+                    1f / Mathf.Max(rel.magnitude, 0.5f);
+
+                SafeAddReward(perpendicular * proximity * posAlignment * 0.1f);
+                SafeAddReward(-towardBullet * proximity * posAlignment * 0.1f);
+
+                // observation:
+                // -1 = against bullet
+                //  0 = perpendicular
+                // +1 = with bullet
+                sensor.AddObservation(moveAlignment);
+                sensor.AddObservation(posAlignment);
+
+                notes +=
+                    $"\nBullet Move Alignment: {moveAlignment:F2}";
+                notes +=
+                    $"\nBullet Pos Alignment: {posAlignment:F2}";
+            }
+
+            if (moveScript.smoothedVelocity.magnitude < 0.4)
+                SafeAddReward(-0.02f);
             //SafeAddReward(0.03f/(rel.magnitude + 1));
             //sensor.AddObservation(1);
         }
         else
         {
             sensor.AddObservation(0f);
-            sensor.AddObservation(1f);
+            sensor.AddObservation(0f);
+            sensor.AddObservation(0f);
+            sensor.AddObservation(0f);
             sensor.AddObservation(0f);
             sensor.AddObservation(0f);
             sensor.AddObservation(0f);
