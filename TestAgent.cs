@@ -544,7 +544,7 @@ public class TestAgent : Agent
                 // -1 = moving AGAINST bullet
                 //  0 = perfect sidestep
                 float moveAlignment =
-                    Math.Abs(Vector3.Dot(myVel, bulletVel));
+                    Vector3.Dot(myVel, bulletVel);
                 float posAlignment =
                     Math.Abs(Vector3.Dot(rel.normalized, vel.normalized));
 
@@ -576,7 +576,7 @@ public class TestAgent : Agent
             }
 
             if (moveScript.smoothedVelocity.magnitude < 0.4)
-                SafeAddReward(-0.02f);
+                SafeAddReward(-0.00f);
             //SafeAddReward(0.03f/(rel.magnitude + 1));
             //sensor.AddObservation(1);
         }

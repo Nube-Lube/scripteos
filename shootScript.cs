@@ -468,7 +468,7 @@ public class shootScript : NetworkBehaviour
 
             ammo--;
             //aiScript.SafeAddReward(-0.05f);
-            //aiScript.SafeAddReward((11 - distToEnemy) / 10);
+            aiScript.SafeAddReward((11 - distToEnemy) / 10);
             isShooting = true;
             fireTime = Time.time;
             if (team == 1)
