@@ -92,8 +92,8 @@ public class BackBoneAgent : MonoBehaviour
         Vector3 toEnemy = (testAgent.GetEnemyPosition() - transform.position).normalized;
         Vector3 dir = Quaternion.Euler(0, baseAngleOffset + UnityEngine.Random.Range(-10f, 10f), 0) * toEnemy;
         // must be a bit more verbose now
-        testAgent.moveScript.horizontal = dir.x >= 0 ? 1 : -1;
-        testAgent.moveScript.vertical = dir.z >= 0 ? 1 : -1;
+        testAgent.moveScript.horizontal = dir.x >= 0 ? 1f : -1f;
+        testAgent.moveScript.vertical = dir.z >= 0 ? 1f : -1f;
     }
 
     /// Move towards the enemy but zigzag (improve documentation later)
@@ -103,8 +103,8 @@ public class BackBoneAgent : MonoBehaviour
         Vector3 toEnemy = (testAgent.GetEnemyPosition() - transform.position).normalized;
         if (behaviorTimer % 1.0f > 0.5f)
             zigzagDirection = Quaternion.Euler(0, 90 * (UnityEngine.Random.value > 0.5f ? 1 : -1) + UnityEngine.Random.Range(-10f, 10f), 0) * toEnemy;
-        testAgent.moveScript.horizontal = zigzagDirection.x >= 0 ? 1 : -1;
-        testAgent.moveScript.vertical = zigzagDirection.z >= 0 ? 1 : -1;
+        testAgent.moveScript.horizontal = zigzagDirection.x >= 0 ? 1f : -1f;
+        testAgent.moveScript.vertical = zigzagDirection.z >= 0 ? 1f : -1f;
     }
 
     // CHANGE: copied from TestAgent.MoveStraightWithStutter().
@@ -117,15 +117,15 @@ public class BackBoneAgent : MonoBehaviour
         {
             if (UnityEngine.Random.value < 0.3f)
             {
-                testAgent.moveScript.horizontal = 0;
-                testAgent.moveScript.vertical = 0;
+                testAgent.moveScript.horizontal = 0f;
+                testAgent.moveScript.vertical = 0f;
             }
             stutterCooldown = 0.5f;
         }
         else
         {
-            testAgent.moveScript.horizontal = dir.x >= 0 ? 1 : -1;
-            testAgent.moveScript.vertical = dir.z >= 0 ? 1 : -1;
+            testAgent.moveScript.horizontal = dir.x >= 0 ? 1f : -1f;
+            testAgent.moveScript.vertical = dir.z >= 0 ? 1f : -1f;
         }
     }
 
@@ -136,8 +136,8 @@ public class BackBoneAgent : MonoBehaviour
         erraticTimer += Time.fixedDeltaTime;
 
         // frantic movement
-        testAgent.moveScript.horizontal = UnityEngine.Random.Range(-2, 2);
-        testAgent.moveScript.vertical = UnityEngine.Random.Range(-2, 2);
+        testAgent.moveScript.horizontal = UnityEngine.Random.Range(-1f, 1f);
+        testAgent.moveScript.vertical = UnityEngine.Random.Range(-1f, 1f);
 
         // small jitter teleports
         if (erraticTimer >= nextTeleportTime)
@@ -253,8 +253,8 @@ public class BackBoneAgent : MonoBehaviour
             float baseZ = (testAgent.shootScript.team == 0) ? 72f : -40f;
             transform.position = new Vector3(transform.position.x, 0f, baseZ);
 
-            testAgent.moveScript.horizontal = 0;
-            testAgent.moveScript.vertical = 0;
+            testAgent.moveScript.horizontal = 0f;
+            testAgent.moveScript.vertical = 0f;
             testAgent.shooting = false;
         }
         else

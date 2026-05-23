@@ -87,7 +87,8 @@ public class BulletPool : MonoBehaviour
             bulletScriptComp.seeable = true;
             bulletScriptComp.willHit = false;
             bulletScriptComp.nextHit = 0f;
-            
+            bulletScriptComp.state = bulletScript.BulletState.Flying; // pool bullets are always Flying
+
             // Re-add to BulletList
             if (!BulletList.bullets.Contains(bulletScriptComp))
             {

@@ -764,16 +764,18 @@ public class GameManager : NetworkBehaviour
         if (AIControl)
         {
             TestAgent ai = mainCharacter.GetComponent<TestAgent>();
-
-            if (ai.vertical == 1) SimulateKeyDown(KeyCode.W);
-            if (ai.horizontal == -1) SimulateKeyDown(KeyCode.A);
-            if (ai.vertical == -1) SimulateKeyDown(KeyCode.S);
-            if (ai.horizontal == 1) SimulateKeyDown(KeyCode.D);
-
-            if (ai.vertical != 1) SimulateKeyUp(KeyCode.W);
-            if (ai.horizontal != -1) SimulateKeyUp(KeyCode.A);
-            if (ai.vertical != -1) SimulateKeyUp(KeyCode.S);
-            if (ai.horizontal != 1) SimulateKeyUp(KeyCode.D);
+    
+            // Continuous movement: use threshold to simulate key presses
+            float threshold = 0.1f;
+            if (ai.vertical > threshold) SimulateKeyDown(KeyCode.W);
+            if (ai.horizontal < -threshold) SimulateKeyDown(KeyCode.A);
+            if (ai.vertical < -threshold) SimulateKeyDown(KeyCode.S);
+            if (ai.horizontal > threshold) SimulateKeyDown(KeyCode.D);
+    
+            if (ai.vertical <= threshold) SimulateKeyUp(KeyCode.W);
+            if (ai.horizontal >= -threshold) SimulateKeyUp(KeyCode.A);
+            if (ai.vertical >= -threshold) SimulateKeyUp(KeyCode.S);
+            if (ai.horizontal <= threshold) SimulateKeyUp(KeyCode.D);
         }
     }
 

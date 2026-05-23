@@ -74,6 +74,10 @@ public class shootScript : NetworkBehaviour
     public CapsuleCollider col;
     private float resetTime;
 
+    // --- Persistent bullets: 3 per agent, never destroyed, only reused ---
+    public bulletScript[] persistentBullets = new bulletScript[3];
+    private bool persistentBulletsCreated = false;
+
     public shootScript()
     {
         effects = new SyncList<int>();
@@ -98,6 +102,7 @@ public class shootScript : NetworkBehaviour
         {
             aiScript = GetComponent<TestAgent>();
             GetComponent<TestAgent>().shootScript = this;
+            // Note: CreatePersistentBullets() moved to after gameManager is set
         }
         type = 1;
         firstGadget = true;
@@ -141,6 +146,11 @@ public class shootScript : NetworkBehaviour
         cam = GameObject.FindWithTag("camera").GetComponent<Camera>();
         aiTrainingMode = cam.GetComponentInParent<cameraScript>().aiTrainingMode;
         gameManager = GameObject.FindWithTag("GameManager").GetComponent<GameManager>();
+        // Create persistent bullets for AI agents (needs gameManager and type to be set first)
+        if (isAI)
+        {
+            CreatePersistentBullets();
+        }
         GameObject newModel = Instantiate(gameManager.brawlerModels[type], transform);
         GameObject weaponModel = Instantiate(gameManager.weaponModels[type], transform);
         newModel.GetComponent<modelScript>().movementScript = gameObject.GetComponent<movementScript>();
@@ -370,8 +380,9 @@ public class shootScript : NetworkBehaviour
                 }
                 /* if (dotVelToEnemy > 0.3f && dist > 11) */
                 //if (moveScript.smoothedVelocity.magnitude > 0.2) 
-                //    aiScript.SafeAddReward((dotVelToEnemy - 0.3f) * dist * 0.0001f);
-                //aiScript.SafeAddReward((float)(-0.02f * dotVelToEnemy/(Math.Pow(dist * 0.25, 3) + 1)));
+                //aiScript.SafeAddReward((dotVelToEnemy - 0.3f) * dist * 0.0001f);
+                aiScript.SafeAddReward((float)(dotVelToEnemy * Math.Min(0.2,  0.3 * Math.Pow(Math.E, 0.2 * (dist - 24)))));
+                aiScript.SafeAddReward((float)(-0.05f * dotVelToEnemy/(Math.Pow(dist * 0.25, 3) + 1)));
                 //aiScript.SafeAddReward(moveScript.velocity.x * toEnemy.x * toEnemy.x * toEnemy.x * 0.0004f);
                 // AI MOVEMENT
                 //aiScript.SafeAddReward((float)(dotVelToEnemy / (Math.Pow(dist * 0.15, 8) + 1) * -0.1f)); //increase?
@@ -468,7 +479,7 @@ public class shootScript : NetworkBehaviour
 
             ammo--;
             //aiScript.SafeAddReward(-0.05f);
-            aiScript.SafeAddReward((11 - distToEnemy) / 10);
+            aiScript.SafeAddReward((11 - distToEnemy) / 50);
             isShooting = true;
             fireTime = Time.time;
             if (team == 1)
@@ -873,8 +884,106 @@ public class shootScript : NetworkBehaviour
         StartCoroutine("superCoroutine");
     }
 
+    /// <summary>
+    /// Create 3 persistent bullet GameObjects for this agent.
+    /// They start in Idle state, stuck to the player.
+    /// </summary>
+    private void CreatePersistentBullets()
+    {
+        if (persistentBulletsCreated) return;
+        persistentBulletsCreated = true;
+
+        for (int i = 0; i < 3; i++)
+        {
+            // Instantiate as inactive so Start() doesn't run until we've set isPersistent
+            GameObject bulObj = Instantiate(projectile);
+            bulObj.SetActive(false);
+            bulletScript bulScript = bulObj.GetComponent<bulletScript>();
+            // Set persistent fields BEFORE activating (so Start() sees isPersistent=true)
+            bulScript.isPersistent = true;
+            bulScript.myPlayer = gameObject;
+            bulScript.myShoot = this;
+            bulScript.playerId = netId;
+            bulScript.playerNum = team;
+            bulScript.state = bulletScript.BulletState.Idle;
+            bulScript.seeable = false;
+            bulObj.transform.position = transform.position + Vector3.up * 0.5f;
+            persistentBullets[i] = bulScript;
+        
+            // Now activate — Start() will run and see isPersistent=true, skipping legacy init
+            bulObj.SetActive(true);
+        
+            // Model will be created in FirePersistentBullet with the correct bullet type.
+            // Idle bullets are visible but don't need a model — they just stick to the player position.
+        
+            // Remove from BulletList since it's idle (Start may have added it)
+            if (BulletList.bullets.Contains(bulScript))
+            {
+                BulletList.bullets.Remove(bulScript);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Find an idle persistent bullet and launch it.
+    /// Returns true if a bullet was fired, false if all are busy.
+    /// </summary>
+    private bool FirePersistentBullet(float x, float y, float dir, float life, int typ)
+    {
+        // Find an idle bullet
+        bulletScript idleBullet = null;
+        foreach (var bul in persistentBullets)
+        {
+            if (bul != null && bul.state == bulletScript.BulletState.Idle)
+            {
+                idleBullet = bul;
+                break;
+            }
+        }
+
+        if (idleBullet == null)
+        {
+            // All bullets are busy (flying/returning), can't fire
+            return false;
+        }
+
+        if (isLocalPlayer && typ == 1)
+            gameManager.shake(0.25f);
+
+        // Calculate launch position and direction
+        Vector3 launchPos = transform.position + transform.forward * y + transform.right * x + Vector3.up * 0.5f;
+        Quaternion launchRot = transform.rotation * Quaternion.Euler(0, dir, 0);
+        Vector3 launchDir = launchRot * Vector3.forward;
+
+        // Configure and launch the persistent bullet
+        idleBullet.myPlayer = gameObject;
+        idleBullet.myShoot = this;
+        idleBullet.playerId = netId;
+        idleBullet.playerNum = team;
+        idleBullet.typ = typ;
+        idleBullet.thrown = false;
+        // No audio for persistent AI bullets
+
+        // Make model if not already present
+        if (idleBullet.model == null)
+        {
+            idleBullet.makeModel(gameManager.bulletModels[typ]);
+        }
+        if (idleBullet.model != null) idleBullet.model.SetActive(true);
+
+        idleBullet.Launch(launchPos, launchDir, gameManager.speed[typ], gameManager.damage[typ], typ, life);
+        return true;
+    }
+
     private void Clone(float x, float y, float dir, float life, int typ)
     {
+        // For AI training mode, use persistent bullets
+        if (aiTrainingMode && isAI)
+        {
+            FirePersistentBullet(x, y, dir, life, typ);
+            return;
+        }
+
         if (isLocalPlayer && typ == 1)
             gameManager.shake(0.25f);
 
@@ -898,6 +1007,7 @@ public class shootScript : NetworkBehaviour
         bulScript.myPlayer = gameObject;
         bulScript.playerId = netId;
         bulScript.playerNum = team;
+        bulScript.state = bulletScript.BulletState.Flying; // ensure non-persistent bullet is Flying
         bulScript.speed = gameManager.speed[typ];
         bulScript.damage = gameManager.damage[typ];
         bulScript.life = life;
@@ -914,6 +1024,47 @@ public class shootScript : NetworkBehaviour
     }
     private void Clone(float x, float y, float dir, float life, int typ, bool thrown)
     {
+        // For AI training mode, use persistent bullets (thrown variant)
+        if (aiTrainingMode && isAI)
+        {
+            // Find an idle bullet
+            bulletScript idleBullet = null;
+            foreach (var bul in persistentBullets)
+            {
+                if (bul != null && bul.state == bulletScript.BulletState.Idle)
+                {
+                    idleBullet = bul;
+                    break;
+                }
+            }
+            if (idleBullet != null)
+            {
+                if (isLocalPlayer)
+                    if (typ == 1 || typ == 3)
+                        gameManager.shake(0.15f);
+
+                Vector3 launchPos = transform.position + transform.forward * y + transform.right * x + Vector3.up * 0.5f;
+                Quaternion launchRot = transform.rotation * Quaternion.Euler(0, dir, 0);
+                Vector3 launchDir = launchRot * Vector3.forward;
+
+                idleBullet.myPlayer = gameObject;
+                idleBullet.myShoot = this;
+                idleBullet.playerId = netId;
+                idleBullet.playerNum = team;
+                idleBullet.typ = typ;
+                idleBullet.thrown = true;
+                // No audio for persistent AI bullets
+            
+                if (idleBullet.model == null)
+                    idleBullet.makeModel(gameManager.bulletModels[typ]);
+                idleBullet.model.SetActive(true);
+
+                idleBullet.Launch(launchPos, launchDir, gameManager.speed[typ], gameManager.damage[typ], typ, life);
+                return;
+            }
+            return; // no idle bullet available
+        }
+
         if (isLocalPlayer)
             if (typ == 1 || typ == 3)
                 gameManager.shake(0.15f);
@@ -925,6 +1076,7 @@ public class shootScript : NetworkBehaviour
         bulScript.myPlayer = gameObject;
         bulScript.playerId = netId;
         bulScript.playerNum = team;
+        bulScript.state = bulletScript.BulletState.Flying; // ensure non-persistent bullet is Flying
         bulScript.speed = gameManager.speed[typ];
         bulScript.damage = gameManager.damage[typ];
         bulScript.life = life;
@@ -935,10 +1087,6 @@ public class shootScript : NetworkBehaviour
         bulScript.GetComponent<AudioSource>().volume = 3 / (Vector3.Distance(transform.position, gameManager.myPlayer.transform.position) + 3);
         bulScript.GetComponent<AudioSource>().Play();
         bulScript.makeModel(gameManager.bulletModels[typ]);
-        /*        if (typ == 0)
-                    bulScript.makeModel(bullet);
-                else
-                    bulScript.makeModel(superBullet);*/
     }
 
     private void Die()
@@ -961,7 +1109,18 @@ public class shootScript : NetworkBehaviour
             moveScript.move = Vector3.zero;
         }
         if (isAI)
+        {
             ammo = 3;
+            // Ensure persistent bullets exist and recall them all
+            CreatePersistentBullets();
+            foreach (var bul in persistentBullets)
+            {
+                if (bul != null)
+                {
+                    bul.Recall();
+                }
+            }
+        }
         if (aiTrainingMode)
         {
             /* float x = UnityEngine.Random.Range(5, 15);

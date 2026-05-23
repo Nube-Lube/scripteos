@@ -22,12 +22,14 @@ public class TestAgent : Agent
     public string notes;
     public bool shooting;
     public int state;
-    public int horizontal, vertical;
+    public float horizontal, vertical;
     public float aim;
     public float sightRange;
-    public GameObject nearestBullet;
-    private GameObject[] bullets;
-    private GameObject nearest;
+    // --- Persistent enemy bullet references ---
+    public bulletScript[] enemyBullets = new bulletScript[3]; // references to enemy's 3 persistent bullets
+    private bool enemyBulletsResolved = false;
+
+    public GameObject nearestBullet; // kept for notes/debugging
     public BackBoneAgent backboneAgent; // CHANGE: require backbone agent
 
     // MOVED 2
@@ -47,7 +49,7 @@ public class TestAgent : Agent
     private const float CIRCLE_SPAWN_ONLY_CHANCE = 0.0f; // 25% chance: spawn in circle but free to leave
     private const float CIRCLE_CENTER_X_LOCAL = 10f; // local x within the world
     private const float CIRCLE_CENTER_Z = 16f;
-    private const float CIRCLE_RADIUS_MIN = 5f;
+    private const float CIRCLE_RADIUS_MIN = 15f;
     private const float CIRCLE_RADIUS_MAX = 15.5f;
 
     // Static shared circle state — keyed by world so each world's agent pair
@@ -435,45 +437,45 @@ public class TestAgent : Agent
 
         if (shootScript != null && moveScript != null)
         {
-            // --- Movement ---
-            moveScript.horizontal = actions.DiscreteActions[0] - 1;
-            moveScript.vertical = actions.DiscreteActions[1] - 1;
-            horizontal = actions.DiscreteActions[0] - 1;
-            vertical = actions.DiscreteActions[1] - 1;
-            aim = actions.ContinuousActions[0];
-
+            // --- Movement (continuous: horizontal and vertical in [-1, 1]) ---
+            moveScript.horizontal = actions.ContinuousActions[0];
+            moveScript.vertical = actions.ContinuousActions[1];
+            horizontal = actions.ContinuousActions[0];
+            vertical = actions.ContinuousActions[1];
+            aim = actions.ContinuousActions[2];
+    
             // --- Shooting button ---
-            shooting = actions.DiscreteActions[2] == 1;
-
-
+            shooting = actions.DiscreteActions[0] == 1;
+    
+    
             // --- Compute base angle to enemy ---
             float baseAngle = Quaternion.LookRotation(GetEnemyPosition() - transform.position, Vector3.up).eulerAngles.y;
             float rotationOffset = (naughty ? 180f : 0f);
             float desiredAngle = baseAngle + rotationOffset;
-
-            // --- Apply continuous action[0] for ±30° adjustment ---
+    
+            // --- Apply continuous action[2] for aim adjustment ---
             aimAdjustment = 0f;
-            if (actions.ContinuousActions.Length > 0)
+            if (actions.ContinuousActions.Length > 2)
             {
                 // Continuous action normalized in [-1,1]
-                float a = actions.ContinuousActions[0];
+                float a = actions.ContinuousActions[2];
                 //aimAdjustment = (1f - Mathf.Abs(a)) * 60f * Mathf.Sign(a);
                 aimAdjustment = a * 0f;
                 aimAdjustment += UnityEngine.Random.Range(-1f, 1f);
             }
-
+    
             // --- Final angle accounting for team ---
             float passAngle = desiredAngle + aimAdjustment - (shootScript.team == 1 ? 180f : 0f);
             passAngle = Mathf.Repeat(passAngle, 360f);
-
-
+    
+    
             // --- Fire ---e
-            shootScript.AIFire(passAngle, /*Input.GetKey(KeyCode.Space) ? 1 : */actions.DiscreteActions[2], aimAdjustment);
+            shootScript.AIFire(passAngle, /*Input.GetKey(KeyCode.Space) ? 1 : */actions.DiscreteActions[0], aimAdjustment);
             // Add at the top of OnActionReceived, after reading actions
             float rawAction = 0f;
-            if (actions.ContinuousActions.Length > 0)
+            if (actions.ContinuousActions.Length > 2)
             {
-                rawAction = actions.ContinuousActions[0];
+                rawAction = actions.ContinuousActions[2];
             }
             float clampedActionValue = Mathf.Clamp(rawAction, -1f, 1f);
 
@@ -487,7 +489,7 @@ public class TestAgent : Agent
 
         if (backboneControlled)
         {
-            for (int i = 0; i < 11; i++)
+            for (int i = 0; i < 24; i++)
                 sensor.AddObservation(0f);
             return;
         }
@@ -520,75 +522,95 @@ public class TestAgent : Agent
                         sensor.AddObservation(Vector3.Cross(myVel, relDir).y); */
         }
 
-        nearestBullet = FindNearestBullet(20f);
-        sensor.AddObservation(nearestBullet ? 1 : 0);
-        if (nearestBullet != null)
+        // --- Resolve enemy bullet references from enemy's shootScript ---
+        ResolveEnemyBullets();
+    
+        // --- Observe all 3 enemy persistent bullets ---
+        const float bulletRewardConstant = 0.02f;
+        nearestBullet = null; // for notes
+        float nearestBulletDist = float.MaxValue;
+    
+        for (int i = 0; i < 3; i++)
         {
-            rel = transform.position - nearestBullet.transform.position;
-            // AI MOVEMENT type shit
-            vel = shootScript.gameManager.visioning ? nearestBullet.GetComponent<soypro>().velocity.normalized : nearestBullet.GetComponent<bulletScript>().velocity.normalized;
-            float speed = vel.magnitude;
-
-            sensor.AddObservation(rel.x / 20f);
-            sensor.AddObservation(rel.z / 32f);
-            sensor.AddObservation(vel.x);
-            sensor.AddObservation(vel.z);
-            sensor.AddObservation(rel.magnitude/32f);
-            
-            if (true)
+            bulletScript bul = enemyBullets[i];
+            if (bul != null && (bul.state == bulletScript.BulletState.Flying || bul.state == bulletScript.BulletState.Stuck || bul.state == bulletScript.BulletState.Returning))
             {
-                Vector3 bulletVel = vel.normalized;
-                Vector3 myVel = moveScript.smoothedVelocity.normalized;
-
-                // +1 = moving WITH bullet
-                // -1 = moving AGAINST bullet
-                //  0 = perfect sidestep
-                float moveAlignment =
-                    Vector3.Dot(myVel, bulletVel);
-                float posAlignment =
-                    Math.Abs(Vector3.Dot(rel.normalized, vel.normalized));
-
-                // reward perpendicular movement
-                float perpendicular =
-                    0 - Mathf.Abs(moveAlignment);
-
-                // punish moving into bullet trajectory
-                float towardBullet =
-                    Mathf.Max(0f, 0 - moveAlignment);
-
-                float proximity =
-                    1f / Mathf.Max(rel.magnitude, 0.5f);
-
-                SafeAddReward(perpendicular * proximity * posAlignment * 0.1f);
-                SafeAddReward(-towardBullet * proximity * posAlignment * 0.1f);
-
-                // observation:
-                // -1 = against bullet
-                //  0 = perpendicular
-                // +1 = with bullet
-                sensor.AddObservation(moveAlignment);
-                sensor.AddObservation(posAlignment);
-
-                notes +=
-                    $"\nBullet Move Alignment: {moveAlignment:F2}";
-                notes +=
-                    $"\nBullet Pos Alignment: {posAlignment:F2}";
+                rel = transform.position - bul.transform.position;
+                Vector3 bulletVel = bul.velocity.normalized;
+    
+                // Observations for this bullet
+                sensor.AddObservation(1f); // bullet exists and is active
+                sensor.AddObservation(rel.x / 20f);
+                sensor.AddObservation(rel.z / 32f);
+                sensor.AddObservation(bulletVel.x);
+                sensor.AddObservation(bulletVel.z);
+                sensor.AddObservation(rel.magnitude / 32f);
+    
+                // Reward: raycast prediction — punish the agent for being close to the
+                // bullet's trajectory line, weighted by how soon the bullet reaches the
+                // closest point on that line. The "raycast" is a straight line from the
+                // bullet's current position along its velocity (no bounce prediction).
+                Vector3 bulletPos = bul.transform.position;
+                Vector3 bulletDir = bulletVel; // already normalized
+                Vector3 bulletToAgent = transform.position - bulletPos;
+                bulletToAgent.y = 0f;
+    
+                // Project agent position onto the bullet's ray (parameter t along the ray)
+                float t = Vector3.Dot(bulletToAgent, bulletDir);
+    
+                // Only consider the forward direction of the ray (t > 0 means the bullet
+                // is heading toward the agent's perpendicular foot)
+                if (t > 0f)
+                {
+                    // Closest point on the ray to the agent
+                    Vector3 closestPoint = bulletPos + bulletDir * t;
+                    Vector3 agentToClosest = closestPoint - transform.position;
+                    agentToClosest.y = 0f;
+                    float perpDist = agentToClosest.magnitude;
+    
+                    // Time factor: how soon the bullet reaches the closest point.
+                    // Use the bullet's actual speed (velocity magnitude, not normalized).
+                    float bulletSpeed = bul.velocity.magnitude;
+                    float timeToReach = (bulletSpeed > 0.0001f) ? t / bulletSpeed : 999f;
+    
+                    // Proximity: inverse perpendicular distance (closer = more dangerous)
+                    // Capped to avoid division-by-zero or extreme values
+                    float perpProximity = 1f / Mathf.Max(perpDist, 0.5f);
+    
+                    // Time weight: bullets arriving soon are more dangerous than far-future ones.
+                    // Exponential decay so distant-future threats fade out smoothly.
+                    float timeWeight = 1f / (1f + timeToReach * 2f);
+    
+                    // Punish proportional to proximity × time urgency
+                    SafeAddReward(-perpProximity * timeWeight * bulletRewardConstant);
+                }
+                // If t <= 0, the bullet is moving away from the agent — no reward/punishment
+    
+                // Additional punishment: proximity to the bullet itself (distance squared)
+                // Closer bullets are more dangerous — punish inversely proportional to dist²
+                float distSq = rel.sqrMagnitude;
+                float distSqProximity = 2f / Mathf.Max(distSq, 0.25f); // cap to avoid extreme values
+                SafeAddReward(-distSqProximity * bulletRewardConstant);
+    
+                // Track nearest for notes
+                if (rel.magnitude < nearestBulletDist)
+                {
+                    nearestBulletDist = rel.magnitude;
+                    nearestBullet = bul.gameObject;
+                }
+    
+                notes += $"\nBullet[{i}] relDist: {rel.magnitude:F2}";
             }
-
-            if (moveScript.smoothedVelocity.magnitude < 0.4)
-                SafeAddReward(-0.00f);
-            //SafeAddReward(0.03f/(rel.magnitude + 1));
-            //sensor.AddObservation(1);
-        }
-        else
-        {
-            sensor.AddObservation(0f);
-            sensor.AddObservation(0f);
-            sensor.AddObservation(0f);
-            sensor.AddObservation(0f);
-            sensor.AddObservation(0f);
-            sensor.AddObservation(0f);
-            sensor.AddObservation(0f);
+            else
+            {
+                // No active bullet in this slot — pad observations with zeros
+                sensor.AddObservation(0f); // exists
+                sensor.AddObservation(0f); // rel.x
+                sensor.AddObservation(0f); // rel.z
+                sensor.AddObservation(0f); // vel.x
+                sensor.AddObservation(0f); // vel.z
+                sensor.AddObservation(0f); // dist
+            }
         }
 
         float normalizedHealth = shootScript.health / shootScript.maxHealth;
@@ -609,7 +631,7 @@ public class TestAgent : Agent
 $"\nMove(H:{horizontal}, V:{vertical}), " +
 $"\nShoot:{shooting}, " +
 $"\nAngle:{aim:F3}");
-        notes += nearestBullet != null ? $"\nNearest Bullet at {rel.magnitude:F2} units" : "\nNo Bullet";
+        notes += nearestBullet != null ? $"\nNearest Bullet at {nearestBulletDist:F2} units" : "\nNo Active Bullets";
         if (backboneControlled)
             notes += "\nMIND CONTROLLED";
         if (circleLocked) notes += $"\nCIRCLE LOCKED (r={circleRadius:F1})";
@@ -618,108 +640,48 @@ $"\nAngle:{aim:F3}");
     }
 
 
-    private GameObject FindNearestBullet(float radius)
+    /// <summary>
+    /// Resolve references to the enemy agent's 3 persistent bullets.
+    /// Called once per CollectObservations, but only does the expensive lookup once
+    /// (re-resolves if enemy changes or references become stale).
+    /// </summary>
+    private void ResolveEnemyBullets()
     {
-        if (shootScript.gameManager && shootScript.gameManager.visioning)
+        // Try to resolve from enemyAgent's shootScript
+        if (enemyAgent != null)
         {
-            // Cache bullet objects for visioning mode
-            if (bullets == null || Time.frameCount % 10 == 0) // Refresh every 10 frames
+            shootScript enemyShoot = enemyAgent.GetComponent<shootScript>();
+            if (enemyShoot != null && enemyShoot.persistentBullets != null)
             {
-                bullets = GameObject.FindGameObjectsWithTag(
-                    "detectile"
-                );
-            }
-
-            nearest = null;
-            float minDistSqr = radius * radius;
-            float radiusSqr = radius * radius;
-
-            foreach (GameObject b in bullets)
-            {
-                if (b == null) continue;
-
-                // Fast distance check using squared magnitude
-                float distSqr = (b.transform.position - transform.position).sqrMagnitude;
-                if (distSqr > radiusSqr) continue; // Early exit if outside radius
-
-                //bulletScript bs = b.GetComponent<bulletScript>();
-                //if (bs == null || bs.playerId == agentIdentity.id || !bs.seeable) continue;
-
-                if (distSqr < minDistSqr)
+                for (int i = 0; i < 3; i++)
                 {
-                    minDistSqr = distSqr;
-                    nearest = b;
+                    enemyBullets[i] = enemyShoot.persistentBullets[i];
                 }
-            }
-
-            return nearest;
-        }
-        else
-        {
-            nearest = null;
-            float minDistSqr = radius * radius;
-            float radiusSqr = radius * radius;
-
-            // Use BulletList which is already maintained
-            foreach (bulletScript bs in BulletList.bullets)
-            {
-                if (!((bs && bs.myShoot) && ((bs.myShoot.team != shootScript.team) && (bs.myShoot.world == shootScript.world)))) continue;
-
-                float distSqr = (bs.transform.position - transform.position).sqrMagnitude;
-                if (distSqr > radiusSqr) continue; // Early exit if outside radius
-
-                if (distSqr < minDistSqr)
-                {
-                    minDistSqr = distSqr;
-                    nearest = bs.gameObject;
-                }
-            }
-
-            return nearest;
-        }
-    }
-
-    private GameObject[] FindNearestBullets(float radius, int n)
-    {
-        GameObject[] bullets = GameObject.FindGameObjectsWithTag(
-            shootScript.gameManager.visioning ? "detectile" : "projectile"
-        );
-
-        List<GameObject> nearest = new List<GameObject>();
-
-        for (int i = 0; i < n; i++)
-        {
-            float minDistSqr = radius * radius;
-            foreach (GameObject b in bullets)
-            {
-                if (b == null) continue;
-                bulletScript bs = b.GetComponent<bulletScript>();
-                if (bs == null || bs.playerNum == agentIdentity.netId) continue;
-
-                float distSqr = (b.transform.position - transform.position).sqrMagnitude;
-                if (distSqr < minDistSqr && !nearest.Contains(b))
-                {
-                    minDistSqr = distSqr;
-                    if (nearest.Count >= i) nearest.Add(b);
-                    else nearest[i] = b;
-
-                }
+                enemyBulletsResolved = true;
+                return;
             }
         }
 
-        return nearest.ToArray();
+        // Enemy not available — clear references
+        if (enemyBulletsResolved)
+        {
+            for (int i = 0; i < 3; i++)
+                enemyBullets[i] = null;
+            enemyBulletsResolved = false;
+        }
     }
 
     public override void Heuristic(in ActionBuffers actionsOut)
     {
         var discrete = actionsOut.DiscreteActions;
         var cont = actionsOut.ContinuousActions;
-        float moveX = Input.GetAxis("Horizontal");
-        float moveZ = Input.GetAxis("Vertical");
-        discrete[0] = moveX < -0.1f ? 0 : (moveX > 0.1f ? 2 : 1);
-        discrete[1] = moveZ < -0.1f ? 0 : (moveZ > 0.1f ? 2 : 1);
-        discrete[2] = Input.GetMouseButton(0) ? 1 : 0;
-        cont[0] = Input.mousePosition.x / Screen.width * 2f - 1f;
+        // Continuous movement: horizontal and vertical in [-1, 1]
+        cont[0] = Input.GetAxis("Horizontal");  // left/right
+        cont[1] = Input.GetAxis("Vertical");    // down/up
+        // Continuous aim adjustment
+        cont[2] = Input.mousePosition.x / Screen.width * 2f - 1f;
+        // Discrete shoot
+        discrete[0] = Input.GetMouseButton(0) ? 1 : 0;
     }
 
     // MOVED
