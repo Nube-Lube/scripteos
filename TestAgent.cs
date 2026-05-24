@@ -40,26 +40,6 @@ public class TestAgent : Agent
     private Vector3 relPos, relDir, enemyVel, myVel, rel, vel;
     public bool farDummy = false;
 
-    // Circle modes — random chance per episode to either lock or spawn agents in a circle
-    public bool circleLocked = false; // agents are confined to the circle
-    public bool circleSpawnOnly = false; // agents spawn in the circle but can leave
-    public Vector3 circleCenter; // world-space center (accounts for world offset)
-    public float circleRadius;
-    private const float CIRCLE_LOCK_CHANCE = 1.00f; // 25% chance: locked inside circle
-    private const float CIRCLE_SPAWN_ONLY_CHANCE = 0.0f; // 25% chance: spawn in circle but free to leave
-    private const float CIRCLE_CENTER_X_LOCAL = 10f; // local x within the world
-    private const float CIRCLE_CENTER_Z = 16f;
-    private const float CIRCLE_RADIUS_MIN = 15f;
-    private const float CIRCLE_RADIUS_MAX = 15.5f;
-
-    // Static shared circle state — keyed by world so each world's agent pair
-    // gets its own independent circle params regardless of initialization order.
-    private static Dictionary<int, int> sharedCircleEpisode = new Dictionary<int, int>();
-    private static Dictionary<int, bool> sharedCircleLocked = new Dictionary<int, bool>();
-    private static Dictionary<int, bool> sharedCircleSpawnOnly = new Dictionary<int, bool>();
-    private static Dictionary<int, float> sharedCircleRadius = new Dictionary<int, float>();
-    private static Dictionary<int, Vector3> sharedCircleCenter = new Dictionary<int, Vector3>();
-    private static Dictionary<int, int> sharedCircleInitCount = new Dictionary<int, int>();
 
     // Dummy enemy state — used when enemyAgent is null, consistent with CollectObservations
     private Vector3 dummyEnemyPos;
@@ -351,39 +331,6 @@ public class TestAgent : Agent
         shootScript.timer = Time.time + 40f;
         sightRange = 912;
 
-        // --- Circle modes: lock or spawn-in-circle ---
-        // Use static shared state keyed by world so each world's agent pair
-        // gets its own independent circle params regardless of initialization order.
-        int worldKey = shootScript.world;
-        int thisEpisode = CompletedEpisodes;
-        bool needsInit = !sharedCircleEpisode.ContainsKey(worldKey) || thisEpisode != sharedCircleEpisode[worldKey];
-        if (needsInit)
-        {
-            // First agent in this world this episode — generate shared circle params
-            sharedCircleEpisode[worldKey] = thisEpisode;
-            float circleRoll = UnityEngine.Random.value;
-            sharedCircleLocked[worldKey] = circleRoll < CIRCLE_LOCK_CHANCE;
-            sharedCircleSpawnOnly[worldKey] = !sharedCircleLocked[worldKey] && circleRoll < CIRCLE_LOCK_CHANCE + CIRCLE_SPAWN_ONLY_CHANCE;
-            if (sharedCircleLocked[worldKey] || sharedCircleSpawnOnly[worldKey])
-            {
-                sharedCircleRadius[worldKey] = UnityEngine.Random.Range(CIRCLE_RADIUS_MIN, CIRCLE_RADIUS_MAX);
-                sharedCircleCenter[worldKey] = new Vector3(CIRCLE_CENTER_X_LOCAL + worldKey * 200f, 0f, CIRCLE_CENTER_Z);
-            }
-            sharedCircleInitCount[worldKey] = 0;
-        }
-    
-        circleLocked = sharedCircleLocked[worldKey];
-        circleSpawnOnly = sharedCircleSpawnOnly[worldKey];
-        circleRadius = sharedCircleRadius[worldKey];
-        circleCenter = sharedCircleCenter[worldKey];
-    
-        if (circleLocked || circleSpawnOnly)
-        {
-            // Spawn this agent at a random point inside the circle
-            Vector2 offset2D = UnityEngine.Random.insideUnitCircle * circleRadius;
-            transform.position = new Vector3(circleCenter.x + offset2D.x, 0f, circleCenter.z + offset2D.y);
-        }
-
         // Normal backbone logic
         a.backboneControlled = UnityEngine.Random.value < 0.0f;
 #if UNITY_EDITOR
@@ -502,7 +449,7 @@ public class TestAgent : Agent
         sensor.AddObservation(shootScript.ammo / 3f); // ammo
         /*         sensor.AddObservation(transform.forward.x);
                 sensor.AddObservation(transform.forward.z); */
-        /*         sensor.AddObservation(shootScript.distToSpawn / 100); // NEW - spawnpoint tracking */
+        sensor.AddObservation(shootScript.distToSpawn / 100); // NEW - spawnpoint tracking */
 
         if (true)
         {
@@ -634,8 +581,6 @@ $"\nAngle:{aim:F3}");
         notes += nearestBullet != null ? $"\nNearest Bullet at {nearestBulletDist:F2} units" : "\nNo Active Bullets";
         if (backboneControlled)
             notes += "\nMIND CONTROLLED";
-        if (circleLocked) notes += $"\nCIRCLE LOCKED (r={circleRadius:F1})";
-        if (circleSpawnOnly) notes += $"\nCIRCLE SPAWN (r={circleRadius:F1})";
         //#endif
     }
 
@@ -1005,33 +950,5 @@ $"\nAngle:{aim:F3}");
         DrawKey("D", dRect, dPressed);
     }*/
 
-#if UNITY_EDITOR
-    private void OnDrawGizmos()
-    {
-        if (!Application.isPlaying) return;
-        if (!circleLocked && !circleSpawnOnly) return;
-
-        // Draw the circle on the XZ plane
-        Gizmos.color = circleLocked
-            ? new Color(1f, 0.3f, 0.3f, 0.6f)  // red = locked
-            : new Color(0.3f, 0.6f, 1f, 0.4f);  // blue = spawn-only
-        Vector3 center = new Vector3(circleCenter.x, 0.1f, circleCenter.z);
-
-        // Draw circle as line segments
-        int segments = 64;
-        for (int i = 0; i < segments; i++)
-        {
-            float angle1 = (i / (float)segments) * Mathf.PI * 2f;
-            float angle2 = ((i + 1) / (float)segments) * Mathf.PI * 2f;
-            Vector3 p1 = center + new Vector3(Mathf.Cos(angle1) * circleRadius, 0f, Mathf.Sin(angle1) * circleRadius);
-            Vector3 p2 = center + new Vector3(Mathf.Cos(angle2) * circleRadius, 0f, Mathf.Sin(angle2) * circleRadius);
-            Gizmos.DrawLine(p1, p2);
-        }
-
-        // Draw center marker
-        Gizmos.color = Color.red;
-        Gizmos.DrawWireSphere(center, 0.3f);
-    }
-#endif
 
 }

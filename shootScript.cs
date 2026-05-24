@@ -381,12 +381,11 @@ public class shootScript : NetworkBehaviour
                 /* if (dotVelToEnemy > 0.3f && dist > 11) */
                 //if (moveScript.smoothedVelocity.magnitude > 0.2) 
                 //aiScript.SafeAddReward((dotVelToEnemy - 0.3f) * dist * 0.0001f);
-                aiScript.SafeAddReward((float)(dotVelToEnemy * Math.Min(0.2,  0.3 * Math.Pow(Math.E, 0.2 * (dist - 24)))));
-                aiScript.SafeAddReward((float)(-0.05f * dotVelToEnemy/(Math.Pow(dist * 0.25, 3) + 1)));
-                //aiScript.SafeAddReward(moveScript.velocity.x * toEnemy.x * toEnemy.x * toEnemy.x * 0.0004f);
+                aiScript.SafeAddReward((float)(dotVelToEnemy * Math.Min(0.05,  0.08 * Math.Pow(Math.E, 0.1 * (dist - 30)))));
+                aiScript.SafeAddReward((float)(-0.05f * dotVelToEnemy/(Math.Pow(dist * 0.18, 3) + 1)));
+                aiScript.SafeAddReward(moveScript.velocity.x * toEnemy.x * toEnemy.x * toEnemy.x * 0.0002f);
                 // AI MOVEMENT
-                //aiScript.SafeAddReward((float)(dotVelToEnemy / (Math.Pow(dist * 0.15, 8) + 1) * -0.1f)); //increase?
-                //aiScript.SafeAddReward(-0.02f/(1 + (float)(Math.Pow(Math.E, distToSpawn)))); 
+                aiScript.SafeAddReward(-0.04f/(1 + (float)(Math.Pow(Math.E, distToSpawn)))); 
                 //aiScript.SafeAddReward(-0.02f / (1 + (float)(Math.Pow(Math.E, distToSpawn))));
                 //aiScript.SafeAddReward(dotVelToEnemy * -0.02f);
             }
@@ -479,7 +478,7 @@ public class shootScript : NetworkBehaviour
 
             ammo--;
             //aiScript.SafeAddReward(-0.05f);
-            aiScript.SafeAddReward((11 - distToEnemy) / 50);
+            aiScript.SafeAddReward((11 - distToEnemy) / 20);
             isShooting = true;
             fireTime = Time.time;
             if (team == 1)

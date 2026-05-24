@@ -349,8 +349,8 @@ public class bulletScript : NetworkBehaviour
                 if (myShoot != null && myShoot.aiTrainingMode && Time.time > nextHit)
                 {
                     nextHit = Time.time + 0.5f;
-                    myShoot.GetComponent<TestAgent>().SafeAddReward(0.1f);
-                    other.GetComponent<TestAgent>().SafeAddReward(-0.2f);
+                    //myShoot.GetComponent<TestAgent>().SafeAddReward(0.1f);
+                    other.GetComponent<TestAgent>().SafeAddReward(-0.1f);
                     myShoot.hitSomeone = true;
                     enemyScript.lastHitter = myPlayer;
                     enemyScript.health -= 1 * (int)(dmg * 0.01 * (0.3 + UnityEngine.Random.value * 1f));
