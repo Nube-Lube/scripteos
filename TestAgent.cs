@@ -406,9 +406,9 @@ public class TestAgent : Agent
             {
                 // Continuous action normalized in [-1,1]
                 float a = actions.ContinuousActions[2];
-                //aimAdjustment = (1f - Mathf.Abs(a)) * 60f * Mathf.Sign(a);
-                aimAdjustment = a * 0f;
-                aimAdjustment += UnityEngine.Random.Range(-1f, 1f);
+                //aimAdjustment = (1f - Mathf.Abs(a)) * 15f * Mathf.Sign(a);
+                aimAdjustment = a * 30f;
+                //aimAdjustment += UnityEngine.Random.Range(-1f, 1f);
             }
     
             // --- Final angle accounting for team ---

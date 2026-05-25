@@ -97,7 +97,7 @@ public class shootScript : NetworkBehaviour
             GetComponent<Rigidbody>().mass = 1;
         }
         lastDistToZone = 16;
-        timer = 40;
+        timer = 120;
         if (isAI)
         {
             aiScript = GetComponent<TestAgent>();
@@ -278,7 +278,7 @@ public class shootScript : NetworkBehaviour
                 Reset();
                 aiScript.EndEpisode();
                 aiScript.enemyAgent.GetComponent<TestAgent>()?.EndEpisode();
-                timer = Time.time + 40f;
+                timer = Time.time + 120f;
             }
             if (aiTrainingMode || gameManager.visioning)
             {
@@ -386,6 +386,7 @@ public class shootScript : NetworkBehaviour
                 aiScript.SafeAddReward(moveScript.velocity.x * toEnemy.x * toEnemy.x * toEnemy.x * 0.0002f);
                 // AI MOVEMENT
                 aiScript.SafeAddReward(-0.04f/(1 + (float)(Math.Pow(Math.E, distToSpawn)))); 
+                aiScript.SafeAddReward(-0.04f/(1 + (float)(Math.Pow(Math.E, 25 - distToSpawn)))); 
                 //aiScript.SafeAddReward(-0.02f / (1 + (float)(Math.Pow(Math.E, distToSpawn))));
                 //aiScript.SafeAddReward(dotVelToEnemy * -0.02f);
             }
@@ -410,7 +411,7 @@ public class shootScript : NetworkBehaviour
                         shooterAgent.EndEpisode();
                         aiScript.EndEpisode();
 
-                        timer = Time.time + 40f;
+                        timer = Time.time + 120f;
                         shooter.timer = timer;
                     }
                 }

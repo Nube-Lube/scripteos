@@ -38,7 +38,7 @@ public class bulletScript : NetworkBehaviour
     public bool isPersistent = false; // true = this is one of the 3 persistent bullets for an AI agent
     
     // --- Boomerang return fields ---
-    public float returnSpeed = 0.08f; // speed when returning to owner
+    public float returnSpeed = 0.16f; // speed when returning to owner
     
     // --- Stuck state fields (bullet sticks at hit point until player moves away) ---
     public Vector3 stuckPosition = Vector3.zero; // world position where bullet sticks
@@ -64,7 +64,7 @@ public class bulletScript : NetworkBehaviour
 
         // Legacy non-persistent bullet initialization
         BulletList.bullets.Add(this);
-        spd = speed / 2000f;
+        spd = speed / 1000f;
         life *= 9.5f;
         dmg = damage;
         if (myPlayer != null && myPlayer.name.Contains("AIPlayer") && UnityEngine.Random.value < 1f)
@@ -100,10 +100,10 @@ public class bulletScript : NetworkBehaviour
     {
         // Snap to origin
         transform.position = origin;
-        spd = bulletSpeed / 2000f;
+        spd = bulletSpeed / 1000f;
         dmg = bulletDamage;
         typ = bulletType;
-        life = bulletLife * 2;
+        life = bulletLife * 1f;
         velocity = direction.normalized * spd;
         transform.forward = direction.normalized;
         seeable = true;
