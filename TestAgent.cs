@@ -1,13 +1,9 @@
-using JetBrains.Annotations;
-using Mirror.BouncyCastle.Asn1.Mozilla;
 using System;
 using System.Collections.Generic;
 using Unity.MLAgents;
 using Unity.MLAgents.Actuators;
 using Unity.MLAgents.Policies;
 using Unity.MLAgents.Sensors;
-using Unity.VisualScripting;
-using UnityEditor;
 using UnityEngine;
 
 [CLSCompliant(false)]
@@ -23,6 +19,7 @@ public class TestAgent : Agent
     public bool shooting;
     public int state;
     public float horizontal, vertical;
+    public float lastContAction0, lastContAction1; // raw continuous action values from OnActionReceived
     public float aim;
     public float sightRange;
     // --- Persistent enemy bullet references ---
@@ -45,46 +42,50 @@ public class TestAgent : Agent
     private Vector3 dummyEnemyPos;
     private Vector3 dummyEnemyVel;
     private bool dummyEnemyGenerated = false;
-
-    // Last-known-position tracking: when enemy disappears, extrapolate 25% further for 3 seconds
+    
+    // Last-known-position tracking: when enemy disappears, extrapolate at relative velocity for 100 frames
     private bool hadEnemyLastFrame = false;
-    private Vector3 lastKnownEnemyPos;
-    private Vector3 lastKnownEnemyVel;
-    private float lastKnownEnemyTime = -999f;
-    private const float lastKnownGraceDuration = 3f; // seconds to keep extrapolating after enemy disappears
-
+    private Vector3 lastKnownEnemyPos;       // world position of enemy when last seen
+    private Vector3 lastKnownEnemyVel;       // world velocity of enemy when last seen
+    private Vector3 lastKnownAgentPos;       // world position of agent when enemy was last seen
+    private int framesSinceEnemyLost = 0;    // frame counter since enemy disappeared
+    private const int extrapolateFrames = 100; // how many FixedUpdates to extrapolate before going to distant dummy
+    
     /// <summary>
     /// Returns the enemy position. When the enemy just disappeared (out of Z range),
-    /// extrapolates 50% further in the last known direction for 3 seconds before
-    /// falling back to a distant dummy position.
+    /// extrapolates at the last known relative velocity for 100 FixedUpdate frames,
+    /// then falls back to a distant dummy position (40 units in the team's forward direction).
+    /// The extrapolation is independent of the agent's own velocity — it tracks the
+    /// relative offset and moves it at the relative velocity the agent last observed.
     /// </summary>
     public Vector3 GetEnemyPosition()
     {
         if (enemyAgent != null)
             return enemyAgent.transform.position;
-
-        // Enemy is gone — check if we're still in the grace period
-        float timeSinceLost = Time.time - lastKnownEnemyTime;
-        if (hadEnemyLastFrame && timeSinceLost < lastKnownGraceDuration)
+    
+        // Enemy is gone — extrapolate at relative velocity for N frames
+        if (framesSinceEnemyLost < extrapolateFrames)
         {
-            // Extrapolate: last known position + 50% of the direction from us to them
-            Vector3 dir = (lastKnownEnemyPos - transform.position).normalized;
-            float lastDist = Vector3.Distance(transform.position, lastKnownEnemyPos);
-            return lastKnownEnemyPos + dir * (lastDist * 0.5f);
+            // Compute the relative offset at the moment the enemy was lost
+            Vector3 relOffsetAtLoss = lastKnownEnemyPos - lastKnownAgentPos;
+            // Move that offset at the last known relative velocity (enemyVel - agentVel, but we stored it as relative)
+            Vector3 extrapolatedOffset = relOffsetAtLoss + lastKnownEnemyVel * (framesSinceEnemyLost / 4000f);
+            return transform.position + extrapolatedOffset;
         }
-
-        // Grace period expired — use distant dummy
+    
+        // Extrapolation period expired — use distant dummy
         if (!dummyEnemyGenerated)
         {
-            dummyEnemyPos = transform.position + new Vector3(0, 0, 40);
+            float dummyDir = (shootScript.team == 1) ? -1f : 1f;
+            dummyEnemyPos = transform.position + new Vector3(0, 0, 40 * dummyDir);
             dummyEnemyGenerated = true;
         }
         return dummyEnemyPos;
     }
-
+    
     /// <summary>
-    /// Returns the enemy velocity. During the grace period after enemy disappears,
-    /// returns the last known velocity. After that, returns a random normalized velocity.
+    /// Returns the enemy velocity. During the extrapolation period after enemy disappears,
+    /// returns the last known relative velocity. After that, returns a random normalized velocity.
     /// </summary>
     public Vector3 GetEnemyVelocity()
     {
@@ -95,26 +96,25 @@ public class TestAgent : Agent
                 ? (enemyMoveScript != null ? enemyMoveScript.velocity.normalized : Vector3.zero)
                 : (enemyAgent.GetComponent<soypro>() != null ? enemyAgent.GetComponent<soypro>().velocity.normalized : Vector3.zero);
         }
-
-        // During grace period, keep using last known velocity
-        float timeSinceLost = Time.time - lastKnownEnemyTime;
-        if (hadEnemyLastFrame && timeSinceLost < lastKnownGraceDuration)
+    
+        // During extrapolation period, keep using last known relative velocity
+        if (framesSinceEnemyLost < extrapolateFrames)
         {
             return lastKnownEnemyVel;
         }
-
-        // Grace period expired — use random dummy velocity
+    
+        // Extrapolation expired — use random dummy velocity
         if (!dummyEnemyGenerated)
         {
             dummyEnemyVel = new Vector3(UnityEngine.Random.Range(-1f, 1f), 0, UnityEngine.Random.Range(-1f, 1f)).normalized;
         }
         return dummyEnemyVel;
     }
-
+    
     /// <summary>
-    /// Track enemy presence and regenerate dummy values. Call once per fixed update.
-    /// When enemy disappears, saves last known position/velocity and timestamps it.
-    /// After the grace period (3s), falls back to distant dummy values.
+    /// Track enemy presence and update extrapolation state. Call once per fixed update.
+    /// When enemy disappears, saves last known relative position/velocity and starts frame counter.
+    /// After 100 frames, falls back to distant dummy values.
     /// </summary>
     public void RefreshDummyEnemy()
     {
@@ -122,11 +122,16 @@ public class TestAgent : Agent
         {
             // Save last known state every frame while enemy is visible
             lastKnownEnemyPos = enemyAgent.transform.position;
+            lastKnownAgentPos = transform.position;
+    
+            // Compute relative velocity (enemy velocity minus agent velocity, in world space)
             bool useNormalObservations = shootScript.gameManager.dummyEye || !shootScript.gameManager.visioning;
-            lastKnownEnemyVel = useNormalObservations
-                ? (enemyMoveScript != null ? enemyMoveScript.velocity.normalized : Vector3.zero)
-                : (enemyAgent.GetComponent<soypro>() != null ? enemyAgent.GetComponent<soypro>().velocity.normalized : Vector3.zero);
-
+            Vector3 enemyWorldVel = useNormalObservations
+                ? (enemyMoveScript != null ? enemyMoveScript.velocity : Vector3.zero)
+                : (enemyAgent.GetComponent<soypro>() != null ? enemyAgent.GetComponent<soypro>().velocity : Vector3.zero);
+            Vector3 agentWorldVel = moveScript != null ? moveScript.velocity : Vector3.zero;
+            lastKnownEnemyVel = (enemyWorldVel - agentWorldVel); // relative velocity (per frame units)
+    
             if (!hadEnemyLastFrame)
             {
                 // Enemy just appeared — mark transition
@@ -138,16 +143,22 @@ public class TestAgent : Agent
         {
             if (hadEnemyLastFrame)
             {
-                // Enemy just disappeared — start grace period
-                lastKnownEnemyTime = Time.time;
+                // Enemy just disappeared — start extrapolation
+                framesSinceEnemyLost = 0;
                 hadEnemyLastFrame = false;
             }
-
-            // Only generate distant dummy if grace period has expired
-            float timeSinceLost = Time.time - lastKnownEnemyTime;
-            if (timeSinceLost >= lastKnownGraceDuration)
+    
+            // Count frames since enemy was lost
+            if (framesSinceEnemyLost < extrapolateFrames)
             {
-                dummyEnemyPos = transform.position + new Vector3(0, 0, UnityEngine.Random.value * 40 + 30);
+                framesSinceEnemyLost++;
+            }
+    
+            // After extrapolation period, generate distant dummy
+            if (framesSinceEnemyLost >= extrapolateFrames)
+            {
+                float dummyDir = (shootScript.team == 1) ? -1f : 1f;
+                dummyEnemyPos = transform.position + new Vector3(0, 0, 40 * dummyDir);
                 dummyEnemyVel = new Vector3(UnityEngine.Random.Range(-1f, 1f), 0, UnityEngine.Random.Range(-1f, 1f)).normalized;
                 dummyEnemyGenerated = true;
             }
@@ -328,8 +339,8 @@ public class TestAgent : Agent
         dr.enabled = !backboneControlled;
 
         TestAgent a = this;
-        shootScript.timer = Time.time + 40f;
-        sightRange = 912;
+        shootScript.timer = Time.time + 120f;
+        sightRange = 12;
 
         // Normal backbone logic
         a.backboneControlled = UnityEngine.Random.value < 0.0f;
@@ -389,6 +400,8 @@ public class TestAgent : Agent
             moveScript.vertical = actions.ContinuousActions[1];
             horizontal = actions.ContinuousActions[0];
             vertical = actions.ContinuousActions[1];
+            lastContAction0 = actions.ContinuousActions[0];
+            lastContAction1 = actions.ContinuousActions[1];
             aim = actions.ContinuousActions[2];
     
             // --- Shooting button ---
@@ -396,7 +409,10 @@ public class TestAgent : Agent
     
     
             // --- Compute base angle to enemy ---
-            float baseAngle = Quaternion.LookRotation(GetEnemyPosition() - transform.position, Vector3.up).eulerAngles.y;
+            Vector3 enemyDirection = GetEnemyPosition() - transform.position;
+            float baseAngle = enemyDirection.sqrMagnitude > 0.0001f
+                ? Quaternion.LookRotation(enemyDirection, Vector3.up).eulerAngles.y
+                : transform.eulerAngles.y;
             float rotationOffset = (naughty ? 180f : 0f);
             float desiredAngle = baseAngle + rotationOffset;
     
@@ -444,8 +460,9 @@ public class TestAgent : Agent
         /*        float normalizedWorldX = (transform.position.x - (shootScript.world * 200f)) / 40f;
                 sensor.AddObservation(normalizedWorldX);*/
         myVel = moveScript.smoothedVelocity.normalized;
-        sensor.AddObservation(myVel.x);
-        sensor.AddObservation(myVel.z);
+        float teamSign = (shootScript.team == 1) ? -1f : 1f;
+        sensor.AddObservation(myVel.x * teamSign);
+        sensor.AddObservation(myVel.z * teamSign);
         sensor.AddObservation(shootScript.ammo / 3f); // ammo
         /*         sensor.AddObservation(transform.forward.x);
                 sensor.AddObservation(transform.forward.z); */
@@ -454,8 +471,8 @@ public class TestAgent : Agent
         if (true)
         {
             relPos = GetEnemyPosition() - transform.position;
-            sensor.AddObservation(relPos.x / 20f);
-            sensor.AddObservation(relPos.z / 32f);
+            sensor.AddObservation(relPos.x / 20f * teamSign);
+            sensor.AddObservation(relPos.z / 32f * teamSign);
             /*             sensor.AddObservation(relPos.magnitude / 40f); */
 
             enemyVel = GetEnemyVelocity();
@@ -487,10 +504,10 @@ public class TestAgent : Agent
     
                 // Observations for this bullet
                 sensor.AddObservation(1f); // bullet exists and is active
-                sensor.AddObservation(rel.x / 20f);
-                sensor.AddObservation(rel.z / 32f);
-                sensor.AddObservation(bulletVel.x);
-                sensor.AddObservation(bulletVel.z);
+                sensor.AddObservation(rel.x / 20f * teamSign);
+                sensor.AddObservation(rel.z / 32f * teamSign);
+                sensor.AddObservation(bulletVel.x * teamSign);
+                sensor.AddObservation(bulletVel.z * teamSign);
                 sensor.AddObservation(rel.magnitude / 32f);
     
                 // Reward: raycast prediction — punish the agent for being close to the
@@ -565,6 +582,7 @@ public class TestAgent : Agent
 
         //#if UNITY_EDITOR
         notes += "\nDistance to Enemy: " + Vector3.Distance(transform.position, GetEnemyPosition());
+        notes += $"\nRelX to Enemy (obs): {relPos.x / 20f * teamSign:F3}, RelZ to Enemy (obs): {relPos.z / 32f * teamSign:F3}";
         notes += "\nSpeed: " + ((int)(moveScript.smoothedVelocity.magnitude * 1000)) / 1000f;
         {
             Vector3 enemyPos = GetEnemyPosition();
@@ -575,10 +593,19 @@ public class TestAgent : Agent
         notes += "\nDist to spawn: " + shootScript.distToSpawn;
         notes += "\nAmmo: " + shootScript.ammo;
         notes += (
-$"\nMove(H:{horizontal}, V:{vertical}), " +
-$"\nShoot:{shooting}, " +
-$"\nAngle:{aim:F3}");
+            $"\nMove(H:{horizontal}, V:{vertical}), " +
+            $"\nContActions[0]:{horizontal:F3}, ContActions[1]:{vertical:F3}, " +
+            $"\nShoot:{shooting}, " +
+            $"\nAngle:{aim:F3}");
         notes += nearestBullet != null ? $"\nNearest Bullet at {nearestBulletDist:F2} units" : "\nNo Active Bullets";
+        if (nearestBullet != null)
+        {
+            Vector3 nearestRel = transform.position - nearestBullet.transform.position;
+            bulletScript nearestBul = nearestBullet.GetComponent<bulletScript>();
+            Vector3 nearestBulVel = (nearestBul != null) ? nearestBul.velocity.normalized : Vector3.zero;
+            notes += $"\nBullet RelX (obs): {nearestRel.x / 20f * teamSign:F3}, RelZ (obs): {nearestRel.z / 32f * teamSign:F3}";
+            notes += $"\nBullet VelX (obs): {nearestBulVel.x * teamSign:F3}, VelZ (obs): {nearestBulVel.z * teamSign:F3}";
+        }
         if (backboneControlled)
             notes += "\nMIND CONTROLLED";
         //#endif
@@ -948,7 +975,44 @@ $"\nAngle:{aim:F3}");
         DrawKey("A", aRect, aPressed);
         DrawKey("S", sRect, sPressed);
         DrawKey("D", dRect, dPressed);
-    }*/
+        */
+    #if UNITY_EDITOR
+        private void OnDrawGizmos()
+        {
+            if (!Application.isPlaying) return;
+            if (gameObject.tag != "player") return;
+            if (moveScript == null || shootScript == null) return;
+    
+            // Get the velocity vector from movementScript to match its length
+            Vector3 vel = moveScript.velocity;
+            float velMag = vel.magnitude;
+            if (velMag < 0.001f) return; // don't draw if velocity is zero
+    
+            // Build the action direction from continuous actions 0 (horizontal) and 1 (vertical)
+            // For team 1 agents, the agent is rotated 180°, so flip the action direction
+            float teamSign = (shootScript.team == 1) ? -1f : 1f;
+            Vector3 actionDir = new Vector3(lastContAction0 * teamSign, 0, lastContAction1 * teamSign);
+            float actionMag = actionDir.magnitude;
+            if (actionMag < 0.001f) return;
+    
+            // Normalize and scale to same length as the velocity vector
+            Vector3 actionVec = actionDir.normalized * velMag;
+    
+            // Draw the red action arrow slightly above the cyan velocity arrow
+            Vector3 start = transform.position + Vector3.up * 2.0f;
+            Vector3 end = start + actionVec;
+    
+            Gizmos.color = Color.red;
+            Gizmos.DrawRay(start, actionVec);
+    
+            // Draw arrowhead
+            Vector3 dir = actionVec.normalized;
+            Vector3 right = Quaternion.LookRotation(dir) * Quaternion.Euler(0, 150, 0) * Vector3.forward;
+            Vector3 left = Quaternion.LookRotation(dir) * Quaternion.Euler(0, -150, 0) * Vector3.forward;
+            Gizmos.DrawRay(end, right * 0.5f);
+            Gizmos.DrawRay(end, left * 0.5f);
+        }
+    #endif
 
 
 }

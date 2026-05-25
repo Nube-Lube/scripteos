@@ -2,7 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using Mirror;
-using Mirror.BouncyCastle.Asn1.Mozilla;
 using TMPro;
 using UnityEngine.UI;
 using Mirror.SimpleWeb;

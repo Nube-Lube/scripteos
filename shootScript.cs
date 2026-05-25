@@ -1,16 +1,9 @@
 using Mirror;
-//using UnityEditor.ShaderKeywordFilter;
-using Mirror.BouncyCastle.Asn1.Mozilla;
-using Mirror.BouncyCastle.Bcpg;
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using Unity.MLAgents.Integrations.Match3;
-using Unity.VisualScripting;
-using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
-using static UnityEngine.Rendering.DebugUI.Table;
 
 [CLSCompliant(false)]
 public class shootScript : NetworkBehaviour
@@ -277,7 +270,7 @@ public class shootScript : NetworkBehaviour
             {
                 Reset();
                 aiScript.EndEpisode();
-                aiScript.enemyAgent.GetComponent<TestAgent>()?.EndEpisode();
+                aiScript.enemyAgent?.GetComponent<TestAgent>()?.EndEpisode();
                 timer = Time.time + 120f;
             }
             if (aiTrainingMode || gameManager.visioning)
@@ -291,14 +284,17 @@ public class shootScript : NetworkBehaviour
                     gameManager.enemyBountyText.text = aiScript.notes;//"Dist: " + ((int)(Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position) * 1000)) / 1000 + ", Reward: " + aiScript.GetCumulativeReward() + ", Do: " + aiScript.output;
                 }
             }
-            if (aiScript.shooting && gameManager.visioning)
+            if (aiScript != null && aiScript.shooting && gameManager.visioning && aiScript.enemyAgent != null)
             {
                 //                Debug.Log("H: " + aiScript.horizontal + " V: " + aiScript.vertical + " Angle: " + aiScript.aim + " Distance: " + (Vector3.Distance(transform.position, aiScript.enemyAgent.transform.position)));
-                Vector3 toEnemy = (aiScript.enemyAgent.transform.position - transform.position).normalized;
-                float randomAngle = Math.Clamp(aiScript.aim, -1, 1) * 4;//UnityEngine.Random.Range(-maxAngle, maxAngle);
-                Quaternion rot = Quaternion.Euler(0f, randomAngle, 0f);
-                Vector3 shotDir = rot * toEnemy;
-                gameManager.SendShot((int)(shotDir.x * 100), (int)(shotDir.z * 100));
+                Vector3 toEnemy = aiScript.enemyAgent.transform.position - transform.position;
+                if (toEnemy.sqrMagnitude > 0.0001f)
+                {
+                    float randomAngle = Math.Clamp(aiScript.aim, -1, 1) * 4;//UnityEngine.Random.Range(-maxAngle, maxAngle);
+                    Quaternion rot = Quaternion.Euler(0f, randomAngle, 0f);
+                    Vector3 shotDir = rot * toEnemy.normalized;
+                    gameManager.SendShot((int)(shotDir.x * 100), (int)(shotDir.z * 100));
+                }
             }
 
             if (!gameManager.visioning)
@@ -398,7 +394,7 @@ public class shootScript : NetworkBehaviour
 
             if (health < 1 && !dead)
             {
-                if (isAI && lastHitter != null && aiTrainingMode && aiScript.enemyAgent != null)
+                if (isAI && lastHitter != null && aiTrainingMode && aiScript != null && aiScript.enemyAgent != null)
                 {
                     shootScript shooter = aiScript.enemyAgent.GetComponent<shootScript>();
                     TestAgent shooterAgent = aiScript.enemyAgent.GetComponent<TestAgent>();

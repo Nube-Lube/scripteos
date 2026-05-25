@@ -1,19 +1,10 @@
 using Mirror;
-using Mirror.BouncyCastle.Asn1.Mozilla;
-using Mirror.Examples.PredictionBenchmark;
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Data;
-using System.Runtime.InteropServices;
 using TMPro;
-//using UnityEditor.EditorTools;
-using Unity.VisualScripting;
 using UnityEngine;
-using UnityEngine.Assertions.Must;
 using UnityEngine.UI;
-using UnityEngine.UIElements;
-using WindowsInput.Native;
 
 [CLSCompliant(false)]
 public class GameManager : NetworkBehaviour

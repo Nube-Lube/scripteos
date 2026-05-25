@@ -1,16 +1,8 @@
 using Mirror;
-using Mirror.BouncyCastle.Asn1.Mozilla;
-using Mirror.BouncyCastle.Security;
-using Mirror.Examples.Tanks;
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Net;
-using Unity.VisualScripting;
-using UnityEditor;
 using UnityEngine;
-using UnityEngine.UIElements;
-using static UnityEngine.UIElements.UxmlAttributeDescription;
 
 [CLSCompliant(false)]
 public class bulletScript : NetworkBehaviour
@@ -296,7 +288,7 @@ public class bulletScript : NetworkBehaviour
         Vector3 nextPos = transform.position + velocity;
 
         // get enemy reference
-        enemy = myShoot != null ? myShoot.aiScript.enemyAgent : null;
+        enemy = myShoot != null && myShoot.aiScript != null ? myShoot.aiScript.enemyAgent : null;
 
         bool hitPlayer = false;
         Collider hitCol = null;
@@ -325,6 +317,9 @@ public class bulletScript : NetworkBehaviour
 
     public void bulletCollision(Collider other)
     {
+        if (other == null)
+            return;
+
         if (other.gameObject.CompareTag("map") && !thrown)
         {
             if (typ == 5 && model != null && model.GetComponent<BoxCollider>().size.x == 0.5f)
@@ -344,19 +339,20 @@ public class bulletScript : NetworkBehaviour
         if (!(thrown && transform.position.y > 0))
         {
             enemyScript = other.GetComponent<shootScript>();
-            if (other.gameObject.CompareTag("enemy") || other.gameObject.CompareTag("player") && enemyScript != null && enemyScript.team != playerNum)
+            if ((other.gameObject.CompareTag("enemy") || other.gameObject.CompareTag("player")) && enemyScript != null && enemyScript.team != playerNum)
             {
                 if (myShoot != null && myShoot.aiTrainingMode && Time.time > nextHit)
                 {
                     nextHit = Time.time + 0.5f;
                     //myShoot.GetComponent<TestAgent>().SafeAddReward(0.1f);
-                    other.GetComponent<TestAgent>().SafeAddReward(-0.1f);
+                    other.GetComponent<TestAgent>()?.SafeAddReward(-0.1f);
                     myShoot.hitSomeone = true;
                     enemyScript.lastHitter = myPlayer;
                     enemyScript.health -= 1 * (int)(dmg * 0.01 * (0.3 + UnityEngine.Random.value * 1f));
                     // Hit a player — set stuck target then return/destroy
                     stuckTarget = other.gameObject;
                     Destroy();
+                    return;
                 }
                 if (false && Time.time > nextHit)
                 {
@@ -376,7 +372,7 @@ public class bulletScript : NetworkBehaviour
                 if (isClient)
                 {
                     gameManager.CmdSetLastAttacker(other.gameObject, myPlayer);
-                    gameManager.CmdDamage((uint)other.GetComponent<shootScript>().team, dmg);
+                    gameManager.CmdDamage((uint)enemyScript.team, dmg);
                 }
                 else
                 {

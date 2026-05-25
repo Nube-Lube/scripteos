@@ -755,8 +755,6 @@ public class Startup : MonoBehaviour
             {
                 // Define file path for StreamingAssets folder
                 string targetPath = $"{Application.streamingAssetsPath}/plugins.xml";
-                // Print the source file path
-                Debug.Log(file);
                 // Only copy the file to the StreamingAssets folder if it is not already present
                 if (!File.Exists(targetPath)) File.Copy(file, targetPath);
             }

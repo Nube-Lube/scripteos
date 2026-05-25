@@ -1,13 +1,9 @@
-using JetBrains.Annotations;
-using Mirror.BouncyCastle.Asn1.Mozilla;
 using System;
 using System.Collections.Generic;
 using Unity.MLAgents;
 using Unity.MLAgents.Actuators;
 using Unity.MLAgents.Policies;
 using Unity.MLAgents.Sensors;
-using Unity.VisualScripting;
-using UnityEditor;
 using UnityEngine;
 
 /// Deterministic brain
@@ -165,7 +161,10 @@ public class BackBoneAgent : MonoBehaviour
     // CHANGE: copied from TestAgent.AimAndShootAtEnemy().
     private void AimAndShootAtEnemy()
     {
-        float baseAngle = Quaternion.LookRotation(testAgent.GetEnemyPosition() - transform.position, Vector3.up).eulerAngles.y;
+        Vector3 enemyDirection = testAgent.GetEnemyPosition() - transform.position;
+        float baseAngle = enemyDirection.sqrMagnitude > 0.0001f
+            ? Quaternion.LookRotation(enemyDirection, Vector3.up).eulerAngles.y
+            : transform.eulerAngles.y;
         float offset = UnityEngine.Random.Range(-15f, 15f);
         float passAngle = baseAngle + offset - (testAgent.shootScript.team == 1 ? 180f : 0f);
         passAngle = Mathf.Repeat(passAngle, 360f);
