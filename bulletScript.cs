@@ -92,10 +92,10 @@ public class bulletScript : NetworkBehaviour
     {
         // Snap to origin
         transform.position = origin;
-        spd = bulletSpeed / 1000f;
+        spd = bulletSpeed / 1100f;
         dmg = bulletDamage;
         typ = bulletType;
-        life = bulletLife * 1f;
+        life = bulletLife * 1.2f;
         velocity = direction.normalized * spd;
         transform.forward = direction.normalized;
         seeable = true;
@@ -344,8 +344,8 @@ public class bulletScript : NetworkBehaviour
                 if (myShoot != null && myShoot.aiTrainingMode && Time.time > nextHit)
                 {
                     nextHit = Time.time + 0.5f;
-                    //myShoot.GetComponent<TestAgent>().SafeAddReward(0.1f);
-                    other.GetComponent<TestAgent>()?.SafeAddReward(-0.1f);
+                    myShoot.GetComponent<TestAgent>().SafeAddReward(0.1f);
+                    other.GetComponent<TestAgent>()?.SafeAddReward(-0.3f);
                     myShoot.hitSomeone = true;
                     enemyScript.lastHitter = myPlayer;
                     enemyScript.health -= 1 * (int)(dmg * 1 * (0.3 + UnityEngine.Random.value * 1f));

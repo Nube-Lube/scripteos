@@ -49,7 +49,9 @@ public class TestAgent : Agent
     private Vector3 lastKnownEnemyVel;       // world velocity of enemy when last seen
     private Vector3 lastKnownAgentPos;       // world position of agent when enemy was last seen
     private int framesSinceEnemyLost = 0;    // frame counter since enemy disappeared
-    private const int extrapolateFrames = 100; // how many FixedUpdates to extrapolate before going to distant dummy
+    private const int extrapolateFrames = 100; // how many FixedUpdates to extrapolate before going to distant dummy]
+
+    private shootScript enemyShoot;
     
     /// <summary>
     /// Returns the enemy position. When the enemy just disappeared (out of Z range),
@@ -555,8 +557,11 @@ public class TestAgent : Agent
                 // Additional punishment: proximity to the bullet itself (distance squared)
                 // Closer bullets are more dangerous — punish inversely proportional to dist²
                 float distSq = rel.sqrMagnitude;
-                float distSqProximity = 2f / Mathf.Max(distSq, 0.25f); // cap to avoid extreme values
+                float distSqProximity = 4f / Mathf.Max(distSq, 0.5f); // cap to avoid extreme values
                 SafeAddReward(-distSqProximity * bulletRewardConstant);
+                enemyShoot.aiScript.SafeAddReward(0.2f * distSqProximity * bulletRewardConstant);
+                
+                
     
                 // Track nearest for notes
                 if (rel.magnitude < nearestBulletDist)
@@ -624,7 +629,7 @@ public class TestAgent : Agent
         // Try to resolve from enemyAgent's shootScript
         if (enemyAgent != null)
         {
-            shootScript enemyShoot = enemyAgent.GetComponent<shootScript>();
+            enemyShoot = enemyAgent.GetComponent<shootScript>();
             if (enemyShoot != null && enemyShoot.persistentBullets != null)
             {
                 for (int i = 0; i < 3; i++)

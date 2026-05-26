@@ -378,8 +378,9 @@ public class shootScript : NetworkBehaviour
                 //if (moveScript.smoothedVelocity.magnitude > 0.2) 
                 //aiScript.SafeAddReward((dotVelToEnemy - 0.3f) * dist * 0.0001f);
                 aiScript.SafeAddReward((float)(dotVelToEnemy * Math.Min(0.05,  0.08 * Math.Pow(Math.E, 0.1 * (dist - 30)))));
-                aiScript.SafeAddReward((float)(-0.05f * dotVelToEnemy/(Math.Pow(dist * 0.18, 3) + 1)));
-                aiScript.SafeAddReward(moveScript.velocity.x * toEnemy.x * toEnemy.x * toEnemy.x * 0.0006f);
+                aiScript.SafeAddReward((float)(-0.005f * dotVelToEnemy/(Math.Pow(dist * 0.18, 3) + 1)));
+                aiScript.SafeAddReward(moveScript.velocity.x * toEnemy.x * toEnemy.x * toEnemy.x * 0.002f
+                                       * ((moveScript.velocity.x * toEnemy.x * toEnemy.x * toEnemy.x * 0.002f) > 0 ? 0.5f : 1));
                 // AI MOVEMENT
                 aiScript.SafeAddReward(-0.04f/(1 + (float)(Math.Pow(Math.E, distToSpawn)))); 
                 aiScript.SafeAddReward(-0.04f/(1 + (float)(Math.Pow(Math.E, 25 - distToSpawn)))); 
@@ -1125,7 +1126,7 @@ public class shootScript : NetworkBehaviour
             transform.position = new Vector3(x + world * 200, 0, z); */
             if (team == 0)
             {
-                Vector3 basePos = new Vector3(UnityEngine.Random.value * 30 + world * 200, 0, 0);
+                Vector3 basePos = new Vector3(UnityEngine.Random.value * 6 + 12 + world * 200, 0, 0);
                 transform.position = (UnityEngine.Random.value < 0.0f && !gameManager.visioning)
                     ? basePos + (UnityEngine.Random.insideUnitSphere * 12f)
                     : basePos;
@@ -1133,7 +1134,7 @@ public class shootScript : NetworkBehaviour
             }
             else
             {
-                Vector3 basePos = new Vector3(UnityEngine.Random.value * 30 + world * 200, 0, 32);
+                Vector3 basePos = new Vector3(UnityEngine.Random.value * 6 + 12 + world * 200, 0, 32);
                 transform.position = (UnityEngine.Random.value < 0.0f && !gameManager.visioning)
                     ? basePos + (UnityEngine.Random.insideUnitSphere * 12f)
                     : basePos;
