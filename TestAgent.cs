@@ -589,7 +589,7 @@ public class TestAgent : Agent
 
         //#if UNITY_EDITOR
         notes += "\nDistance to Enemy: " + Vector3.Distance(transform.position, GetEnemyPosition());
-        notes += $"\nRelX to Enemy (obs): {relPos.x / 20f * teamSign:F3}, RelZ to Enemy (obs): {relPos.z / 32f * teamSign:F3}";
+        notes += $"\n{relPos.x * teamSign:F3}, {relPos.z * teamSign:F3}";
         notes += "\nSpeed: " + ((int)(moveScript.smoothedVelocity.magnitude * 1000)) / 1000f;
         {
             Vector3 enemyPos = GetEnemyPosition();
