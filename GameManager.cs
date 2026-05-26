@@ -403,7 +403,7 @@ public class GameManager : NetworkBehaviour
         }
 
         // Update distToSpawn on mainCharacter only when 3+ spawnpoints are visible
-        if (mainCharacter != null && spawnpoints.Count >= 3)
+        if (mainCharacter != null && spawnpoints.Count >= 2)
         {
             mainCharacter.GetComponent<shootScript>().distToSpawn = mainCharacter.transform.position.z - lastSpawnpointZ;
         }
