@@ -133,14 +133,6 @@ public class movementScript : NetworkBehaviour
         {
             velocity += new Vector3(move.x, 0, move.y);
             velocity *= 0.5f;
-/*            if (velocity.magnitude > 0.2f && Mathf.DeltaAngle(Quaternion.LookRotation(velocity.normalized, Vector3.up).eulerAngles.y, Quaternion.LookRotation(shootScript.aiScript.enemyAgent.transform.position - transform.position, Vector3.up).eulerAngles.y) < 100)
-            {
-                shootScript.aiScript.AddReward(0.001f);
-            }
-            else
-            {
-                shootScript.aiScript.AddReward(-0.001f);
-            }*/
             if (!shootScript.dead)
                 transform.position += velocity / 3100;
         }

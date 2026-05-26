@@ -77,7 +77,8 @@ public class TestAgent : Agent
         if (!dummyEnemyGenerated)
         {
             float dummyDir = (shootScript.team == 1) ? -1f : 1f;
-            dummyEnemyPos = transform.position + new Vector3(0, 0, 40 * dummyDir);
+            float dummyX = 15 + shootScript.world * 200;
+            dummyEnemyPos = new Vector3(dummyX, 0, transform.position.z + 40 * dummyDir);
             dummyEnemyGenerated = true;
         }
         return dummyEnemyPos;
@@ -158,7 +159,8 @@ public class TestAgent : Agent
             if (framesSinceEnemyLost >= extrapolateFrames)
             {
                 float dummyDir = (shootScript.team == 1) ? -1f : 1f;
-                dummyEnemyPos = transform.position + new Vector3(0, 0, 40 * dummyDir);
+                float dummyX = 15 + shootScript.world * 200;
+                dummyEnemyPos = new Vector3(dummyX, 0, transform.position.z + 40 * dummyDir);
                 dummyEnemyVel = new Vector3(UnityEngine.Random.Range(-1f, 1f), 0, UnityEngine.Random.Range(-1f, 1f)).normalized;
                 dummyEnemyGenerated = true;
             }
@@ -319,7 +321,7 @@ public class TestAgent : Agent
                 shootScriptCache[p] = es;
             }
 
-            if (es != null && es.world == shootScript.world && es.team != shootScript.team && (backboneControlled || Math.Abs(es.transform.position.z - transform.position.z) < Mathf.Clamp(sightRange, 0, 1300)))
+            if (es != null && es.world == shootScript.world && es.team != shootScript.team && (visioning || (backboneControlled || Math.Abs(es.transform.position.z - transform.position.z) < Mathf.Clamp(sightRange, 0, 1300))))
             {
                 enemyAgent = p;
                 if (enemyMoveScript == null)
@@ -1011,8 +1013,30 @@ public class TestAgent : Agent
             Vector3 left = Quaternion.LookRotation(dir) * Quaternion.Euler(0, -150, 0) * Vector3.forward;
             Gizmos.DrawRay(end, right * 0.5f);
             Gizmos.DrawRay(end, left * 0.5f);
+            // Draw a thick debug circle at the dummy enemy position when enemy is not visible
+            if (enemyAgent == null)
+            {
+                Vector3 dummyPos = GetEnemyPosition();
+                Gizmos.color = Color.yellow;
+                float radius = 2f;
+                int segments = 32;
+                Vector3 prevPoint = dummyPos + new Vector3(radius, 0.5f, 0);
+                for (int s = 1; s <= segments; s++)
+                {
+                    float angle = (s / (float)segments) * Mathf.PI * 2f;
+                    Vector3 nextPoint = dummyPos + new Vector3(Mathf.Cos(angle) * radius, 0.5f, Mathf.Sin(angle) * radius);
+                    Gizmos.DrawLine(prevPoint, nextPoint);
+                    // Draw a second pass slightly offset for thickness
+                    Vector3 prevThick = prevPoint + Vector3.up * 0.1f;
+                    Vector3 nextThick = nextPoint + Vector3.up * 0.1f;
+                    Gizmos.DrawLine(prevThick, nextThick);
+                    Gizmos.DrawLine(prevPoint, prevThick);
+                    Gizmos.DrawLine(nextPoint, nextThick);
+                    prevPoint = nextPoint;
+                }
+            }
         }
-    #endif
+        #endif
 
 
 }

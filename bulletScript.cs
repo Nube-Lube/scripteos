@@ -348,7 +348,7 @@ public class bulletScript : NetworkBehaviour
                     other.GetComponent<TestAgent>()?.SafeAddReward(-0.1f);
                     myShoot.hitSomeone = true;
                     enemyScript.lastHitter = myPlayer;
-                    enemyScript.health -= 1 * (int)(dmg * 0.01 * (0.3 + UnityEngine.Random.value * 1f));
+                    enemyScript.health -= 1 * (int)(dmg * 1 * (0.3 + UnityEngine.Random.value * 1f));
                     // Hit a player — set stuck target then return/destroy
                     stuckTarget = other.gameObject;
                     Destroy();
