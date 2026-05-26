@@ -557,7 +557,7 @@ public class TestAgent : Agent
                 // Additional punishment: proximity to the bullet itself (distance squared)
                 // Closer bullets are more dangerous — punish inversely proportional to dist²
                 float distSq = rel.sqrMagnitude;
-                float distSqProximity = 4f / Mathf.Max(distSq, 0.5f); // cap to avoid extreme values
+                float distSqProximity = 8f / Mathf.Max(distSq, 0.5f); // cap to avoid extreme values
                 SafeAddReward(-distSqProximity * bulletRewardConstant);
                 enemyShoot.aiScript.SafeAddReward(0.2f * distSqProximity * bulletRewardConstant);
                 

@@ -127,14 +127,14 @@ public class movementScript : NetworkBehaviour
             if (shootScript.aiScript.state == 0)
                 velocity *= 0;
             if (!shootScript.dead)
-                transform.position += velocity / 3100;
+                transform.position += velocity / 2600;
         }
         else if (isAI)
         {
             velocity += new Vector3(move.x, 0, move.y);
             velocity *= 0.5f;
             if (!shootScript.dead)
-                transform.position += velocity / 3100;
+                transform.position += velocity / 2600;
         }
         rb.velocity = Vector3.zero;
     

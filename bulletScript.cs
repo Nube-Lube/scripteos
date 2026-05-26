@@ -92,10 +92,10 @@ public class bulletScript : NetworkBehaviour
     {
         // Snap to origin
         transform.position = origin;
-        spd = bulletSpeed / 1100f;
+        spd = bulletSpeed / 1000f;
         dmg = bulletDamage;
         typ = bulletType;
-        life = bulletLife * 1.2f;
+        life = bulletLife * 1.1f;
         velocity = direction.normalized * spd;
         transform.forward = direction.normalized;
         seeable = true;
@@ -295,7 +295,7 @@ public class bulletScript : NetworkBehaviour
         if (enemy != null)
         {
             float dist = Vector3.Distance(transform.position, enemy.transform.position);
-            if (dist <= 1.0f)
+            if (dist <= 1.2f)
             {
                 hitPlayer = true;
                 hitCol = enemy.GetComponent<Collider>();
