@@ -378,8 +378,8 @@ public class shootScript : NetworkBehaviour
                 //if (moveScript.smoothedVelocity.magnitude > 0.2) 
                 //aiScript.SafeAddReward((dotVelToEnemy - 0.3f) * dist * 0.0001f);
                 aiScript.SafeAddReward((float)(0.2 * dotVelToEnemy * Math.Min(0.05,  0.08 * Math.Pow(Math.E, 0.1 * (dist - 30)))));
-                aiScript.SafeAddReward((float)(-0.05f * dotVelToEnemy/(Math.Pow(dist * 0.13, 3) + 1)));
-                aiScript.SafeAddReward((float)(toEnemy.magnitude * toEnemy.magnitude / 1600f
+                aiScript.SafeAddReward((float)(-0.05f * dotVelToEnemy/(Math.Pow(dist * 0.13, 8) + 1)));
+                aiScript.SafeAddReward((float)(toEnemy.magnitude * toEnemy.magnitude * toEnemy.magnitude / 64000f * 100000
                                         * moveScript.velocity.x * toEnemy.x * Math.Sqrt(toEnemy.x * toEnemy.x) * 0.005f
                                         * ((moveScript.velocity.x * toEnemy.x * Math.Sqrt(toEnemy.x * toEnemy.x) * 0.005f) > 0 ? 0.05f : 1)));
                 // AI MOVEMENT

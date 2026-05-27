@@ -17,13 +17,13 @@ public class BackBoneAgent : MonoBehaviour
     public enum BackboneBehaviorType
     {
         Strafe,
-        //ChargeAt,       // temporarily removed
-        //ChargeAway,     // temporarily removed
+        ChargeAt,
+        //ChargeAway, // temporarily removed
         ZigZag,
         StraightWithStutter,
-        //AdvanceUpMap,   // temporarily removed
-        ErraticTeleport,
-        VanishAppearCycle
+        //AdvanceUpMap, // temporarily removed
+        ErraticTeleport,   // temporarily removed from rotation
+        VanishAppearCycle  // temporarily removed from rotation
     }
 
     // CHANGE: moved from TestAgent because the currently active deterministic behavior
@@ -41,6 +41,15 @@ public class BackBoneAgent : MonoBehaviour
     private Vector3 originalPosition;
     private bool originalPositionSaved = false;
 
+    // Strafe direction: +1 = clockwise offset, -1 = counter-clockwise offset.
+    // Flips automatically when the agent hits a map boundary so it doesn't get stuck.
+    private int strafeDirection = 1;
+    // How close (in world units) the agent must be to a boundary before we consider it "stuck".
+    private const float boundaryMargin = 1.5f;
+    // Cooldown to prevent rapid flipping when lingering near a boundary.
+    private float strafeFlipCooldown = 0f;
+    private const float strafeFlipCooldownDuration = 0.5f;
+
     // TODO: remove this when you add smoothing, but keep for now i guess.
     private float erraticTimer = 0f;
     private float nextTeleportTime = 0f;
@@ -55,6 +64,8 @@ public class BackBoneAgent : MonoBehaviour
     public void ResetBehaviorState()
     {
         originalPositionSaved = false;
+        strafeDirection = 1;
+        strafeFlipCooldown = 0f;
     }
 
     /// Kept the same, move it back to the original position if it has one
@@ -76,6 +87,9 @@ public class BackBoneAgent : MonoBehaviour
         List<BackboneBehaviorType> behavings = new List<BackboneBehaviorType>();
         foreach (BackboneBehaviorType behavior in behaviors)
         {
+            // Skip temporarily removed behaviors
+            if (behavior == BackboneBehaviorType.ErraticTeleport || behavior == BackboneBehaviorType.VanishAppearCycle) // skip removed-from-rotation behaviors
+                continue;
             behavings.Add(behavior);
         }
         return behavings[rng.Next(behavings.Count)];
@@ -90,6 +104,30 @@ public class BackBoneAgent : MonoBehaviour
         // must be a bit more verbose now
         testAgent.moveScript.horizontal = dir.x >= 0 ? 1f : -1f;
         testAgent.moveScript.vertical = dir.z >= 0 ? 1f : -1f;
+    }
+
+    /// Returns true when the agent is within boundaryMargin of any map edge.
+    /// Boundaries must match the clamping logic in movementScript.FixedUpdate().
+    private bool IsNearMapBoundary()
+    {
+        float x = transform.position.x;
+        float z = transform.position.z;
+
+        if (testAgent.shootScript.aiTrainingMode)
+        {
+            float worldOffset = testAgent.shootScript.world * 200f;
+            float minX = worldOffset;
+            float maxX = 30f + worldOffset;
+            float minZ = 0f;
+            float maxZ = 30f;
+            return x <= minX + boundaryMargin || x >= maxX - boundaryMargin
+                || z <= minZ + boundaryMargin || z >= maxZ - boundaryMargin;
+        }
+        else
+        {
+            return x <= 0f + boundaryMargin || x >= 20f - boundaryMargin
+                || z <= 0f + boundaryMargin || z >= 32f - boundaryMargin;
+        }
     }
 
     /// Move towards the enemy but zigzag (improve documentation later)
@@ -310,21 +348,36 @@ public class BackBoneAgent : MonoBehaviour
             behaviorTimer += Time.fixedDeltaTime;
             if (behaviorTimer >= behaviorDuration || activeBehavior == default(BackboneBehaviorType) && behaviorTimer == 0f)
             {
-                if (UnityEngine.Random.value < 0.5f)
-                    activeBehavior = BackboneBehaviorType.VanishAppearCycle;//(BackboneBehaviorType)rng.Next(Enum.GetNames(typeof(BackboneBehaviorType)).Length);
-                else
-                    activeBehavior = (BackboneBehaviorType)rng.Next(Enum.GetNames(typeof(BackboneBehaviorType)).Length);
+                activeBehavior = RandomNonAdvanceBehavior();
                 behaviorTimer = 0f;
             }
         }
 
         switch (activeBehavior)
         {
-            // ChargeAt, ChargeAway, AdvanceUpMap temporarily removed
-
-            case BackboneBehaviorType.Strafe:
-                MoveTowardEnemyWithOffset(90f);
+            case BackboneBehaviorType.ChargeAt:
+                MoveTowardEnemyWithOffset(0f);
                 break;
+    
+            case BackboneBehaviorType.Strafe:
+            {
+                // If we're stuck against a map boundary, flip strafe direction (with cooldown)
+                strafeFlipCooldown -= Time.fixedDeltaTime;
+                if (IsNearMapBoundary() && strafeFlipCooldown <= 0f)
+                {
+                    strafeDirection *= -1;
+                    strafeFlipCooldown = strafeFlipCooldownDuration;
+                }
+        
+                float distToEnemy = Vector3.Distance(transform.position, testAgent.GetEnemyPosition());
+                if (distToEnemy > 14f)
+                    MoveTowardEnemyWithOffset(0f); // too far — charge in
+                else if (distToEnemy < 12f)
+                    MoveTowardEnemyWithOffset(90f * strafeDirection); // close enough — strafe
+                else
+                    MoveTowardEnemyWithOffset(90f * strafeDirection); // hysteresis band — keep current (strafe)
+                break;
+            }
 
             case BackboneBehaviorType.ZigZag:
                 MoveZigZag();
@@ -333,14 +386,6 @@ public class BackBoneAgent : MonoBehaviour
             case BackboneBehaviorType.StraightWithStutter:
                 MoveStraightWithStutter();
                 break;
-
-            case BackboneBehaviorType.ErraticTeleport:
-                DoErraticTeleportBehavior();
-                break;
-
-            case BackboneBehaviorType.VanishAppearCycle:
-                DoVanishAppearCycleBehavior();
-                return;
 
         }
 

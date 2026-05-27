@@ -64,7 +64,16 @@ public class TestAgent : Agent
     {
         if (enemyAgent != null)
             return enemyAgent.transform.position;
-    
+
+        // Backbone-controlled agents always see the real enemy — skip dummy/extrapolation
+        if (backboneControlled)
+        {
+            // Force a full enemy scan without range limit
+            ForceFullEnemyScan();
+            if (enemyAgent != null)
+                return enemyAgent.transform.position;
+        }
+
         // Enemy is gone — extrapolate at relative velocity for N frames
         if (framesSinceEnemyLost < extrapolateFrames)
         {
@@ -74,7 +83,7 @@ public class TestAgent : Agent
             Vector3 extrapolatedOffset = relOffsetAtLoss + lastKnownEnemyVel * (framesSinceEnemyLost / 4000f);
             return transform.position + extrapolatedOffset;
         }
-    
+
         // Extrapolation period expired — use distant dummy
         if (!dummyEnemyGenerated)
         {
@@ -96,16 +105,29 @@ public class TestAgent : Agent
         {
             bool useNormalObservations = shootScript.gameManager.dummyEye || !shootScript.gameManager.visioning;
             return useNormalObservations
+            ? (enemyMoveScript != null ? enemyMoveScript.velocity.normalized : Vector3.zero)
+            : (enemyAgent.GetComponent<soypro>() != null ? enemyAgent.GetComponent<soypro>().velocity.normalized : Vector3.zero);
+        }
+
+        // Backbone-controlled agents always see the real enemy — skip dummy/extrapolation
+        if (backboneControlled)
+        {
+            ForceFullEnemyScan();
+            if (enemyAgent != null)
+            {
+                bool useNormalObservations = shootScript.gameManager.dummyEye || !shootScript.gameManager.visioning;
+                return useNormalObservations
                 ? (enemyMoveScript != null ? enemyMoveScript.velocity.normalized : Vector3.zero)
                 : (enemyAgent.GetComponent<soypro>() != null ? enemyAgent.GetComponent<soypro>().velocity.normalized : Vector3.zero);
+            }
         }
-    
+
         // During extrapolation period, keep using last known relative velocity
         if (framesSinceEnemyLost < extrapolateFrames)
         {
             return lastKnownEnemyVel;
         }
-    
+
         // Extrapolation expired — use random dummy velocity
         if (!dummyEnemyGenerated)
         {
@@ -266,6 +288,47 @@ public class TestAgent : Agent
         }
     }
 
+    /// <summary>
+    /// Forces a full enemy scan with no range limit. Used by backbone-controlled agents
+    /// so they always see the real enemy instead of falling back to dummy/extrapolation.
+    /// </summary>
+    private void ForceFullEnemyScan()
+    {
+        if (gameObject.tag != "player") return;
+
+        // Refresh the cached player list
+        cachedPlayers = GameObject.FindGameObjectsWithTag("player");
+        playerCacheTimer = playerCacheRefreshRate;
+        shootScriptCache.Clear();
+
+        enemyAgent = null;
+        float closestDist = float.MaxValue;
+
+        foreach (var p in cachedPlayers)
+        {
+            if (p == null || p == gameObject) continue;
+
+            if (!shootScriptCache.TryGetValue(p, out var es))
+            {
+                es = p.GetComponent<shootScript>();
+                shootScriptCache[p] = es;
+            }
+
+            // No range limit for backbone agents — just match world and opposing team
+            if (es != null && es.world == shootScript.world && es.team != shootScript.team)
+            {
+                float dist = Vector3.SqrMagnitude(transform.position - p.transform.position);
+                if (dist < closestDist)
+                {
+                    closestDist = dist;
+                    enemyAgent = p;
+                    if (enemyMoveScript == null)
+                        enemyMoveScript = enemyAgent.GetComponent<movementScript>();
+                }
+            }
+        }
+    }
+
     private GameObject[] cachedPlayers;
     private float playerCacheTimer = 0f;
     [SerializeField] private float playerCacheRefreshRate = 4f; // seconds between refreshes
@@ -347,7 +410,7 @@ public class TestAgent : Agent
         sightRange = 12;
 
         // Normal backbone logic
-        a.backboneControlled = UnityEngine.Random.value < 0.0f;
+        a.backboneControlled = UnityEngine.Random.value < 0.4f;
 #if UNITY_EDITOR
         //a.backboneControlled = false;
 #endif
