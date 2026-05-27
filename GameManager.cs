@@ -280,7 +280,7 @@ public class GameManager : NetworkBehaviour
                 {
                     Vector3 dir = toEnemy.normalized;
                     enemyPos = playerWorld + dir * dummyDistShort;
-                    mainCharacter.GetComponent<shootScript>().health = 2000;
+                    mainCharacter.GetComponent<shootScript>().health = 1;
                 }
             }
 
@@ -690,7 +690,7 @@ public class GameManager : NetworkBehaviour
 
             getInputs();
 
-            /*             if ((elapsed % cycleLength) < shiftDuration && timer > 60)
+                         if ((elapsed % cycleLength) < shiftDuration && timer > 60)
                         {
                             if (shifting)
                                 SimulateKeyUp(KeyCode.H);
@@ -701,7 +701,7 @@ public class GameManager : NetworkBehaviour
                         else
                         {
                             SimulateKeyUp(KeyCode.H);
-                        } */
+                        } 
 
             yield return new WaitForSecondsRealtime(normalInterval);
         }
