@@ -19,11 +19,12 @@ public class BackBoneAgent : MonoBehaviour
         Strafe,
         ChargeAt,
         //ChargeAway, // temporarily removed
-        ZigZag,
-        StraightWithStutter,
+        ZigZag, // temporarily removed from rotation
+        StraightWithStutter, // temporarily removed from rotation
         //AdvanceUpMap, // temporarily removed
-        ErraticTeleport,   // temporarily removed from rotation
-        VanishAppearCycle  // temporarily removed from rotation
+        RushDown,
+        ErraticTeleport, // temporarily removed from rotation
+        VanishAppearCycle // temporarily removed from rotation
     }
 
     // CHANGE: moved from TestAgent because the currently active deterministic behavior
@@ -88,7 +89,10 @@ public class BackBoneAgent : MonoBehaviour
         foreach (BackboneBehaviorType behavior in behaviors)
         {
             // Skip temporarily removed behaviors
-            if (behavior == BackboneBehaviorType.ErraticTeleport || behavior == BackboneBehaviorType.VanishAppearCycle) // skip removed-from-rotation behaviors
+            if (behavior == BackboneBehaviorType.ErraticTeleport
+                || behavior == BackboneBehaviorType.VanishAppearCycle
+                || behavior == BackboneBehaviorType.ZigZag
+                || behavior == BackboneBehaviorType.StraightWithStutter)
                 continue;
             behavings.Add(behavior);
         }
@@ -192,6 +196,45 @@ public class BackBoneAgent : MonoBehaviour
                 UnityEngine.Random.Range(-3f, 3f)
             );
             transform.position += blink;
+        }
+    }
+
+    /// RushDown: hold ammo and charge at the enemy until within 12 tiles,
+    /// then move straight in and spam all shots.
+    /// 50% chance to approach diagonally (flanking) instead of charging straight.
+    private void DoRushDownBehavior()
+    {
+        float distToEnemy = Vector3.Distance(transform.position, testAgent.GetEnemyPosition());
+
+        if (distToEnemy > 12f)
+        {
+            // --- Approach phase: hold ammo, charge toward the enemy ---
+
+            // 50% chance to approach diagonally for a flank angle
+            if (rng.Next(2) == 0)
+            {
+                // Diagonal approach: offset ±45° from direct line to enemy
+                float flankSign = (rng.Next(2) == 0) ? 1f : -1f;
+                MoveTowardEnemyWithOffset(45f * flankSign);
+            }
+            else
+            {
+                // Straight charge
+                MoveTowardEnemyWithOffset(0f);
+            }
+
+            // Hold ammo — do NOT shoot while closing distance
+            testAgent.shooting = false;
+        }
+        else
+        {
+            // --- Attack phase: within 12 tiles, move straight in and spam shots ---
+
+            // Move directly toward the enemy
+            MoveTowardEnemyWithOffset(0f);
+
+            // Spam all available ammo
+            AimAndShootAtEnemy();
         }
     }
 
@@ -368,7 +411,7 @@ public class BackBoneAgent : MonoBehaviour
                     strafeDirection *= -1;
                     strafeFlipCooldown = strafeFlipCooldownDuration;
                 }
-        
+    
                 float distToEnemy = Vector3.Distance(transform.position, testAgent.GetEnemyPosition());
                 if (distToEnemy > 14f)
                     MoveTowardEnemyWithOffset(0f); // too far — charge in
@@ -378,17 +421,23 @@ public class BackBoneAgent : MonoBehaviour
                     MoveTowardEnemyWithOffset(90f * strafeDirection); // hysteresis band — keep current (strafe)
                 break;
             }
-
+    
+            case BackboneBehaviorType.RushDown:
+                DoRushDownBehavior();
+                break;
+    
             case BackboneBehaviorType.ZigZag:
                 MoveZigZag();
                 break;
-
+    
             case BackboneBehaviorType.StraightWithStutter:
                 MoveStraightWithStutter();
                 break;
-
+    
         }
-
-        AimAndShootAtEnemy();
+    
+        // RushDown handles its own shooting; all other behaviors shoot normally
+        if (activeBehavior != BackboneBehaviorType.RushDown)
+            AimAndShootAtEnemy();
     }
 }

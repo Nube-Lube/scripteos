@@ -92,7 +92,7 @@ public class bulletScript : NetworkBehaviour
     {
         // Snap to origin
         transform.position = origin;
-        spd = bulletSpeed / 1000f;
+        spd = bulletSpeed / 1100f;
         dmg = bulletDamage;
         typ = bulletType;
         life = bulletLife * 1.1f;

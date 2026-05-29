@@ -407,7 +407,7 @@ public class TestAgent : Agent
 
         TestAgent a = this;
         shootScript.timer = Time.time + 120f;
-        sightRange = 12;
+        sightRange = 11;
 
         // Normal backbone logic
         a.backboneControlled = UnityEngine.Random.value < 0.4f;
@@ -519,13 +519,16 @@ public class TestAgent : Agent
 
         if (backboneControlled)
         {
-            for (int i = 0; i < 24; i++)
+            for (int i = 0; i < 28; i++)
                 sensor.AddObservation(0f);
             return;
         }
 
         /*        float normalizedWorldX = (transform.position.x - (shootScript.world * 200f)) / 40f;
-                sensor.AddObservation(normalizedWorldX);*/
+                sensor.AddObservation(normalizedWorldX);*/  
+        float normalizedHealth = shootScript.health / shootScript.maxHealth;
+        sensor.AddObservation(Mathf.Clamp01(normalizedHealth));
+
         myVel = moveScript.smoothedVelocity.normalized;
         float teamSign = (shootScript.team == 1) ? -1f : 1f;
         sensor.AddObservation(myVel.x * teamSign);
@@ -535,23 +538,22 @@ public class TestAgent : Agent
                 sensor.AddObservation(transform.forward.z); */
         sensor.AddObservation(shootScript.distToSpawn / 100); // NEW - spawnpoint tracking */
 
-        if (true)
-        {
-            relPos = GetEnemyPosition() - transform.position;
-            sensor.AddObservation(relPos.x / 20f * teamSign);
-            sensor.AddObservation(relPos.z / 32f * teamSign);
-            /*             sensor.AddObservation(relPos.magnitude / 40f); */
+        relPos = GetEnemyPosition() - transform.position;
+        sensor.AddObservation(relPos.x / 20f * teamSign);
+        sensor.AddObservation(relPos.z / 32f * teamSign);
+        sensor.AddObservation(relPos.magnitude / 40f); 
 
-            enemyVel = GetEnemyVelocity();
+        enemyVel = GetEnemyVelocity();
 
-            /*             sensor.AddObservation(enemyVel.x);
-                        sensor.AddObservation(enemyVel.z); */
-            //sensor.AddObservation(1);
+        sensor.AddObservation(enemyVel.x);
+        sensor.AddObservation(enemyVel.z); 
+        //sensor.AddObservation(1);
 
-            relDir = relPos.normalized;
-            /*             sensor.AddObservation(Vector3.Dot(myVel, relDir));
-                        sensor.AddObservation(Vector3.Cross(myVel, relDir).y); */
-        }
+        relDir = relPos.normalized;
+        float enemyVelAlongDisplacement = Vector3.Dot(enemyVel.normalized, relDir);
+        //sensor.AddObservation(enemyVelAlongDisplacement);
+        /*             sensor.AddObservation(Vector3.Dot(myVel, relDir));
+                    sensor.AddObservation(Vector3.Cross(myVel, relDir).y); */
 
         // --- Resolve enemy bullet references from enemy's shootScript ---
         ResolveEnemyBullets();
@@ -646,9 +648,6 @@ public class TestAgent : Agent
                 sensor.AddObservation(0f); // dist
             }
         }
-
-        float normalizedHealth = shootScript.health / shootScript.maxHealth;
-        sensor.AddObservation(Mathf.Clamp01(normalizedHealth));
 
         //#if UNITY_EDITOR
         notes += "\nDistance to Enemy: " + Vector3.Distance(transform.position, GetEnemyPosition());

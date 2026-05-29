@@ -43,6 +43,6 @@ public class soypro : MonoBehaviour
         updateTime = Time.time;
         updates++;
 
-        Debug.DrawLine(transform.position, transform.position + velocity * 10, Color.cyan, 0.3f);
+        // Debug.DrawLine(transform.position, transform.position + velocity * 10, Color.cyan, 0.3f);
     }
 }

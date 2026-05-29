@@ -53,7 +53,7 @@ public class GameManager : NetworkBehaviour
     public bool dummyEye;
     public int timer;
     public int eyeShootTimer;
-    public float dummyDist, dummyDistShort;
+    public float dummyDist; // only used by the distant-dummy fallback now; dummyDistShort removed (replaced by extrapolation)
     [SyncVar]
     public int blueStars, redStars;
     public bool gameWon, foundEnemy;
@@ -157,7 +157,17 @@ public class GameManager : NetworkBehaviour
     private Vector3 lastSeenEnemyPos = Vector3.zero;
     private float lastSeenTime = -999f;
     private int enemyVisibleFrames = 0;
-    [SerializeField] private int minEnemyFrames = 50; // must persist this many frames before trusted
+    [SerializeField] private int minEnemyFrames = 50; // must persist this many frames before trusted (reduced from 50 for faster response)
+
+    // --- Extrapolation state (mirrors TestAgent's system) ---
+    private bool hadEnemyLastFrame = false;
+    private Vector3 lastKnownEnemyPos;   // world position of enemy when last seen
+    private Vector3 lastKnownEnemyVel;   // velocity of enemy when last seen (from soypro)
+    private Vector3 lastKnownPlayerPos;  // world position of player when enemy was last seen
+    private int framesSinceEnemyLost = 0;
+    public const int extrapolateFrames = 0; // how many FixedUpdates to extrapolate before going to distant dummy
+    private bool dummyEnemyGenerated = false;
+    private Vector3 dummyEnemyPos;
 
     [SerializeField] private GameObject bulletPrefab; // Assign the class 1 bullet prefab in the Inspector
     private List<GameObject> bulletObjects = new List<GameObject>();
@@ -230,6 +240,8 @@ public class GameManager : NetworkBehaviour
             var box = others[i];
             Vector3 targetPos;
 
+            if (chained)
+                mainCharacter.transform.position = new Vector3(15, 0, 0);
             if (box.label == 0 && playerFound)
                 targetPos = chained ? mainCharacter.transform.position : Vector3.zero;
             else if (playerFound)
@@ -245,6 +257,18 @@ public class GameManager : NetworkBehaviour
                     {
                         lastSeenEnemyPos = targetPos;
                         lastSeenTime = Time.time;
+                    }
+    
+                    // Save extrapolation state every frame while enemy is visible
+                    lastKnownEnemyPos = targetPos;
+                    lastKnownPlayerPos = chained ? mainCharacter.transform.position : Vector3.zero;
+                    // Get enemy velocity from the soypro component on the activeObject
+                    soypro enemySoypro = activeObjects[i].GetComponent<soypro>();
+                    lastKnownEnemyVel = enemySoypro != null ? enemySoypro.velocity : Vector3.zero;
+                    if (!hadEnemyLastFrame)
+                    {
+                        hadEnemyLastFrame = true;
+                        dummyEnemyGenerated = false;
                     }
                 }
             }
@@ -263,37 +287,51 @@ public class GameManager : NetworkBehaviour
 
         mainCharacter.GetComponent<shootScript>().health = 7400;
 
-        // --- Handle "no enemy" fallback ---
+        // --- Handle "no enemy" fallback using extrapolation (same system as TestAgent) ---
         if (!foundEnemy)
         {
             enemyVisibleFrames = 0;
+            mainCharacter.GetComponent<shootScript>().health = 1;
             GameObject e = activeObjects[activeObjects.Count - 1];
-
+        
             Vector3 playerWorld = chained ? mainCharacter.transform.position : Vector3.zero;
-            Vector3 enemyPos = new Vector3(playerWorld.x + (cinco ? 0 : variable), 0, dummyDist + playerWorld.z);
-
-            if (Time.time - lastSeenTime < 3f)
+        
+            // Transition: enemy just disappeared — start extrapolation
+            if (hadEnemyLastFrame)
             {
-                Vector3 toEnemy = lastSeenEnemyPos - playerWorld;
-                float distTiles = toEnemy.magnitude / detectSize;
-                if (distTiles > 10f)
-                {
-                    Vector3 dir = toEnemy.normalized;
-                    enemyPos = playerWorld + dir * dummyDistShort;
-                    mainCharacter.GetComponent<shootScript>().health = 1;
-                }
+                framesSinceEnemyLost = 0;
+                hadEnemyLastFrame = false;
+                dummyEnemyGenerated = false;
             }
-
-            if (Math.Abs(Math.Abs(e.transform.position.z - playerWorld.z) - dummyDist) < 2)
+        
+            // Count frames since enemy was lost
+            if (framesSinceEnemyLost < extrapolateFrames)
+                framesSinceEnemyLost++;
+        
+            Vector3 enemyPos;
+        
+            // Extrapolation period: move the last known relative offset at the last known relative velocity
+            if (framesSinceEnemyLost < extrapolateFrames)
             {
-                e.transform.position = new Vector3(e.transform.position.x, 0, dummyDist + playerWorld.z);
-                e.GetComponent<soypro>().UpdatePosition(new Vector3(e.transform.position.x, 0, dummyDist + playerWorld.z));
+                Vector3 relOffsetAtLoss = lastKnownEnemyPos - lastKnownPlayerPos;
+                Vector3 extrapolatedOffset = relOffsetAtLoss + lastKnownEnemyVel * (framesSinceEnemyLost / 4000f);
+                enemyPos = playerWorld + extrapolatedOffset;
             }
+            // Extrapolation expired — use distant dummy (same as TestAgent's fallback)
             else
             {
-                e.transform.position = enemyPos;
-                e.GetComponent<soypro>().UpdatePosition(enemyPos);
+                if (!dummyEnemyGenerated)
+                {
+                    float dummyDir = (mainCharacter.GetComponent<shootScript>().team == 1) ? -1f : 1f;
+                    float dummyX = 15 + mainCharacter.GetComponent<shootScript>().world * 200;
+                    dummyEnemyPos = new Vector3(dummyX, 0, playerWorld.z + 40 * dummyDir);
+                    dummyEnemyGenerated = true;
+                }
+                enemyPos = dummyEnemyPos;
             }
+        
+            e.transform.position = enemyPos;
+            e.GetComponent<soypro>().UpdatePosition(enemyPos);
             e.GetComponent<MeshRenderer>().material.color = Color.red;
             e.tag = "enemy";
         }

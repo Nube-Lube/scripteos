@@ -378,7 +378,8 @@ public class shootScript : NetworkBehaviour
                 //if (moveScript.smoothedVelocity.magnitude > 0.2) 
                 //aiScript.SafeAddReward((dotVelToEnemy - 0.3f) * dist * 0.0001f);
                 aiScript.SafeAddReward((float)(0.2 * dotVelToEnemy * Math.Min(0.05,  0.08 * Math.Pow(Math.E, 0.1 * (dist - 30)))));
-                aiScript.SafeAddReward((float)((-0.05f * (1.2 - health/maxHealth) * 5) * dotVelToEnemy/(Math.Pow(dist * 0.13, 8) + 1)));
+                aiScript.SafeAddReward((float)(-0.05f * dotVelToEnemy/(Math.Pow(dist * 0.13, 8) + 1)));
+                aiScript.SafeAddReward((health/maxHealth - 1) * 0.1f * (dotVelToEnemy > 0 ? dotVelToEnemy : 0));
                 aiScript.SafeAddReward((float)(toEnemy.magnitude * toEnemy.magnitude * toEnemy.magnitude / 64000f * 100000
                                         * moveScript.velocity.x * toEnemy.x * Math.Sqrt(toEnemy.x * toEnemy.x) * 0.005f
                                         * ((moveScript.velocity.x * toEnemy.x * Math.Sqrt(toEnemy.x * toEnemy.x) * 0.005f) > 0 ? 0.05f : 1)));
@@ -477,7 +478,7 @@ public class shootScript : NetworkBehaviour
 
             ammo--;
             //aiScript.SafeAddReward(-0.05f);
-            aiScript.SafeAddReward((10 - distToEnemy * distToEnemy / 10) / 20 + (health/maxHealth - 1));
+            aiScript.SafeAddReward((10 - distToEnemy * distToEnemy / 10) / 20 + (health/maxHealth - 1) * 0.5f);
             isShooting = true;
             fireTime = Time.time;
             if (team == 1)
