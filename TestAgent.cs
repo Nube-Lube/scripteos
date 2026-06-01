@@ -407,7 +407,7 @@ public class TestAgent : Agent
 
         TestAgent a = this;
         shootScript.timer = Time.time + 120f;
-        sightRange = 11;
+        sightRange = 10.5f;
 
         // Normal backbone logic
         a.backboneControlled = UnityEngine.Random.value < 0.4f;
