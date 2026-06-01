@@ -57,6 +57,12 @@ public class GameManager : NetworkBehaviour
     [SyncVar]
     public int blueStars, redStars;
     public bool gameWon, foundEnemy;
+    [Header("Health from vision")]
+    public float mainHealth = 7400f; // smoothed health value (fill * 7400)
+    private const int healthSmoothWindow = 10;
+    private float[] healthBuffer = new float[healthSmoothWindow];
+    private int healthBufferIndex = 0;
+    private int healthBufferCount = 0;
     [Header("Other variables")]
     public float eyeTestSpeed = 0.5f;
     public bool straightFromScene, AIControl;
@@ -157,7 +163,7 @@ public class GameManager : NetworkBehaviour
     private Vector3 lastSeenEnemyPos = Vector3.zero;
     private float lastSeenTime = -999f;
     private int enemyVisibleFrames = 0;
-    [SerializeField] private int minEnemyFrames = 50; // must persist this many frames before trusted (reduced from 50 for faster response)
+    [SerializeField] private int minEnemyFrames = 0; // must persist this many frames before trusted (0 = immediate)
 
     // --- Extrapolation state (mirrors TestAgent's system) ---
     private bool hadEnemyLastFrame = false;
@@ -285,13 +291,13 @@ public class GameManager : NetworkBehaviour
             }
         }
 
-        mainCharacter.GetComponent<shootScript>().health = 7400;
+        //mainCharacter.GetComponent<shootScript>().health = 7400;
 
         // --- Handle "no enemy" fallback using extrapolation (same system as TestAgent) ---
         if (!foundEnemy)
         {
             enemyVisibleFrames = 0;
-            mainCharacter.GetComponent<shootScript>().health = 1;
+            //mainCharacter.GetComponent<shootScript>().health = 1;
             GameObject e = activeObjects[activeObjects.Count - 1];
         
             Vector3 playerWorld = chained ? mainCharacter.transform.position : Vector3.zero;
@@ -686,6 +692,27 @@ public class GameManager : NetworkBehaviour
 
         soy.transform.position = eyeTestPos;
         soy.GetComponent<soypro>().UpdatePosition(eyeTestPos);
+    }
+
+    /// Called by YOLOClient when a player (class 0) detection arrives with a health fill value.
+    /// fill is 0–1 proportion; mainHealth = average of last 10 fill values * 7400 (max HP).
+    public void UpdateMainHealth(float fill)
+    {
+        // Ring buffer: store raw fill, compute average of last N values
+        healthBuffer[healthBufferIndex] = fill;
+        healthBufferIndex = (healthBufferIndex + 1) % healthSmoothWindow;
+        if (healthBufferCount < healthSmoothWindow)
+            healthBufferCount++;
+
+        float sum = 0f;
+        for (int i = 0; i < healthBufferCount; i++)
+            sum += healthBuffer[i];
+        float avgFill = sum / healthBufferCount;
+
+        mainHealth = avgFill * 7400f;
+
+        if (mainCharacter != null)
+            mainCharacter.GetComponent<shootScript>().health = (int)mainHealth;
     }
 
     public void UpdateWindowSize(Vector2 newSize)

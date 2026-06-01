@@ -17,6 +17,9 @@ public class YOLOClient : MonoBehaviour
     public List<TimedBoundingBox> currentBoundingBoxes =
         new List<TimedBoundingBox>();
 
+    // Health fill proportion (0–1) received from the server for the player (class 0)
+    public float playerHealth = 1f;
+
     private ConcurrentQueue<Action> mainThreadActions =
         new ConcurrentQueue<Action>();
 
@@ -99,23 +102,30 @@ public class YOLOClient : MonoBehaviour
             {
                 // window size
                 if (
-                    packet.window != null &&
-                    packet.window.Length == 2
+                    packet.window != null
+                    && packet.window.Length == 2
                 )
                 {
                     windowSize = new Vector2(
                         packet.window[0],
                         packet.window[1]
                     );
-
+    
                     if (gameManager != null)
                         gameManager.UpdateWindowSize(windowSize);
                 }
-
+    
+                // top-level health (independent of bboxes)
+                if (gameManager != null)
+                {
+                    playerHealth = packet.health;
+                    gameManager.UpdateMainHealth(playerHealth);
+                }
+    
                 // detections
                 if (
-                    packet.bboxes != null &&
-                    packet.bboxes.Length > 0
+                    packet.bboxes != null
+                    && packet.bboxes.Length > 0
                 )
                 {
                     lock (this)
@@ -126,22 +136,20 @@ public class YOLOClient : MonoBehaviour
                                 box.linger > 0
                                 ? box.linger
                                 : persistTime;
-
+    
                             var existing =
                                 currentBoundingBoxes.Find(
                                     b => b.id == box.id
                                 );
-
+    
                             if (existing != null)
                             {
                                 existing.confidence = box.confidence;
                                 existing.label = box.label;
-
+    
                                 existing.bbox =
                                     CloneBoundingBox(box.bbox);
-
-                                existing.health = box.health;
-
+    
                                 existing.expireAt =
                                     Time.time + duration;
                             }
@@ -190,46 +198,42 @@ public class YOLOClient : MonoBehaviour
     {
         public float[] window;
         public BoundingBox[] bboxes;
+        public float health; // top-level player health fill (0–1), independent of bboxes
     }
 
     [Serializable]
     public class BoundingBox
     {
         public int id;
-
+    
         public float[] bbox;
-
+    
         public int label;
-
+    
         public float confidence;
-
+    
         public float linger = 1f;
-
-        // NEW
-        public float health = 1f;
     }
-
+    
     public class TimedBoundingBox : BoundingBox
     {
         public float expireAt;
-
+    
         public TimedBoundingBox(
             BoundingBox box,
             float expireTime
         )
         {
             id = box.id;
-
+    
             bbox = CloneBoundingBox(box.bbox);
-
+    
             label = box.label;
-
+    
             confidence = box.confidence;
-
+    
             linger = box.linger;
-
-            health = box.health;
-
+    
             expireAt = expireTime;
         }
     }
