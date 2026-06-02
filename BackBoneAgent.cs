@@ -485,6 +485,10 @@ public class BackBoneAgent : MonoBehaviour
         )
             return;
 
+        // Increase bullet range by 25% when the x-difference to the enemy is greater than 9
+        float xDiff = Mathf.Abs(transform.position.x - testAgent.GetEnemyPosition().x);
+        testAgent.shootScript.rangeMultiplier = xDiff > 9f ? 1.25f : 1f;
+
         if (testAgent.hybridMode)
         {
             hybridTimer += Time.fixedDeltaTime;

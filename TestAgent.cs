@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using Unity.MLAgents;
 using Unity.MLAgents.Actuators;
 using Unity.MLAgents.Policies;
@@ -42,17 +41,37 @@ public class TestAgent : Agent
     private Vector3 dummyEnemyPos;
     private Vector3 dummyEnemyVel;
     private bool dummyEnemyGenerated = false;
-    
+
     // Last-known-position tracking: when enemy disappears, extrapolate at relative velocity for 100 frames
     private bool hadEnemyLastFrame = false;
-    private Vector3 lastKnownEnemyPos;       // world position of enemy when last seen
-    private Vector3 lastKnownEnemyVel;       // world velocity of enemy when last seen
-    private Vector3 lastKnownAgentPos;       // world position of agent when enemy was last seen
-    private int framesSinceEnemyLost = 0;    // frame counter since enemy disappeared
+    private Vector3 lastKnownEnemyPos; // world position of enemy when last seen
+    private Vector3 lastKnownEnemyVel; // world velocity of enemy when last seen
+    private Vector3 lastKnownAgentPos; // world position of agent when enemy was last seen
+    private int framesSinceEnemyLost = 0; // frame counter since enemy disappeared
     private const int extrapolateFrames = 100; // how many FixedUpdates to extrapolate before going to distant dummy]
 
     private shootScript enemyShoot;
-    
+
+    // --- Cached enemy soypro (flickers in/out, so lazy-resolved with throttle) ---
+    private soypro enemySoy;
+    private float soyRetryTimer;
+
+    /// <summary>
+    /// Lazily resolve enemySoy from the current enemyAgent.
+    /// soypro flickers in/out, so we cache the reference and only re-fetch
+    /// via GetComponent when it has gone null, throttled to ~10x/sec.
+    /// </summary>
+    private void ResolveEnemySoy()
+    {
+        if (enemySoy != null) return; // still valid — done
+        var ea = enemyAgent;
+        if (ea == null) return;
+        soyRetryTimer -= Time.fixedDeltaTime;
+        if (soyRetryTimer > 0f) return; // don't hammer GetComponent while absent
+        soyRetryTimer = 0.1f; // retry ~10x/sec instead of every frame
+        enemySoy = ea.GetComponent<soypro>();
+    }
+
     /// <summary>
     /// Returns the enemy position. When the enemy just disappeared (out of Z range),
     /// extrapolates at the last known relative velocity for 100 FixedUpdate frames,
@@ -62,16 +81,18 @@ public class TestAgent : Agent
     /// </summary>
     public Vector3 GetEnemyPosition()
     {
-        if (enemyAgent != null)
-            return enemyAgent.transform.position;
+        var ea = enemyAgent; // copy reference once — single Unity null check
+        if (ea != null)
+            return ea.transform.position;
 
         // Backbone-controlled agents always see the real enemy — skip dummy/extrapolation
         if (backboneControlled)
         {
             // Force a full enemy scan without range limit
             ForceFullEnemyScan();
-            if (enemyAgent != null)
-                return enemyAgent.transform.position;
+            ea = enemyAgent;
+            if (ea != null)
+                return ea.transform.position;
         }
 
         // Enemy is gone — extrapolate at relative velocity for N frames
@@ -94,31 +115,45 @@ public class TestAgent : Agent
         }
         return dummyEnemyPos;
     }
-    
+
     /// <summary>
     /// Returns the enemy velocity. During the extrapolation period after enemy disappears,
     /// returns the last known relative velocity. After that, returns a random normalized velocity.
+    /// Uses cached enemySoy instead of per-frame GetComponent.
     /// </summary>
     public Vector3 GetEnemyVelocity()
     {
-        if (enemyAgent != null)
+        var ea = enemyAgent; // copy reference once
+        if (ea != null)
         {
             bool useNormalObservations = shootScript.gameManager.dummyEye || !shootScript.gameManager.visioning;
-            return useNormalObservations
-            ? (enemyMoveScript != null ? enemyMoveScript.velocity.normalized : Vector3.zero)
-            : (enemyAgent.GetComponent<soypro>() != null ? enemyAgent.GetComponent<soypro>().velocity.normalized : Vector3.zero);
+            if (useNormalObservations)
+            {
+                var ems = enemyMoveScript;
+                return ems != null ? ems.velocity.normalized : Vector3.zero;
+            }
+            // Use cached soypro — ResolveEnemySoy keeps it fresh
+            ResolveEnemySoy();
+            var soy = enemySoy;
+            return soy != null ? soy.velocity.normalized : Vector3.zero;
         }
 
         // Backbone-controlled agents always see the real enemy — skip dummy/extrapolation
         if (backboneControlled)
         {
             ForceFullEnemyScan();
-            if (enemyAgent != null)
+            ea = enemyAgent;
+            if (ea != null)
             {
                 bool useNormalObservations = shootScript.gameManager.dummyEye || !shootScript.gameManager.visioning;
-                return useNormalObservations
-                ? (enemyMoveScript != null ? enemyMoveScript.velocity.normalized : Vector3.zero)
-                : (enemyAgent.GetComponent<soypro>() != null ? enemyAgent.GetComponent<soypro>().velocity.normalized : Vector3.zero);
+                if (useNormalObservations)
+                {
+                    var ems = enemyMoveScript;
+                    return ems != null ? ems.velocity.normalized : Vector3.zero;
+                }
+                ResolveEnemySoy();
+                var soy = enemySoy;
+                return soy != null ? soy.velocity.normalized : Vector3.zero;
             }
         }
 
@@ -135,28 +170,39 @@ public class TestAgent : Agent
         }
         return dummyEnemyVel;
     }
-    
+
     /// <summary>
     /// Track enemy presence and update extrapolation state. Call once per fixed update.
     /// When enemy disappears, saves last known relative position/velocity and starts frame counter.
     /// After 100 frames, falls back to distant dummy values.
+    /// Uses cached enemySoy instead of per-frame GetComponent.
     /// </summary>
     public void RefreshDummyEnemy()
     {
-        if (enemyAgent != null)
+        var ea = enemyAgent; // copy reference once
+        if (ea != null)
         {
             // Save last known state every frame while enemy is visible
-            lastKnownEnemyPos = enemyAgent.transform.position;
+            lastKnownEnemyPos = ea.transform.position;
             lastKnownAgentPos = transform.position;
-    
+
             // Compute relative velocity (enemy velocity minus agent velocity, in world space)
             bool useNormalObservations = shootScript.gameManager.dummyEye || !shootScript.gameManager.visioning;
-            Vector3 enemyWorldVel = useNormalObservations
-                ? (enemyMoveScript != null ? enemyMoveScript.velocity : Vector3.zero)
-                : (enemyAgent.GetComponent<soypro>() != null ? enemyAgent.GetComponent<soypro>().velocity : Vector3.zero);
+            Vector3 enemyWorldVel;
+            if (useNormalObservations)
+            {
+                var ems = enemyMoveScript;
+                enemyWorldVel = ems != null ? ems.velocity : Vector3.zero;
+            }
+            else
+            {
+                ResolveEnemySoy();
+                var soy = enemySoy;
+                enemyWorldVel = soy != null ? soy.velocity : Vector3.zero;
+            }
             Vector3 agentWorldVel = moveScript != null ? moveScript.velocity : Vector3.zero;
             lastKnownEnemyVel = (enemyWorldVel - agentWorldVel); // relative velocity (per frame units)
-    
+
             if (!hadEnemyLastFrame)
             {
                 // Enemy just appeared — mark transition
@@ -172,13 +218,13 @@ public class TestAgent : Agent
                 framesSinceEnemyLost = 0;
                 hadEnemyLastFrame = false;
             }
-    
+
             // Count frames since enemy was lost
             if (framesSinceEnemyLost < extrapolateFrames)
             {
                 framesSinceEnemyLost++;
             }
-    
+
             // After extrapolation period, generate distant dummy
             if (framesSinceEnemyLost >= extrapolateFrames)
             {
@@ -196,11 +242,11 @@ public class TestAgent : Agent
     // public enum BackboneBehaviorType
     // {
     //     Strafe,
-    //     //ChargeAt,       // temporarily removed
-    //     //ChargeAway,     // temporarily removed
+    //     //ChargeAt, // temporarily removed
+    //     //ChargeAway, // temporarily removed
     //     ZigZag,
     //     StraightWithStutter,
-    //     //AdvanceUpMap,   // temporarily removed
+    //     //AdvanceUpMap, // temporarily removed
     //     ErraticTeleport,
     //     VanishAppearCycle
     // }
@@ -262,25 +308,14 @@ public class TestAgent : Agent
             backboneControlled = false;
             bp.BehaviorType = BehaviorType.Default;
         }
-        if (visioning) UpdateEnemy(visioning);
-        if (!visioning) UpdateEnemy(visioning);
+        UpdateEnemy(visioning);
         RefreshDummyEnemy();
         if (backboneControlled)
         {
             // CHANGE: direct towards the new backbone class
             backboneAgent.ExecuteBackboneBehavior();
         }
-        else
-        {
-            if (farDummy)
-            {
-                farDummy = false;
-                // CHANGE: direct towards the new backbone class
-                backboneAgent.RestoreOriginalPositionIfNeeded();
-            }
-        }
-
-        if (farDummy)
+        else if (farDummy)
         {
             farDummy = false;
             // CHANGE: direct towards the new backbone class
@@ -288,51 +323,90 @@ public class TestAgent : Agent
         }
     }
 
+    // --- Cached player data: built once per refresh, no per-frame Unity-null or dict lookups ---
+    private struct CachedPlayer
+    {
+        public GameObject go;
+        public Transform tf;         // cache transform — accessing .transform is a native call
+        public shootScript shoot;    // permanent — safe to cache
+        public movementScript move;  // permanent — safe to cache
+    }
+    private CachedPlayer[] cachedPlayerStructs;
+    private int cachedPlayerCount;
+    private float playerCacheTimer = 0f;
+    [SerializeField] private float playerCacheRefreshRate = 4f; // seconds between refreshes
+
+    /// <summary>
+    /// Rebuild the cached player struct array from FindGameObjectsWithTag.
+    /// Resolves shootScript, movementScript, and Transform once per refresh
+    /// so per-frame loops never call GetComponent or hash Unity objects.
+    /// </summary>
+    private void RefreshPlayerCache()
+    {
+        var found = GameObject.FindGameObjectsWithTag("player");
+        if (cachedPlayerStructs == null || cachedPlayerStructs.Length < found.Length)
+            cachedPlayerStructs = new CachedPlayer[found.Length];
+
+        cachedPlayerCount = 0;
+        var myGo = gameObject;
+
+        for (int i = 0; i < found.Length; i++)
+        {
+            var go = found[i];
+            if (go == null || go == myGo) continue; // Unity null check ONCE per player, only on refresh
+
+            var es = go.GetComponent<shootScript>(); // GetComponent ONCE per refresh, not per frame
+            if (es == null) continue;
+
+            cachedPlayerStructs[cachedPlayerCount++] = new CachedPlayer
+            {
+                go = go,
+                tf = go.transform,
+                shoot = es,
+                move = go.GetComponent<movementScript>(),
+            };
+        }
+        playerCacheTimer = playerCacheRefreshRate;
+    }
+
     /// <summary>
     /// Forces a full enemy scan with no range limit. Used by backbone-controlled agents
     /// so they always see the real enemy instead of falling back to dummy/extrapolation.
+    /// Uses the cached struct array — no dictionary lookups, no per-frame GetComponent.
     /// </summary>
     private void ForceFullEnemyScan()
     {
         if (gameObject.tag != "player") return;
 
         // Refresh the cached player list
-        cachedPlayers = GameObject.FindGameObjectsWithTag("player");
-        playerCacheTimer = playerCacheRefreshRate;
-        shootScriptCache.Clear();
+        RefreshPlayerCache();
 
         enemyAgent = null;
+        enemyMoveScript = null;
+        enemySoy = null;
         float closestDist = float.MaxValue;
+        Vector3 myPos = transform.position;
+        int myWorld = shootScript.world;
+        int myTeam = shootScript.team;
 
-        foreach (var p in cachedPlayers)
+        for (int i = 0; i < cachedPlayerCount; i++)
         {
-            if (p == null || p == gameObject) continue;
+            ref CachedPlayer c = ref cachedPlayerStructs[i];
+            var es = c.shoot;
 
-            if (!shootScriptCache.TryGetValue(p, out var es))
-            {
-                es = p.GetComponent<shootScript>();
-                shootScriptCache[p] = es;
-            }
+            // Cheap int compares first — short-circuit before touching transform
+            if (es.world != myWorld || es.team == myTeam) continue;
 
-            // No range limit for backbone agents — just match world and opposing team
-            if (es != null && es.world == shootScript.world && es.team != shootScript.team)
+            float dist = Vector3.SqrMagnitude(myPos - c.tf.position);
+            if (dist < closestDist)
             {
-                float dist = Vector3.SqrMagnitude(transform.position - p.transform.position);
-                if (dist < closestDist)
-                {
-                    closestDist = dist;
-                    enemyAgent = p;
-                    if (enemyMoveScript == null)
-                        enemyMoveScript = enemyAgent.GetComponent<movementScript>();
-                }
+                closestDist = dist;
+                enemyAgent = c.go;
+                enemyMoveScript = c.move; // take from cache directly
+                enemySoy = null; // force re-resolve for new enemy
             }
         }
     }
-
-    private GameObject[] cachedPlayers;
-    private float playerCacheTimer = 0f;
-    [SerializeField] private float playerCacheRefreshRate = 4f; // seconds between refreshes
-    private Dictionary<GameObject, shootScript> shootScriptCache = new Dictionary<GameObject, shootScript>();
 
     private void UpdateEnemy(bool visioning)
     {
@@ -347,9 +421,11 @@ public class TestAgent : Agent
         {
             float closestDist = float.MaxValue;
             GameObject closest = null;
+            var enemies = GameObject.FindGameObjectsWithTag("enemy");
 
-            foreach (var e in GameObject.FindGameObjectsWithTag("enemy"))
+            for (int i = 0; i < enemies.Length; i++)
             {
+                var e = enemies[i];
                 if (e == null) continue;
 
                 float dist = Vector3.SqrMagnitude(transform.position - e.transform.position);
@@ -360,39 +436,39 @@ public class TestAgent : Agent
                 }
             }
 
-            enemyAgent = closest;
+            if (closest != enemyAgent)
+            {
+                enemyAgent = closest;
+                enemyMoveScript = null;
+                enemySoy = null;
+            }
             return;
         }
 
-        // --- When NOT visioning: use cached player list ---
+        // --- When NOT visioning: use cached player struct array ---
         playerCacheTimer -= Time.fixedDeltaTime;
-        if (playerCacheTimer <= 0f || cachedPlayers == null)
-        {
-            cachedPlayers = GameObject.FindGameObjectsWithTag("player");
-            playerCacheTimer = playerCacheRefreshRate;
-            shootScriptCache.Clear(); // Clear cache when refreshing player list
-        }
+        if (playerCacheTimer <= 0f || cachedPlayerStructs == null)
+            RefreshPlayerCache();
 
         enemyAgent = null;
+        int myWorld = shootScript.world;
+        int myTeam = shootScript.team;
+        float myZ = transform.position.z;
+        float range = Mathf.Clamp(sightRange, 0, 1300);
 
-        foreach (var p in cachedPlayers)
+        for (int i = 0; i < cachedPlayerCount; i++)
         {
-            if (p == null || p == gameObject) continue;
+            ref CachedPlayer c = ref cachedPlayerStructs[i];
+            var es = c.shoot;
 
-            // Cache shootScript components
-            if (!shootScriptCache.TryGetValue(p, out var es))
-            {
-                es = p.GetComponent<shootScript>();
-                shootScriptCache[p] = es;
-            }
+            // Cheap int compares first — short-circuit before touching transform.position
+            if (es.world != myWorld || es.team == myTeam) continue;
 
-            if (es != null && es.world == shootScript.world && es.team != shootScript.team && (visioning || (backboneControlled || Math.Abs(es.transform.position.z - transform.position.z) < Mathf.Clamp(sightRange, 0, 1300))))
+            if (backboneControlled || Math.Abs(c.tf.position.z - myZ) < range)
             {
-                enemyAgent = p;
-                if (enemyMoveScript == null)
-                {
-                    enemyMoveScript = enemyAgent.GetComponent<movementScript>();
-                }
+                enemyAgent = c.go;
+                enemyMoveScript = c.move; // take from cache directly
+                enemySoy = null; // force re-resolve for new enemy
                 break;
             }
         }

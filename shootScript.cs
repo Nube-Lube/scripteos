@@ -54,6 +54,7 @@ public class shootScript : NetworkBehaviour
     public int health;
     public int maxHealth, lastHealth, type;
     private uint useId;
+    public float rangeMultiplier = 1f; // backbone agents can increase this (e.g. 1.25 when x-diff > 9)
     public bool isShooting, wasDead;
     public float AIDir;
     [SyncVar]
@@ -376,7 +377,7 @@ public class shootScript : NetworkBehaviour
                 }
                 aiScript.SafeAddReward((float)(0.1 * dotVelToEnemy * Math.Min(0.05,  0.08 * Math.Pow(Math.E, 0.1 * (dist - 30)))));
                 aiScript.SafeAddReward((float)(-0.05f * dotVelToEnemy/(Math.Pow(dist * 0.13, 8) + 1)));
-                aiScript.SafeAddReward((health/maxHealth - 1) * 0.2f * (dotVelToEnemy > 0 ? dotVelToEnemy : 0));
+                aiScript.SafeAddReward((health/maxHealth - 1) * 0.02f * (dotVelToEnemy > 0 ? dotVelToEnemy : 0));
                 aiScript.SafeAddReward((float)(toEnemy.magnitude * toEnemy.magnitude * toEnemy.magnitude / 64000f * 100000
                                         * moveScript.velocity.x * toEnemy.x * Math.Sqrt(toEnemy.x * toEnemy.x) * 0.005f
                                         * ((moveScript.velocity.x * toEnemy.x * Math.Sqrt(toEnemy.x * toEnemy.x) * 0.005f) > 0 ? 0.05f : 1)));
@@ -965,7 +966,7 @@ public class shootScript : NetworkBehaviour
         }
         if (idleBullet.model != null) idleBullet.model.SetActive(true);
 
-        idleBullet.Launch(launchPos, launchDir, gameManager.speed[typ], gameManager.damage[typ], typ, life);
+        idleBullet.Launch(launchPos, launchDir, gameManager.speed[typ], gameManager.damage[typ], typ, life * rangeMultiplier);
         return true;
     }
 
