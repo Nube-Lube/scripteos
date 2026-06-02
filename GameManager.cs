@@ -59,10 +59,25 @@ public class GameManager : NetworkBehaviour
     public bool gameWon, foundEnemy;
     [Header("Health from vision")]
     public float mainHealth = 7400f; // smoothed health value (fill * 7400)
-    private const int healthSmoothWindow = 10;
+    // --- Main buffer (outlier-filtered) ---
+    private const int healthSmoothWindow = 50;
     private float[] healthBuffer = new float[healthSmoothWindow];
     private int healthBufferIndex = 0;
     private int healthBufferCount = 0;
+    [Tooltip("Fraction of highest measurements to use for averaging (0–1)")]
+    [SerializeField] private float topPercentile = 0.4f; // use top 40% of values
+    private float[] sortedTemp = new float[healthSmoothWindow]; // reusable array for partial sort
+    // --- Outlier buffer (captures low values for confirmation) ---
+    private const int outlierWindowSize = 5;
+    private float[] outlierBuffer = new float[outlierWindowSize];
+    private int outlierBufferIndex = 0;
+    private int outlierBufferCount = 0;
+    // --- Streak tracking ---
+    [Tooltip("Fill values below this are considered outliers")]
+    [SerializeField] private float outlierThreshold = 0.05f; // ~370 HP out of 7400
+    [Tooltip("Consecutive outliers needed before accepting them as real")]
+    [SerializeField] private int confirmStreak = 3;
+    private int outlierStreak = 0;
     [Header("Other variables")]
     public float eyeTestSpeed = 0.5f;
     public bool straightFromScene, AIControl;
@@ -695,22 +710,86 @@ public class GameManager : NetworkBehaviour
     }
 
     /// Called by YOLOClient when a player (class 0) detection arrives with a health fill value.
-    /// fill is 0–1 proportion; mainHealth = average of last 10 fill values * 7400 (max HP).
+    /// fill is 0–1 proportion. Low outliers are quarantined in a secondary buffer until enough
+    /// consecutive outliers confirm a real health drop, at which point they are flushed into the
+    /// main smoothing buffer.
     public void UpdateMainHealth(float fill)
     {
-        // Ring buffer: store raw fill, compute average of last N values
-        healthBuffer[healthBufferIndex] = fill;
-        healthBufferIndex = (healthBufferIndex + 1) % healthSmoothWindow;
-        if (healthBufferCount < healthSmoothWindow)
-            healthBufferCount++;
-
-        float sum = 0f;
-        for (int i = 0; i < healthBufferCount; i++)
-            sum += healthBuffer[i];
-        float avgFill = sum / healthBufferCount;
-
+        if (fill < outlierThreshold)
+        {
+            // --- Outlier path: store in secondary buffer, track streak ---
+            outlierBuffer[outlierBufferIndex] = fill;
+            outlierBufferIndex = (outlierBufferIndex + 1) % outlierWindowSize;
+            if (outlierBufferCount < outlierWindowSize)
+                outlierBufferCount++;
+    
+            outlierStreak++;
+    
+            if (outlierStreak >= confirmStreak)
+            {
+                // Enough consecutive outliers → this is a real health drop, accept it
+                // Flush all buffered outlier values into the main buffer
+                for (int i = 0; i < outlierBufferCount; i++)
+                {
+                    healthBuffer[healthBufferIndex] = outlierBuffer[i];
+                    healthBufferIndex = (healthBufferIndex + 1) % healthSmoothWindow;
+                    if (healthBufferCount < healthSmoothWindow)
+                        healthBufferCount++;
+                }
+    
+                // Reset outlier tracking
+                outlierStreak = 0;
+                outlierBufferCount = 0;
+                outlierBufferIndex = 0;
+            }
+        }
+        else
+        {
+            // --- Normal path: push to main buffer, reset streak ---
+            healthBuffer[healthBufferIndex] = fill;
+            healthBufferIndex = (healthBufferIndex + 1) % healthSmoothWindow;
+            if (healthBufferCount < healthSmoothWindow)
+                healthBufferCount++;
+    
+            outlierStreak = 0; // a single normal value breaks the streak
+    
+            // Clear outlier buffer so stale outliers don't get flushed later
+            outlierBufferCount = 0;
+            outlierBufferIndex = 0;
+        }
+    
+        // Compute smoothed health from top N% of main buffer values
+        float avgFill = 1f;
+        if (healthBufferCount > 0)
+        {
+            // Copy buffer into temp array for partial sort
+            for (int i = 0; i < healthBufferCount; i++)
+                sortedTemp[i] = healthBuffer[i];
+    
+            // Partial selection sort — only need the top `takeCount` largest values
+            int takeCount = Mathf.Max(1, Mathf.RoundToInt(healthBufferCount * topPercentile));
+            float sum = 0f;
+            for (int rank = 0; rank < takeCount; rank++)
+            {
+                // Find the largest remaining element
+                int bestIdx = rank;
+                for (int j = rank + 1; j < healthBufferCount; j++)
+                {
+                    if (sortedTemp[j] > sortedTemp[bestIdx])
+                        bestIdx = j;
+                }
+                // Swap it into position `rank`
+                float tmp = sortedTemp[rank];
+                sortedTemp[rank] = sortedTemp[bestIdx];
+                sortedTemp[bestIdx] = tmp;
+    
+                sum += sortedTemp[rank];
+            }
+            avgFill = sum / takeCount;
+        }
+    
         mainHealth = avgFill * 7400f;
-
+    
         if (mainCharacter != null)
             mainCharacter.GetComponent<shootScript>().health = (int)mainHealth;
     }

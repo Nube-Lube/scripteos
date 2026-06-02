@@ -460,21 +460,9 @@ public class shootScript : NetworkBehaviour
         {
             Vector3 enemyPos = aiScript.GetEnemyPosition();
             float distToEnemy = Vector3.Distance(enemyPos, transform.position);
-            // TODO: Whats this??
-            if (distToEnemy < 11)
-            {
-
-            }
-            else if (distToEnemy > 12)
-            {
-            }
-            if (health / maxHealth < 0.35f)
-            {
-            }
-
             ammo--;
             //aiScript.SafeAddReward(-0.05f);
-            aiScript.SafeAddReward((10 - distToEnemy * distToEnemy / 10) / 20 + (health/maxHealth - 1) * 0.5f);
+            aiScript.SafeAddReward((10 - distToEnemy * distToEnemy / 10) / 20 + (float)(Math.Pow((health/maxHealth - 1), 3)) * 0.5f);
             isShooting = true;
             fireTime = Time.time;
             if (team == 1)
