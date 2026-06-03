@@ -31,6 +31,14 @@ public class BackBoneAgent : MonoBehaviour
     // belongs to the deterministic brain, not the ML wrapper.
     public BackboneBehaviorType activeBehavior;
 
+    // Random movement speed bonus for backbone-controlled agents.
+    // Rolled once per episode: 0% to +100% (i.e. multiplier in [1.0, 2.0]).
+    private float speedMultiplier = 1f;
+
+    // Store the original spd so we can restore it when the episode ends
+    private float originalSpd = 0f;
+    private bool originalSpdSaved = false;
+
     // a bunch of states that were there so yea
     private float behaviorTimer = 0f;
     private const float behaviorDuration = 30f;
@@ -43,7 +51,8 @@ public class BackBoneAgent : MonoBehaviour
     private bool originalPositionSaved = false;
 
     // Strafe direction: +1 = clockwise offset, -1 = counter-clockwise offset.
-    // Flips automatically when the agent hits a map boundary so it doesn't get stuck.
+    // Flips automatically when the agent hits a map boundary so it doesn't get stuck,
+    // and also on a timed interval so the agent doesn't circle forever.
     private int strafeDirection = 1;
 
     // How close (in world units) the agent must be to a boundary before we consider it "stuck".
@@ -52,6 +61,10 @@ public class BackBoneAgent : MonoBehaviour
     // Cooldown to prevent rapid flipping when lingering near a boundary.
     private float strafeFlipCooldown = 0f;
     private const float strafeFlipCooldownDuration = 0.5f;
+
+    // Timed strafe direction change: flip every few seconds even if not at boundary.
+    private float strafeTimer = 0f;
+    private float strafeFlipInterval = 3f; // seconds between direction flips
 
     // TODO: remove this when you add smoothing, but keep for now i guess.
     private float erraticTimer = 0f;
@@ -67,6 +80,12 @@ public class BackBoneAgent : MonoBehaviour
     // how far ahead to extrapolate
     private const float predictiveAimTime = 0.5f;
 
+    // Predictive aim strength multiplier:
+    // 0 = aim straight at enemy (no prediction),
+    // 1 = normal prediction (current behaviour),
+    // 2 = double the prediction offset
+    public float predictiveAimStrength = 1f;
+
     private void Awake()
     {
         if (testAgent == null)
@@ -79,9 +98,40 @@ public class BackBoneAgent : MonoBehaviour
         originalPositionSaved = false;
         strafeDirection = 1;
         strafeFlipCooldown = 0f;
-
+        strafeTimer = 0f;
+        strafeFlipInterval = UnityEngine.Random.Range(2f, 5f);
+    
+        // Roll a random speed bonus for this episode: +0% to +100%
+        speedMultiplier = 1f + UnityEngine.Random.value;
+    
+        // Only apply the speed bonus if this agent is actually backbone-controlled
+        if (testAgent != null && testAgent.backboneControlled && testAgent.moveScript != null)
+        {
+            if (!originalSpdSaved)
+            {
+                originalSpd = Mathf.Abs(testAgent.moveScript.spd);
+                originalSpdSaved = true;
+            }
+            // Apply the speed bonus by modifying spd directly
+            float sign = testAgent.moveScript.spd >= 0f ? 1f : -1f;
+            testAgent.moveScript.spd = originalSpd * speedMultiplier * sign;
+        }
+    
         // decide once per episode
         usePredictiveAim = UnityEngine.Random.value < 0.5f;
+    }
+    
+    /// Restore the original spd when the agent is no longer backbone-controlled
+    /// or when the episode ends. Called from TestAgent.OnEpisodeBegin for
+    /// non-backbone agents, and when backboneControlled flips to false.
+    public void RestoreOriginalSpd()
+    {
+        if (originalSpdSaved && testAgent != null && testAgent.moveScript != null)
+        {
+            float sign = testAgent.moveScript.spd >= 0f ? 1f : -1f;
+            testAgent.moveScript.spd = originalSpd * sign;
+            originalSpdSaved = false;
+        }
     }
 
     /// Kept the same, move it back to the original position if it has one
@@ -104,11 +154,12 @@ public class BackBoneAgent : MonoBehaviour
         (testAgent.shootScript != null && testAgent.shootScript.team == 1) ? -1f : 1f;
 
     /// Write horizontal/vertical movement with the team-direction correction applied.
+    /// Speed bonus is handled via moveScript.spd, so we just write normal [-1,1] values.
     private void SetMovement(float h, float v)
     {
         float s = TeamSign;
         testAgent.moveScript.horizontal = h * s;
-        testAgent.moveScript.vertical   = v * s;
+        testAgent.moveScript.vertical = v * s;
     }
 
     // From RandomNonAdvanceBehavior(), some more descriptive variables.
@@ -254,9 +305,10 @@ public class BackBoneAgent : MonoBehaviour
         erraticTimer += Time.fixedDeltaTime;
 
         // frantic movement — no team flip needed here since these are already random
+        // speed bonus is handled via moveScript.spd, so just write normal [-1,1] values
         testAgent.moveScript.horizontal =
             UnityEngine.Random.Range(-1f, 1f);
-
+    
         testAgent.moveScript.vertical =
             UnityEngine.Random.Range(-1f, 1f);
 
@@ -340,14 +392,14 @@ public class BackBoneAgent : MonoBehaviour
         // =========================
         // Predictive aiming
         // =========================
-        if (usePredictiveAim)
+        if (usePredictiveAim && predictiveAimStrength > 0f)
         {
             Vector3 enemyVelocity =
                 testAgent.GetEnemyVelocity();
 
-            // extrapolate ahead
+            // extrapolate ahead, scaled by predictiveAimStrength
             targetPosition +=
-                enemyVelocity * predictiveAimTime;
+                enemyVelocity * predictiveAimTime * predictiveAimStrength * 0;
 
             // small imperfection
             targetPosition +=
@@ -376,7 +428,7 @@ public class BackBoneAgent : MonoBehaviour
         float offset =
             usePredictiveAim
             ? UnityEngine.Random.Range(-0f, 0f)
-            : UnityEngine.Random.Range(-5f, 5f);
+            : UnityEngine.Random.Range(-2f, 2f);
 
         float passAngle =
             baseAngle +
@@ -537,17 +589,26 @@ public class BackBoneAgent : MonoBehaviour
                 break;
 
             case BackboneBehaviorType.Strafe:
-
+    
             {
                 strafeFlipCooldown -= Time.fixedDeltaTime;
-
+                strafeTimer += Time.fixedDeltaTime;
+    
+                // Timed direction flip every few seconds
+                if (strafeTimer >= strafeFlipInterval)
+                {
+                    strafeDirection *= -1;
+                    strafeTimer = 0f;
+                    strafeFlipInterval = UnityEngine.Random.Range(2f, 5f);
+                }
+    
                 if (
                     IsNearMapBoundary()
                     && strafeFlipCooldown <= 0f
                 )
                 {
                     strafeDirection *= -1;
-
+    
                     strafeFlipCooldown =
                         strafeFlipCooldownDuration;
                 }

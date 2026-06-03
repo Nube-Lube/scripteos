@@ -290,6 +290,7 @@ public class TestAgent : Agent
             bp.Model = null;
             backboneControlled = false;
             usingBackbone = false;
+            backboneAgent.RestoreOriginalSpd();
         }
 #if UNITY_EDITOR
         //backboneControlled = false;
@@ -307,6 +308,7 @@ public class TestAgent : Agent
         {
             backboneControlled = false;
             bp.BehaviorType = BehaviorType.Default;
+            backboneAgent.RestoreOriginalSpd();
         }
         UpdateEnemy(visioning);
         RefreshDummyEnemy();
@@ -502,12 +504,14 @@ public class TestAgent : Agent
         else
         {
             a.bp.BehaviorType = BehaviorType.Default;
+            // Not backbone-controlled this episode — restore original speed
+            backboneAgent.RestoreOriginalSpd();
         }
-
+    
         // Reset behavior state
         a.state = UnityEngine.Random.Range(0, 10);
         // CHANGE: you can have this /\
-        // reset the backbone agent's behavior state
+        // reset the backbone agent's behavior state (applies speed bonus if backbone-controlled)
         backboneAgent.ResetBehaviorState();
         // MOVED 2
         // originalPositionSaved = false;
