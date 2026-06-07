@@ -14,7 +14,7 @@ public class shootScript : NetworkBehaviour
     [SyncVar]
     public int team;
     public bool isAI, hitSomeone, aiTrainingMode;
-    public float timer, distToSpawn;
+    public float timer, distToSpawn, spawnX;
     public int world;
     public NetworkRoomManager roomManager;
     public movementScript moveScript;
@@ -301,11 +301,14 @@ public class shootScript : NetworkBehaviour
             if (!gameManager.visioning)
             {
                 distToSpawn = Math.Clamp((team == 0) ? transform.position.z : (30 - transform.position.z), 0, 30);
+                spawnX = 10 + world * 200;
             }
             else
             {
                 // When visioning, distToSpawn is calculated from the detected spawnpoint z
                 distToSpawn = Mathf.Clamp(transform.position.z - gameManager.lastSpawnpointZ, 0, 30);
+                // When visioning, spawnX is calculated from the detected spawnpoint x
+                spawnX = transform.position.x - gameManager.lastSpawnpointX;
             }
         }
 
@@ -377,13 +380,14 @@ public class shootScript : NetworkBehaviour
                 }
                 aiScript.SafeAddReward((float)(0.1 * dotVelToEnemy * Math.Min(0.05,  0.08 * Math.Pow(Math.E, 0.1 * (dist - 30)))));
                 aiScript.SafeAddReward((float)(-0.05f * dotVelToEnemy/(Math.Pow(dist * 0.13, 8) + 1)));
-                aiScript.SafeAddReward((health/maxHealth - 1) * 0.1f * (dotVelToEnemy > 0 ? dotVelToEnemy : 0));
+                aiScript.SafeAddReward((health/maxHealth - 1) * 0.08f * (dotVelToEnemy > 0 ? dotVelToEnemy : 0));
                 aiScript.SafeAddReward((float)(toEnemy.magnitude * toEnemy.magnitude * toEnemy.magnitude / 64000f * 100000
                                         * moveScript.velocity.x * toEnemy.x * Math.Sqrt(toEnemy.x * toEnemy.x) * 0.005f
                                         * ((moveScript.velocity.x * toEnemy.x * Math.Sqrt(toEnemy.x * toEnemy.x) * 0.005f) > 0 ? 0.05f : 1)));
                 // AI MOVEMENT
                 aiScript.SafeAddReward(-0.04f/(1 + (float)(Math.Pow(Math.E, distToSpawn)))); 
                 aiScript.SafeAddReward(-0.04f/(1 + (float)(Math.Pow(Math.E, 25 - distToSpawn)))); 
+                aiScript.SafeAddReward((spawnX - transform.position.x) * 0.000003f * moveScript.velocity.x);
             }
 
             if (isAI && aiTrainingMode)

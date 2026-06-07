@@ -2,6 +2,7 @@ using Mirror;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -97,6 +98,24 @@ public class GameManager : NetworkBehaviour
     [SerializeField] private Vector2 referenceWindowSize = new Vector2(1915 - 583, 765 - 1);
     [SerializeField] private Vector2 currentWindowSize = new Vector2(1332, 764);
     [SerializeField] private float baseDetectSize = 0.02f;
+    // =========================
+    // UI DETECTION INPUTS
+    // =========================
+    public float superAvailable = 0f;
+    public float menuFill1 = 0f;
+    public float menuFill2 = 0f;
+
+    [SerializeField] private float superThreshold = 0.15f;
+    [SerializeField] private float menuFill1Threshold = 0.6f;
+    [SerializeField] private float menuFill2Threshold = 0.3f;
+
+    // --- Menu press cooldown ---
+    private float lastMenuPressTime = -999f;
+    [SerializeField] private float menuPressCooldown = 0.5f;
+
+    // --- Window focus cooldown ---
+    private float lastFocusTime = -999f;
+    [SerializeField] private float focusCooldown = 5f;
 
     void Start()
     {
@@ -199,6 +218,7 @@ public class GameManager : NetworkBehaviour
     private List<GameObject> spawnpointObjects = new List<GameObject>();
     private Queue<GameObject> spawnpointPool = new Queue<GameObject>();
     [HideInInspector] public float lastSpawnpointZ = 0f; // z position of the most recent spawnpoint detection
+    [HideInInspector] public float lastSpawnpointX = 0f; // x position of the most recent spawnpoint detection
 
     // CHANGE: convert detections to world offset from bbox centers to represent actual motion
     private void FixedUpdate()
@@ -458,6 +478,7 @@ public class GameManager : NetworkBehaviour
             if (i == 0)
             {
                 lastSpawnpointZ = targetPos.z;
+                lastSpawnpointX = targetPos.x;
             }
         }
 
@@ -465,6 +486,7 @@ public class GameManager : NetworkBehaviour
         if (mainCharacter != null && spawnpoints.Count >= 2)
         {
             mainCharacter.GetComponent<shootScript>().distToSpawn = mainCharacter.transform.position.z - lastSpawnpointZ;
+            mainCharacter.GetComponent<shootScript>().spawnX = mainCharacter.transform.position.x - lastSpawnpointX;
         }
     }
 
@@ -834,18 +856,6 @@ public class GameManager : NetworkBehaviour
 
             getInputs();
 
-                         if ((elapsed % cycleLength) < shiftDuration && timer > 60)
-                        {
-                            if (shifting)
-                                SimulateKeyUp(KeyCode.H);
-                            else
-                                SimulateKeyDown(KeyCode.H);
-                            shifting = !shifting;
-                        }
-                        else
-                        {
-                            SimulateKeyUp(KeyCode.H);
-                        } 
 
             yield return new WaitForSecondsRealtime(normalInterval);
         }
@@ -912,6 +922,34 @@ public class GameManager : NetworkBehaviour
             if (ai.vertical >= -threshold) SimulateKeyUp(KeyCode.S);
             if (ai.horizontal <= threshold) SimulateKeyUp(KeyCode.D);
         }
+        bool shouldPressMenu =
+            menuFill1 > menuFill1Threshold ||
+            menuFill2 > menuFill2Threshold;
+
+        // --- Handle window focus every 5s: zero movement → focus Unity → focus BlueStacks → resume ---
+        if (Time.time - lastFocusTime > focusCooldown)
+        {
+            if (bluestacksInput != null)
+            {
+                movementScript moveScript = null;
+                if (mainCharacter != null)
+                    moveScript = mainCharacter.GetComponent<movementScript>();
+
+                StartCoroutine(bluestacksInput.RefocusRoutine(moveScript));
+            }
+
+            lastFocusTime = Time.time;
+        }
+
+// --- Handle menu press with cooldown ---
+if (shouldPressMenu && Time.time - lastMenuPressTime > menuPressCooldown)
+{
+
+    // Tap (down + up) instead of holding
+    StartCoroutine(PressKey(bluestacksInput, KeyCode.H, 0.06f));
+
+    lastMenuPressTime = Time.time;
+}
     }
 
     public void SendClick()
@@ -934,7 +972,7 @@ public class GameManager : NetworkBehaviour
     private IEnumerator SendShotRoutine(int x, int y)
     {
         if (!AIControl) yield break;
-        //  Perform the drag first
+
         yield return StartCoroutine(bluestacksInput.SendMouseDrag(
             1650,
             500,
@@ -944,10 +982,18 @@ public class GameManager : NetworkBehaviour
             0.02f
         ));
 
-        yield return new WaitForSeconds(0.04f);
-        // Now press keys AFTER drag finishes, one after the other
-        //StartCoroutine(PressKey(bluestacksInput, KeyCode.V, 0.02f));
-        StartCoroutine(PressKey(bluestacksInput, KeyCode.I, 0.02f));
+        yield return new WaitForSecondsRealtime(0.04f);
+
+        // =========================
+        // SUPER AVAILABLE → HOLD I
+        // =========================
+        if (superAvailable > superThreshold)
+        {
+            yield return StartCoroutine(PressKey(bluestacksInput, KeyCode.I, 0.06f));
+            yield return new WaitForSecondsRealtime(0.04f);
+        }
+
+        yield return StartCoroutine(PressKey(bluestacksInput, KeyCode.V, 0.06f));
     }
 
     // Coroutine helper for pressing a key with proper down & up
@@ -956,6 +1002,7 @@ public class GameManager : NetworkBehaviour
         inputSender.SendKeyDown(key);
         yield return new WaitForSecondsRealtime(holdTime);
         inputSender.SendKeyUp(key);
+        yield return new WaitForSecondsRealtime(0.02f);
     }
 
 
@@ -977,6 +1024,16 @@ public class GameManager : NetworkBehaviour
             bluestacksInput.SendKeyUp(key);
     }
 
+    public void UpdateUIState(float superAvail, float mFill1, float mFill2)
+    {
+        superAvailable = superAvail;
+        menuFill1 = mFill1;
+        menuFill2 = mFill2;
+/*         UnityEngine.Debug.Log(
+            $"[GameManager] UpdateUIState: superAvailable={superAvail:F3} " +
+            $"menuFill1={mFill1:F3} menuFill2={mFill2:F3}"
+        ); */
+    }
 
 #if UNITY_EDITOR
 private void OnDrawGizmos()

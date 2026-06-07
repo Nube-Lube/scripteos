@@ -17,6 +17,7 @@ public class BackBoneAgent : MonoBehaviour
     public enum BackboneBehaviorType
     {
         Strafe,
+        StrafeApproach, // strafe while still moving towards the enemy
         ChargeAt,
         //ChargeAway, // temporarily removed
         ZigZag, // temporarily removed from rotation
@@ -102,7 +103,7 @@ public class BackBoneAgent : MonoBehaviour
         strafeFlipInterval = UnityEngine.Random.Range(2f, 5f);
     
         // Roll a random speed bonus for this episode: +0% to +100%
-        speedMultiplier = 1f + UnityEngine.Random.value;
+        speedMultiplier = 1f + UnityEngine.Random.value * 0.25f;
     
         // Only apply the speed bonus if this agent is actually backbone-controlled
         if (testAgent != null && testAgent.backboneControlled && testAgent.moveScript != null)
@@ -343,6 +344,35 @@ public class BackBoneAgent : MonoBehaviour
         }
     }
 
+    /// StrafeApproach: move towards the enemy while strafing sideways.
+    /// Combines forward pressure with lateral movement to dodge shots while closing distance.
+    /// The strafe angle is smaller than pure Strafe (30-50° instead of 90°) so the agent
+    /// still advances. Direction flips on boundary hits and a timed interval.
+    private void DoStrafeApproachBehavior()
+    {
+        strafeFlipCooldown -= Time.fixedDeltaTime;
+        strafeTimer += Time.fixedDeltaTime;
+
+        // Timed direction flip every few seconds
+        if (strafeTimer >= strafeFlipInterval)
+        {
+            strafeDirection *= -1;
+            strafeTimer = 0f;
+            strafeFlipInterval = UnityEngine.Random.Range(2f, 5f);
+        }
+
+        if (IsNearMapBoundary() && strafeFlipCooldown <= 0f)
+        {
+            strafeDirection *= -1;
+            strafeFlipCooldown = strafeFlipCooldownDuration;
+        }
+
+        // Strafe angle: 30-50° offset gives lateral dodge while still approaching
+        float strafeAngle = UnityEngine.Random.Range(30f, 50f) * strafeDirection;
+
+        MoveTowardEnemyWithOffset(strafeAngle);
+    }
+
     /// RushDown: hold ammo and charge at the enemy until within 12 tiles,
     /// then move straight in and spam all shots.
     private void DoRushDownBehavior()
@@ -399,7 +429,7 @@ public class BackBoneAgent : MonoBehaviour
 
             // extrapolate ahead, scaled by predictiveAimStrength
             targetPosition +=
-                enemyVelocity * predictiveAimTime * predictiveAimStrength * 0;
+                enemyVelocity * predictiveAimTime * predictiveAimStrength * 1;
 
             // small imperfection
             targetPosition +=
@@ -590,48 +620,54 @@ public class BackBoneAgent : MonoBehaviour
 
             case BackboneBehaviorType.Strafe:
     
-            {
-                strafeFlipCooldown -= Time.fixedDeltaTime;
-                strafeTimer += Time.fixedDeltaTime;
-    
-                // Timed direction flip every few seconds
-                if (strafeTimer >= strafeFlipInterval)
                 {
-                    strafeDirection *= -1;
-                    strafeTimer = 0f;
-                    strafeFlipInterval = UnityEngine.Random.Range(2f, 5f);
-                }
+                    strafeFlipCooldown -= Time.fixedDeltaTime;
+                    strafeTimer += Time.fixedDeltaTime;
     
-                if (
-                    IsNearMapBoundary()
-                    && strafeFlipCooldown <= 0f
-                )
-                {
-                    strafeDirection *= -1;
+                    // Timed direction flip every few seconds
+                    if (strafeTimer >= strafeFlipInterval)
+                    {
+                        strafeDirection *= -1;
+                        strafeTimer = 0f;
+                        strafeFlipInterval = UnityEngine.Random.Range(2f, 5f);
+                    }
     
-                    strafeFlipCooldown =
+                    if (
+                        IsNearMapBoundary()
+                        && strafeFlipCooldown <= 0f
+                    )
+                    {
+                        strafeDirection *= -1;
+    
+                        strafeFlipCooldown =
                         strafeFlipCooldownDuration;
-                }
-
-                float distToEnemy =
+                    }
+    
+                    float distToEnemy =
                     Vector3.Distance(
                         transform.position,
                         testAgent.GetEnemyPosition()
                     );
-
-                if (distToEnemy > 14f)
-                {
-                    MoveTowardEnemyWithOffset(0f);
-                }
-                else
-                {
-                    MoveTowardEnemyWithOffset(
+    
+                    if (distToEnemy > 14f)
+                    {
+                        MoveTowardEnemyWithOffset(0f);
+                    }
+                    else
+                    {
+                        MoveTowardEnemyWithOffset(
                         90f * strafeDirection
-                    );
+                        );
+                    }
+    
+                    break;
                 }
-
+    
+            case BackboneBehaviorType.StrafeApproach:
+    
+                DoStrafeApproachBehavior();
+    
                 break;
-            }
 
             case BackboneBehaviorType.RushDown:
 

@@ -599,7 +599,7 @@ public class TestAgent : Agent
 
         if (backboneControlled)
         {
-            for (int i = 0; i < 28; i++)
+            for (int i = 0; i < 29; i++)
                 sensor.AddObservation(0f);
             return;
         }
@@ -616,7 +616,8 @@ public class TestAgent : Agent
         sensor.AddObservation(shootScript.ammo / 3f); // ammo
         /*         sensor.AddObservation(transform.forward.x);
                 sensor.AddObservation(transform.forward.z); */
-        sensor.AddObservation(shootScript.distToSpawn / 100); // NEW - spawnpoint tracking */
+        sensor.AddObservation(shootScript.distToSpawn / 100); // NEW - spawnpoint tracking
+        sensor.AddObservation(shootScript.spawnX / 100); // spawnpoint x tracking */
 
         relPos = GetEnemyPosition() - transform.position;
         sensor.AddObservation(relPos.x / 20f * teamSign);

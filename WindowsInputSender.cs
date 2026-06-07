@@ -16,6 +16,24 @@ public class WindowInputSender : MonoBehaviour
     private static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
 
     [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsIconic(IntPtr hWnd);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
+
+    [DllImport("user32.dll")]
+    private static extern uint MapVirtualKey(uint uCode, uint uMapType);
+
+    [DllImport("user32.dll")]
     private static extern bool ScreenToClient(IntPtr hWnd, ref POINT lpPoint);
 
     [StructLayout(LayoutKind.Sequential)]
@@ -23,6 +41,29 @@ public class WindowInputSender : MonoBehaviour
     {
         public int X;
         public int Y;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct INPUT
+    {
+        public uint type;
+        public InputUnion U;
+    }
+
+    [StructLayout(LayoutKind.Explicit)]
+    private struct InputUnion
+    {
+        [FieldOffset(0)] public KEYBDINPUT ki;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct KEYBDINPUT
+    {
+        public ushort wVk;
+        public ushort wScan;
+        public uint dwFlags;
+        public uint time;
+        public IntPtr dwExtraInfo;
     }
 
     // Mouse messages
@@ -35,13 +76,24 @@ public class WindowInputSender : MonoBehaviour
     // Keyboard messages
     private const uint WM_KEYDOWN = 0x0100;
     private const uint WM_KEYUP = 0x0101;
+    private const int SW_RESTORE = 9;
+    private const uint INPUT_KEYBOARD = 1;
+    private const uint KEYEVENTF_KEYUP = 0x0002;
+    private const uint KEYEVENTF_SCANCODE = 0x0008;
+    private const uint MAPVK_VK_TO_VSC = 0;
 
     private IntPtr targetHwnd;
     private IntPtr childHwnd;
+    private IntPtr unityHwnd;
+    private bool isRefocusing = false;
 
     [Header("Target Window")]
     [SerializeField] private string windowTitle = "BlueStacks App Player";
     [SerializeField] private string childWindowTitle = "HD-Player";
+
+    [Header("Keyboard Input")]
+    [SerializeField] private bool useHardwareKeyboardInput = true;
+    [SerializeField] private bool focusTargetBeforeKeyboardInput = true;
 
 
     public IEnumerator InitializeWindow()
@@ -113,6 +165,128 @@ public class WindowInputSender : MonoBehaviour
         return MakeLParam(p.X, p.Y);
     }
 
+    public void ForceFocus()
+    {
+        if (targetHwnd == IntPtr.Zero) return;
+
+        if (IsIconic(targetHwnd))
+            ShowWindow(targetHwnd, SW_RESTORE);
+
+        SetForegroundWindow(targetHwnd);
+    }
+
+    /// Focus the Unity editor/player window by title.
+    public void FocusUnity()
+    {
+        if (unityHwnd == IntPtr.Zero)
+            unityHwnd = FindWindow(null, "Unity");
+
+        if (unityHwnd == IntPtr.Zero)
+            unityHwnd = FindWindow(null, "Unity Editor");
+
+        if (unityHwnd != IntPtr.Zero)
+        {
+            if (IsIconic(unityHwnd))
+                ShowWindow(unityHwnd, SW_RESTORE);
+            SetForegroundWindow(unityHwnd);
+        }
+    }
+
+    /// Full refocus cycle: release movement keys → focus Unity → focus BlueStacks → re-press movement keys.
+    /// movementScript is passed in so we can read/write horizontal/vertical to restore state.
+    public IEnumerator RefocusRoutine(movementScript moveScript)
+    {
+        if (isRefocusing) yield break;
+        isRefocusing = true;
+
+        // --- 1. Save and zero movement ---
+        float savedH = 0f, savedV = 0f;
+        if (moveScript != null)
+        {
+            savedH = moveScript.horizontal;
+            savedV = moveScript.vertical;
+            moveScript.horizontal = 0f;
+            moveScript.vertical = 0f;
+        }
+
+        // Release all WASD keys so BlueStacks stops moving
+        SendKeyUp(KeyCode.W);
+        SendKeyUp(KeyCode.A);
+        SendKeyUp(KeyCode.S);
+        SendKeyUp(KeyCode.D);
+
+        yield return new WaitForSecondsRealtime(0.05f);
+
+        // --- 2. Focus Unity window ---
+        FocusUnity();
+        yield return new WaitForSecondsRealtime(0.1f);
+
+        // --- 3. Focus BlueStacks window ---
+        ForceFocus();
+        yield return new WaitForSecondsRealtime(0.1f);
+
+        // --- 4. Restore movement ---
+        if (moveScript != null)
+        {
+            moveScript.horizontal = savedH;
+            moveScript.vertical = savedV;
+        }
+
+        // Re-press keys that were held
+        float threshold = 0.1f;
+        if (savedV > threshold)  SendKeyDown(KeyCode.W);
+        if (savedH < -threshold) SendKeyDown(KeyCode.A);
+        if (savedV < -threshold) SendKeyDown(KeyCode.S);
+        if (savedH > threshold)  SendKeyDown(KeyCode.D);
+
+        isRefocusing = false;
+    }
+
+    private bool EnsureTargetFocused()
+    {
+        if (targetHwnd == IntPtr.Zero) return false;
+        if (!focusTargetBeforeKeyboardInput) return true;
+        if (isRefocusing) return false; // don't fight the refocus routine
+
+        IntPtr foreground = GetForegroundWindow();
+        if (foreground == targetHwnd || foreground == childHwnd)
+            return true;
+
+        // Not focused — skip hardware input, fall through to PostMessage
+        return false;
+    }
+
+    private bool SendHardwareKey(int virtualKey, bool keyUp)
+    {
+        uint scanCode = MapVirtualKey((uint)virtualKey, MAPVK_VK_TO_VSC);
+        INPUT input = new INPUT
+        {
+            type = INPUT_KEYBOARD,
+            U = new InputUnion
+            {
+                ki = new KEYBDINPUT
+                {
+                    wVk = scanCode == 0 ? (ushort)virtualKey : (ushort)0,
+                    wScan = (ushort)scanCode,
+                    dwFlags = (scanCode == 0 ? 0u : KEYEVENTF_SCANCODE) | (keyUp ? KEYEVENTF_KEYUP : 0u),
+                    time = 0,
+                    dwExtraInfo = IntPtr.Zero
+                }
+            }
+        };
+
+        return SendInput(1, new[] { input }, Marshal.SizeOf(typeof(INPUT))) == 1;
+    }
+
+    private IntPtr MakeKeyLParam(int virtualKey, bool keyUp)
+    {
+        uint scanCode = MapVirtualKey((uint)virtualKey, MAPVK_VK_TO_VSC);
+        int lParam = 1 | ((int)scanCode << 16);
+        if (keyUp)
+            lParam |= (1 << 30) | unchecked((int)0x80000000);
+        return (IntPtr)lParam;
+    }
+
     // ===== Mouse =====
     public void SendMouseMove(int x, int y)
     {
@@ -166,13 +340,29 @@ public class WindowInputSender : MonoBehaviour
     public void SendKeyDown(KeyCode key)
     {
         if (childHwnd == IntPtr.Zero) return;
-        PostMessage(childHwnd, WM_KEYDOWN, (IntPtr)KeyCodeToVK(key), IntPtr.Zero);
+
+        int virtualKey = KeyCodeToVK(key);
+        if (useHardwareKeyboardInput && EnsureTargetFocused())
+        {
+            if (SendHardwareKey(virtualKey, false))
+                return;
+        }
+
+        PostMessage(childHwnd, WM_KEYDOWN, (IntPtr)virtualKey, MakeKeyLParam(virtualKey, false));
     }
 
     public void SendKeyUp(KeyCode key)
     {
         if (childHwnd == IntPtr.Zero) return;
-        PostMessage(childHwnd, WM_KEYUP, (IntPtr)KeyCodeToVK(key), IntPtr.Zero);
+
+        int virtualKey = KeyCodeToVK(key);
+        if (useHardwareKeyboardInput && EnsureTargetFocused())
+        {
+            if (SendHardwareKey(virtualKey, true))
+                return;
+        }
+
+        PostMessage(childHwnd, WM_KEYUP, (IntPtr)virtualKey, MakeKeyLParam(virtualKey, true));
     }
 
     public void SendKeyPress(KeyCode key, float delay = 0.05f)

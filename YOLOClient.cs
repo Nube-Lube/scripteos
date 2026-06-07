@@ -120,6 +120,16 @@ public class YOLOClient : MonoBehaviour
                 {
                     playerHealth = packet.health;
                     gameManager.UpdateMainHealth(playerHealth);
+                    gameManager.UpdateUIState(
+                        packet.superAvailable,
+                        packet.menuFill1,
+                        packet.menuFill2
+                    );
+                    /* UnityEngine.Debug.Log(
+                        $"[YOLOClient] superAvailable={packet.superAvailable:F3} " +
+                        $"menuFill1={packet.menuFill1:F3} " +
+                        $"menuFill2={packet.menuFill2:F3}"
+                    ); */
                 }
     
                 // detections
@@ -199,6 +209,9 @@ public class YOLOClient : MonoBehaviour
         public float[] window;
         public BoundingBox[] bboxes;
         public float health; // top-level player health fill (0–1), independent of bboxes
+        public float superAvailable; // super button fill (0–1)
+        public float menuFill1; // menu target-1 fill (0–1)
+        public float menuFill2; // menu target-2 fill (0–1)
     }
 
     [Serializable]
