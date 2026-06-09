@@ -106,7 +106,7 @@ public class GameManager : NetworkBehaviour
     public float menuFill2 = 0f;
 
     [SerializeField] private float superThreshold = 0.15f;
-    [SerializeField] private float menuFill1Threshold = 0.6f;
+    [SerializeField] private float menuFill1Threshold = 0.4f;
     [SerializeField] private float menuFill2Threshold = 0.3f;
 
     // --- Menu press cooldown ---

@@ -301,7 +301,7 @@ public class shootScript : NetworkBehaviour
             if (!gameManager.visioning)
             {
                 distToSpawn = Math.Clamp((team == 0) ? transform.position.z : (30 - transform.position.z), 0, 30);
-                spawnX = 10 + world * 200;
+                spawnX = 15 + world * 200;
             }
             else
             {
@@ -387,7 +387,8 @@ public class shootScript : NetworkBehaviour
                 // AI MOVEMENT
                 aiScript.SafeAddReward(-0.04f/(1 + (float)(Math.Pow(Math.E, distToSpawn)))); 
                 aiScript.SafeAddReward(-0.04f/(1 + (float)(Math.Pow(Math.E, 25 - distToSpawn)))); 
-                aiScript.SafeAddReward((spawnX - transform.position.x) * 0.000003f * moveScript.velocity.x);
+                aiScript.SafeAddReward((spawnX - transform.position.x) * 0.000008f * moveScript.velocity.x * 
+                                        (((spawnX - transform.position.x) * 0.000008f * moveScript.velocity.x) > 0 ? 0.5f : 1));
             }
 
             if (isAI && aiTrainingMode)

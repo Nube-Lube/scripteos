@@ -741,6 +741,8 @@ public class TestAgent : Agent
         notes += "\nReward: " + Mathf.Round(GetCumulativeReward() * 1000) / 1000f;
         notes += "\nHealth: " + shootScript.health;
         notes += "\nDist to spawn: " + shootScript.distToSpawn;
+        notes += "\nX Dist to spawn: " + (shootScript.spawnX - transform.position.x);
+
         notes += "\nAmmo: " + shootScript.ammo;
         notes += (
             $"\nMove(H:{horizontal}, V:{vertical}), " +

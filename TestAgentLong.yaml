@@ -1,0 +1,109 @@
+default_settings: null
+behaviors:
+  TestAgent:
+    trainer_type: ppo
+    hyperparameters:
+      batch_size: 2048        # smaller, more frequent updates
+      buffer_size: 65536      # scale with batch, keeps variance in check
+      learning_rate: 0.0003   # lower than 0.005 prevents oscillation
+      beta: 0.03              # encourage more exploration entropy
+      epsilon: 0.2            # standard PPO clipping
+      lambd: 0.95
+      num_epoch: 3
+      shared_critic: false
+      learning_rate_schedule: linear
+      beta_schedule: linear
+      epsilon_schedule: linear
+    network_settings:
+      normalize: true
+      hidden_units: 96       # smaller faster reaction, less overfitting
+      num_layers: 3
+      vis_encode_type: simple
+      memory: null
+        #sequence_length: 32
+        #memory_size: 64
+      goal_conditioning_type: hyper
+      deterministic: false
+    reward_signals:
+      extrinsic:
+        gamma: 0.995
+        strength: 1.0
+        network_settings:
+          normalize: true
+          hidden_units: 96
+          num_layers: 3
+          vis_encode_type: simple
+          memory: null
+          goal_conditioning_type: hyper
+          deterministic: false
+      #curiosity:
+        #strength: 0.1
+        #gamma: 0.99
+
+      #gail:
+          #strength: 0.02 #from 0.2
+          #demo_path: Demos/
+          #use_vail: false 
+      #gail:
+          #strength: 0.1
+          #demo_path: Demos/RunToZone.demo
+    #behavioral_cloning:
+        #strength: 0.9
+        #demo_path: Demos/RunToZone.demo
+    init_path: null #C:\Users\secre\Unity Projects\estrellabrawl\results\alpha28\TestAgent\TestAgent-12000215.pt
+    keep_checkpoints: 250
+    checkpoint_interval: 1000000
+    max_steps: 30000000
+    time_horizon: 64
+    summary_freq: 50000
+    threaded: true
+    self_play:
+        save_steps: 500000
+        team_change: 500000
+        swap_steps: 30000
+        window: 100
+        play_against_latest_model_ratio: 0.3
+        initial_elo: 1200.0
+    behavioral_cloning: null
+env_settings:
+  env_path: C:\users\secre\UnityBuilds\estrellaAI
+  env_args: null
+  base_port: 6000 #from 5005
+  num_envs: 1
+  num_areas: 32
+  seed: -1
+  max_lifetime_restarts: 10
+  restarts_rate_limit_n: 1
+  restarts_rate_limit_period_s: 60
+engine_settings:
+  width: 768 #from 84
+  height: 432
+  quality_level: 0
+  time_scale: 1
+  target_frame_rate: -1
+  capture_frame_rate: 60
+  no_graphics: false
+environment_parameters: null
+checkpoint_settings:
+  run_id: ppo
+  initialize_from: null
+  load_model: false
+  resume: false
+  force: false
+  train_model: false
+  inference: false
+  results_dir: results
+torch_settings:
+  device: cuda
+debug: false
+
+
+
+
+
+
+
+
+
+
+
