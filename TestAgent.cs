@@ -617,7 +617,7 @@ public class TestAgent : Agent
         /*         sensor.AddObservation(transform.forward.x);
                 sensor.AddObservation(transform.forward.z); */
         sensor.AddObservation(shootScript.distToSpawn / 100); // NEW - spawnpoint tracking
-        sensor.AddObservation(shootScript.spawnX / 100); // spawnpoint x tracking */
+        sensor.AddObservation((shootScript.spawnX - transform.position.x) / 100); // spawnpoint x tracking */
 
         relPos = GetEnemyPosition() - transform.position;
         sensor.AddObservation(relPos.x / 20f * teamSign);

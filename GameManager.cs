@@ -486,7 +486,7 @@ public class GameManager : NetworkBehaviour
         if (mainCharacter != null && spawnpoints.Count >= 2)
         {
             mainCharacter.GetComponent<shootScript>().distToSpawn = mainCharacter.transform.position.z - lastSpawnpointZ;
-            mainCharacter.GetComponent<shootScript>().spawnX = mainCharacter.transform.position.x - lastSpawnpointX;
+            mainCharacter.GetComponent<shootScript>().spawnX = lastSpawnpointX;
         }
     }
 
