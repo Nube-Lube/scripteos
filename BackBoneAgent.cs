@@ -675,17 +675,15 @@ public class BackBoneAgent : MonoBehaviour
 
                 break;
 
-            case BackboneBehaviorType.ZigZag:
+            // temporarily removed from rotation
+            //case BackboneBehaviorType.ZigZag:
+            //    MoveZigZag();
+            //    break;
 
-                MoveZigZag();
-
-                break;
-
-            case BackboneBehaviorType.StraightWithStutter:
-
-                MoveStraightWithStutter();
-
-                break;
+            // temporarily removed from rotation
+            //case BackboneBehaviorType.StraightWithStutter:
+            //    MoveStraightWithStutter();
+            //    break;
         }
 
         // RushDown handles its own shooting

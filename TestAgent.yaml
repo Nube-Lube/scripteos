@@ -3,8 +3,8 @@ behaviors:
   TestAgent:
     trainer_type: ppo
     hyperparameters:
-      batch_size: 2048        # smaller, more frequent updates
-      buffer_size: 65536      # scale with batch, keeps variance in check
+      batch_size: 4096        # smaller, more frequent updates
+      buffer_size: 131072      # scale with batch, keeps variance in check
       learning_rate: 0.0003   # lower than 0.005 prevents oscillation
       beta: 0.03              # encourage more exploration entropy
       epsilon: 0.2            # standard PPO clipping
@@ -53,7 +53,7 @@ behaviors:
     init_path: null #C:\Users\secre\Unity Projects\estrellabrawl\results\alpha31\TestAgent\TestAgent-12000239.pt
     keep_checkpoints: 250
     checkpoint_interval: 1000000
-    max_steps: 24000000
+    max_steps: 10000000
     time_horizon: 64
     summary_freq: 50000
     threaded: true
