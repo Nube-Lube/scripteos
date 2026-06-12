@@ -25,9 +25,21 @@ public class soypro : MonoBehaviour
     [Tooltip("Length multiplier for the debug velocity line")]
     public float debugVelocityLineScale = 3f;
 
+    [Header("Camera-Relative Velocity")]
+    [Tooltip("Base divisor for main character velocity contribution (1 = full, 100 = 1%)")]
+    public float baseVelocityDivisor = 100f;
+
+    [Tooltip("Acceleration threshold above which the main character influence starts reducing")]
+    public float accelDampenThreshold = 5f;
+
+    [Tooltip("How strongly acceleration reduces the main character velocity influence (higher = faster falloff)")]
+    public float accelDampenStrength = 5.5f;
+
     /// <summary>
-    /// Velocity with the main character's movementScript.velocity subtracted,
-    /// to account for the camera following the player.
+    /// Velocity with the main character's movementScript.velocity added (divided by baseVelocityDivisor),
+    /// to account for the camera following the player. When the main character's velocity is
+    /// rapidly changing (high acceleration), its influence is further reduced so jittery
+    /// camera movement doesn't distort the relative velocity.
     /// </summary>
     public Vector3 cameraRelativeVelocity
     {
@@ -46,13 +58,29 @@ public class soypro : MonoBehaviour
             if (_cachedMainMoveScript == null)
                 return velocity;
 
-            return velocity.normalized + _cachedMainMoveScript.velocity.normalized;
+            Vector3 mainCharVel = _cachedMainMoveScript.velocity;
+            float mainCharAccel = (mainCharVel - _prevMainCharVel).magnitude / customDeltaTime;
+            _prevMainCharVel = mainCharVel;
+
+            // Compute a divisor that increases (less influence) when acceleration is high
+            // At zero acceleration, divisor = baseVelocityDivisor
+            // As acceleration rises above the threshold, divisor increases proportionally
+            float effectiveDivisor = baseVelocityDivisor;
+            if (mainCharAccel > accelDampenThreshold)
+            {
+                // Exponential dampening: divisor grows with excess acceleration
+                float excessAccel = mainCharAccel - accelDampenThreshold;
+                effectiveDivisor = baseVelocityDivisor * (1f + accelDampenStrength * excessAccel);
+            }
+
+            return velocity + mainCharVel / effectiveDivisor;
         }
     }
 
     // Cached references to avoid FindWithTag every frame
     private GameManager _cachedGameManager;
     private movementScript _cachedMainMoveScript;
+    private Vector3 _prevMainCharVel;
 
     void Start()
     {
@@ -89,7 +117,7 @@ public class soypro : MonoBehaviour
         Vector3 drawVel = cameraRelativeVelocity;
         if (drawVel.sqrMagnitude < 0.0001f) return;
 
-        Gizmos.color = Color.green;
+        Gizmos.color = Color.red;
         Gizmos.DrawLine(transform.position, transform.position + drawVel * debugVelocityLineScale);
     }
 }

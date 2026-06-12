@@ -281,15 +281,13 @@ public class GameManager : NetworkBehaviour
             var box = others[i];
             Vector3 targetPos;
 
-            if (chained)
-                mainCharacter.transform.position = new Vector3(15, 0, 0);
             if (box.label == 0 && playerFound)
-                targetPos = chained ? mainCharacter.transform.position : Vector3.zero;
+                targetPos = mainCharacter.transform.position;
             else if (playerFound)
             {
                 // CHANGE
                 Vector3 offset = GetRelativeOffset(box, playerPos);
-                targetPos = chained ? mainCharacter.transform.position + offset : offset;
+                targetPos = mainCharacter.transform.position + offset;
 
                 if (box.label == 2)
                 {
@@ -302,7 +300,7 @@ public class GameManager : NetworkBehaviour
     
                     // Save extrapolation state every frame while enemy is visible
                     lastKnownEnemyPos = targetPos;
-                    lastKnownPlayerPos = chained ? mainCharacter.transform.position : Vector3.zero;
+                    lastKnownPlayerPos = mainCharacter.transform.position;
                     // Get enemy velocity from the soypro component on the activeObject
                     soypro enemySoypro = activeObjects[i].GetComponent<soypro>();
                     lastKnownEnemyVel = enemySoypro != null ? enemySoypro.velocity : Vector3.zero;
@@ -335,7 +333,7 @@ public class GameManager : NetworkBehaviour
             //mainCharacter.GetComponent<shootScript>().health = 1;
             GameObject e = activeObjects[activeObjects.Count - 1];
         
-            Vector3 playerWorld = chained ? mainCharacter.transform.position : Vector3.zero;
+            Vector3 playerWorld = mainCharacter.transform.position;
         
             // Transition: enemy just disappeared — start extrapolation
             if (hadEnemyLastFrame)
@@ -414,7 +412,7 @@ public class GameManager : NetworkBehaviour
             {
                 // CHANGE
                 Vector3 offset = GetRelativeOffset(box, playerPos);
-                targetPos = chained ? mainCharacter.transform.position + offset : offset;
+                targetPos = mainCharacter.transform.position + offset;
             }
             else
             {
@@ -462,7 +460,7 @@ public class GameManager : NetworkBehaviour
             {
                 // CHANGE
                 Vector3 offset = GetRelativeOffset(box, playerPos);
-                targetPos = chained ? mainCharacter.transform.position + offset : offset;
+                targetPos = mainCharacter.transform.position + offset;
             }
             else
             {
@@ -853,7 +851,6 @@ public class GameManager : NetworkBehaviour
                 if (emoteTimer <= 0f)
                     emoting = false;
             }
-
             getInputs();
 
 
