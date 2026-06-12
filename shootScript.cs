@@ -385,9 +385,9 @@ public class shootScript : NetworkBehaviour
                                         * moveScript.velocity.x * toEnemy.x * Math.Sqrt(toEnemy.x * toEnemy.x) * 0.005f
                                         * ((moveScript.velocity.x * toEnemy.x * Math.Sqrt(toEnemy.x * toEnemy.x) * 0.005f) > 0 ? 0.05f : 1)));
                 // AI MOVEMENT
-                aiScript.SafeAddReward(-0.08f/(1 + (float)(Math.Pow(Math.E, distToSpawn)))); 
+                aiScript.SafeAddReward(-0.2f/(1 + (float)(Math.Pow(Math.E, distToSpawn)))); 
                 aiScript.SafeAddReward(-0.04f/(1 + (float)(Math.Pow(Math.E, 25 - distToSpawn)))); 
-                aiScript.SafeAddReward((float)Math.Pow((spawnX - transform.position.x), 3) * 0.01f * 0.00005f * moveScript.velocity.x * 
+                aiScript.SafeAddReward((float)Math.Pow((spawnX - transform.position.x), 3) * 0.04f * 0.00005f * moveScript.velocity.x * 
                                         (((float)Math.Pow((spawnX - transform.position.x), 3) * moveScript.velocity.x) > 0 ? 0.5f : 1));
             }
 
