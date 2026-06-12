@@ -23,6 +23,14 @@ public class bulletScript : NetworkBehaviour
     public float life, nextHit;
     public bool seeable;
     private GameObject enemy;
+    public float obsDelay;
+
+    private const int observationHistoryCapacity = 256;
+    private readonly Vector3[] positionHistory = new Vector3[observationHistoryCapacity];
+    private readonly Vector3[] velocityHistory = new Vector3[observationHistoryCapacity];
+    private readonly float[] timeHistory = new float[observationHistoryCapacity];
+    private int historyWriteIndex;
+    private int historyCount;
 
     // --- Persistent bullet state machine ---
     public enum BulletState { Idle, Flying, Stuck, Returning }
@@ -41,6 +49,10 @@ public class bulletScript : NetworkBehaviour
     void Start()
     {
         gameManager = GameObject.FindWithTag("GameManager")?.GetComponent<GameManager>();
+        if (obsDelay <= 0f)
+        {
+            obsDelay = UnityEngine.Random.Range(0f, 0.3f);
+        }
 
         // Persistent bullets: skip all legacy initialization.
         // CreatePersistentBullets() sets myPlayer/isPersistent before Start() runs,
@@ -103,6 +115,7 @@ public class bulletScript : NetworkBehaviour
         nextHit = 0f;
         stuckTarget = null;
         state = BulletState.Flying;
+        ResetObservationHistory();
 
         // Set lifetime for persistent bullets so they boomerang back when it expires
         if (isPersistent)
@@ -176,6 +189,8 @@ public class bulletScript : NetworkBehaviour
         {
             BulletList.bullets.Remove(this);
         }
+
+        ResetObservationHistory();
     }
 
     // Update is called once per frame
@@ -195,6 +210,7 @@ public class bulletScript : NetworkBehaviour
             {
                 transform.position = myPlayer.transform.position + Vector3.up * 0.5f;
             }
+            RecordObservationSample();
             return;
     
         case BulletState.Flying:
@@ -239,6 +255,7 @@ public class bulletScript : NetworkBehaviour
                 // Hit player is gone — start returning immediately
                 StartReturning();
             }
+            RecordObservationSample();
             break;
 
         case BulletState.Returning:
@@ -268,6 +285,7 @@ public class bulletScript : NetworkBehaviour
                 // No owner reference — just recall immediately
                 Recall();
             }
+            RecordObservationSample();
             break;
         }
     }
@@ -313,6 +331,83 @@ public class bulletScript : NetworkBehaviour
         }
 
         seeable = true;
+        RecordObservationSample();
+    }
+
+    private void RecordObservationSample()
+    {
+        positionHistory[historyWriteIndex] = transform.position;
+        velocityHistory[historyWriteIndex] = velocity;
+        timeHistory[historyWriteIndex] = Time.time;
+        historyWriteIndex = (historyWriteIndex + 1) % observationHistoryCapacity;
+        if (historyCount < observationHistoryCapacity)
+        {
+            historyCount++;
+        }
+    }
+
+    private void ResetObservationHistory()
+    {
+        historyWriteIndex = 0;
+        historyCount = 0;
+    }
+
+    private int FindHistorySampleIndex(float targetTime)
+    {
+        if (historyCount == 0)
+        {
+            return -1;
+        }
+
+        int newestIndex = (historyWriteIndex - 1 + observationHistoryCapacity) % observationHistoryCapacity;
+        int oldestIndex = (historyWriteIndex - historyCount + observationHistoryCapacity) % observationHistoryCapacity;
+
+        if (timeHistory[newestIndex] <= targetTime)
+        {
+            return newestIndex;
+        }
+
+        if (timeHistory[oldestIndex] >= targetTime)
+        {
+            return oldestIndex;
+        }
+
+        int steps = historyCount - 1;
+        for (int i = 0; i < steps; i++)
+        {
+            int currentIndex = (oldestIndex + i) % observationHistoryCapacity;
+            int nextIndex = (currentIndex + 1) % observationHistoryCapacity;
+            if (timeHistory[currentIndex] <= targetTime && timeHistory[nextIndex] >= targetTime)
+            {
+                return currentIndex;
+            }
+        }
+
+        return oldestIndex;
+    }
+
+    public Vector3 GetObservedPosition(float delaySeconds)
+    {
+        if (delaySeconds <= 0f || historyCount == 0)
+        {
+            return transform.position;
+        }
+
+        float targetTime = Time.time - delaySeconds;
+        int sampleIndex = FindHistorySampleIndex(targetTime);
+        return sampleIndex >= 0 ? positionHistory[sampleIndex] : transform.position;
+    }
+
+    public Vector3 GetObservedVelocity(float delaySeconds)
+    {
+        if (delaySeconds <= 0f || historyCount == 0)
+        {
+            return velocity;
+        }
+
+        float targetTime = Time.time - delaySeconds;
+        int sampleIndex = FindHistorySampleIndex(targetTime);
+        return sampleIndex >= 0 ? velocityHistory[sampleIndex] : velocity;
     }
 
     public void bulletCollision(Collider other)

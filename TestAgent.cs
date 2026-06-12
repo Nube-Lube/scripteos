@@ -640,17 +640,26 @@ public class TestAgent : Agent
         ResolveEnemyBullets();
     
         // --- Observe all 3 enemy persistent bullets ---
+        // When visioning, agents see real-time bullet positions (no delay).
+        // When not visioning, agents observe bullet positions as they were
+        // obsDelay seconds ago, creating a per-bullet lag-back effect.
         const float bulletRewardConstant = 0.02f;
         nearestBullet = null; // for notes
         float nearestBulletDist = float.MaxValue;
+        bool useBulletDelay = !shootScript.gameManager.visioning;
     
         for (int i = 0; i < 3; i++)
         {
             bulletScript bul = enemyBullets[i];
             if (bul != null && (bul.state == bulletScript.BulletState.Flying || bul.state == bulletScript.BulletState.Stuck || bul.state == bulletScript.BulletState.Returning))
             {
-                rel = transform.position - bul.transform.position;
-                Vector3 bulletVel = bul.velocity.normalized;
+                // Use delayed position/velocity when not visioning, real-time when visioning
+                float delay = useBulletDelay ? bul.obsDelay : 0f;
+                Vector3 bulletObsPos = bul.GetObservedPosition(delay);
+                Vector3 bulletObsVel = bul.GetObservedVelocity(delay);
+
+                rel = transform.position - bulletObsPos;
+                Vector3 bulletVel = bulletObsVel.normalized;
     
                 // Observations for this bullet
                 sensor.AddObservation(1f); // bullet exists and is active
@@ -664,7 +673,8 @@ public class TestAgent : Agent
                 // bullet's trajectory line, weighted by how soon the bullet reaches the
                 // closest point on that line. The "raycast" is a straight line from the
                 // bullet's current position along its velocity (no bounce prediction).
-                Vector3 bulletPos = bul.transform.position;
+                // Uses delayed position/velocity when not visioning for consistency with observations.
+                Vector3 bulletPos = bulletObsPos;
                 Vector3 bulletDir = bulletVel; // already normalized
                 Vector3 bulletToAgent = transform.position - bulletPos;
                 bulletToAgent.y = 0f;
@@ -683,8 +693,8 @@ public class TestAgent : Agent
                     float perpDist = agentToClosest.magnitude;
     
                     // Time factor: how soon the bullet reaches the closest point.
-                    // Use the bullet's actual speed (velocity magnitude, not normalized).
-                    float bulletSpeed = bul.velocity.magnitude;
+                    // Use the bullet's observed speed (velocity magnitude, not normalized).
+                    float bulletSpeed = bulletObsVel.magnitude;
                     float timeToReach = (bulletSpeed > 0.0001f) ? t / bulletSpeed : 999f;
     
                     // Proximity: inverse perpendicular distance (closer = more dangerous)
@@ -695,13 +705,13 @@ public class TestAgent : Agent
                     // Exponential decay so distant-future threats fade out smoothly.
                     float timeWeight = 1f / (1f + timeToReach * 2f);
     
-                    // Punish proportional to proximity × time urgency
+                    // Punish proportional to proximity x time urgency
                     SafeAddReward(-perpProximity * timeWeight * bulletRewardConstant);
                 }
                 // If t <= 0, the bullet is moving away from the agent — no reward/punishment
     
                 // Additional punishment: proximity to the bullet itself (distance squared)
-                // Closer bullets are more dangerous — punish inversely proportional to dist²
+                // Closer bullets are more dangerous — punish inversely proportional to dist^2
                 float distSq = rel.sqrMagnitude;
                 float distSqProximity = 8f / Mathf.Max(distSq, 0.5f); // cap to avoid extreme values
                 SafeAddReward(-distSqProximity * bulletRewardConstant);
@@ -1117,7 +1127,7 @@ public class TestAgent : Agent
         Rect sRect = new Rect(startX + boxSize + padding * 2, startY + boxSize + padding, boxSize, boxSize);
         Rect dRect = new Rect(startX + boxSize * 2 + padding * 4, startY + boxSize + padding, boxSize, boxSize);
 
-        // Determine which keys are “pressed” by the agent’s horizontal/vertical
+        // Determine which keys are "pressed" by the agent's horizontal/vertical
         bool wPressed = vertical > 0;
         bool sPressed = vertical < 0;
         bool aPressed = horizontal < 0;
@@ -1141,7 +1151,7 @@ public class TestAgent : Agent
             if (velMag < 0.001f) return; // don't draw if velocity is zero
     
             // Build the action direction from continuous actions 0 (horizontal) and 1 (vertical)
-            // For team 1 agents, the agent is rotated 180°, so flip the action direction
+            // For team 1 agents, the agent is rotated 180 degrees, so flip the action direction
             float teamSign = (shootScript.team == 1) ? -1f : 1f;
             Vector3 actionDir = new Vector3(lastContAction0 * teamSign, 0, lastContAction1 * teamSign);
             float actionMag = actionDir.magnitude;
