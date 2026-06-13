@@ -78,14 +78,25 @@ public class BackBoneAgent : MonoBehaviour
     // 50% of episodes use predictive aiming
     private bool usePredictiveAim;
 
-    // how far ahead to extrapolate
-    private const float predictiveAimTime = 0.5f;
+    // how far ahead to extrapolate (seconds)
+    // Increased from 0.5s — with the corrected velocityToWorldUnits, this now
+    // produces a visible lead offset at typical combat distances.
+    private const float predictiveAimTime = 1.5f;
 
+    // The velocity from movementScript is a running accumulator with 0.5x damping.
+    // The actual world-space displacement per frame is velocity / 2600.
+    // At 60 fps the world-space velocity per second is velocity * 60 / 2600.
+    // However, the raw velocity values are small (typically 0–5 after damping),
+    // so we need a much larger multiplier to produce a meaningful prediction offset.
+    // Empirically, multiplying by 10 gives good lead-aim at typical combat ranges.
+    // aimMult is rolled randomly per episode (0.02–0.06) to vary prediction strength.
+    private float aimMult = 0.04f;
+    private float velocityToWorldUnits => 60f / 2600f * 10f * aimMult;
     // Predictive aim strength multiplier:
     // 0 = aim straight at enemy (no prediction),
-    // 1 = normal prediction (current behaviour),
+    // 1 = normal prediction,
     // 2 = double the prediction offset
-    public float predictiveAimStrength = 1f;
+    public float predictiveAimStrength = 0f;
 
     private void Awake()
     {
@@ -118,8 +129,11 @@ public class BackBoneAgent : MonoBehaviour
             testAgent.moveScript.spd = originalSpd * speedMultiplier * sign;
         }
     
+        // Roll aimMult per episode: random between 0.02 and 0.06
+        aimMult = UnityEngine.Random.Range(0.02f, 0.06f);
+
         // decide once per episode
-        usePredictiveAim = UnityEngine.Random.value < 0.5f;
+        usePredictiveAim = UnityEngine.Random.value < 0.7f;
     }
     
     /// Restore the original spd when the agent is no longer backbone-controlled
@@ -425,11 +439,12 @@ public class BackBoneAgent : MonoBehaviour
         if (usePredictiveAim && predictiveAimStrength > 0f)
         {
             Vector3 enemyVelocity =
-                testAgent.GetEnemyVelocity();
+                testAgent.GetEnemyVelocityUnnormalized();
 
-            // extrapolate ahead, scaled by predictiveAimStrength
+            // Convert velocity to world units/sec, then extrapolate ahead.
+            // predictiveAimStrength scales the offset (1 = normal, 2 = double, etc.)
             targetPosition +=
-                enemyVelocity * predictiveAimTime * predictiveAimStrength * 1;
+                enemyVelocity * velocityToWorldUnits * predictiveAimTime * predictiveAimStrength;
 
             // small imperfection
             targetPosition +=
@@ -473,7 +488,15 @@ public class BackBoneAgent : MonoBehaviour
             Mathf.Repeat(passAngle, 360f);
 
         testAgent.shooting = true;
-
+        if (usePredictiveAim && predictiveAimStrength > 0f)
+        {
+            Vector3 predOffset = targetPosition - testAgent.GetEnemyPosition();
+            Debug.Log($"[PredAim] strength={predictiveAimStrength} offset=({predOffset.x:F2},{predOffset.z:F2}) angle={passAngle:F1}");
+        }
+        else
+        {
+            Debug.Log(aimDirection + " " + passAngle);
+        }
         testAgent.shootScript.AIFire(
             passAngle,
             1,

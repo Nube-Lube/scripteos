@@ -171,6 +171,56 @@ public class TestAgent : Agent
         return dummyEnemyVel;
     }
 
+    public Vector3 GetEnemyVelocityUnnormalized()
+    {
+        var ea = enemyAgent; // copy reference once
+        if (ea != null)
+        {
+            bool useNormalObservations = shootScript.gameManager.dummyEye || !shootScript.gameManager.visioning;
+            if (useNormalObservations)
+            {
+                var ems = enemyMoveScript;
+                return ems != null ? ems.velocity : Vector3.zero;
+            }
+            // Use cached soypro — ResolveEnemySoy keeps it fresh
+            ResolveEnemySoy();
+            var soy = enemySoy;
+            return soy != null ? soy.velocity : Vector3.zero;
+        }
+
+        // Backbone-controlled agents always see the real enemy — skip dummy/extrapolation
+        if (backboneControlled)
+        {
+            ForceFullEnemyScan();
+            ea = enemyAgent;
+            if (ea != null)
+            {
+                bool useNormalObservations = shootScript.gameManager.dummyEye || !shootScript.gameManager.visioning;
+                if (useNormalObservations)
+                {
+                    var ems = enemyMoveScript;
+                    return ems != null ? ems.velocity : Vector3.zero;
+                }
+                ResolveEnemySoy();
+                var soy = enemySoy;
+                return soy != null ? soy.velocity : Vector3.zero;
+            }
+        }
+
+        // During extrapolation period, keep using last known relative velocity
+        if (framesSinceEnemyLost < extrapolateFrames)
+        {
+            return lastKnownEnemyVel;
+        }
+
+        // Extrapolation expired — use random dummy velocity
+        if (!dummyEnemyGenerated)
+        {
+            dummyEnemyVel = new Vector3(UnityEngine.Random.Range(-1f, 1f), 0, UnityEngine.Random.Range(-1f, 1f)).normalized;
+        }
+        return dummyEnemyVel;
+    }
+
     /// <summary>
     /// Track enemy presence and update extrapolation state. Call once per fixed update.
     /// When enemy disappears, saves last known relative position/velocity and starts frame counter.
@@ -571,7 +621,7 @@ public class TestAgent : Agent
                 float a = actions.ContinuousActions[2];
                 //aimAdjustment = (1f - Mathf.Abs(a)) * 15f * Mathf.Sign(a);
                 aimAdjustment = a * 30f;
-                //aimAdjustment += UnityEngine.Random.Range(-1f, 1f);
+                //aimAdjustment += UnityEngine.Random.Range(-15f, 15f);
             }
     
             // --- Final angle accounting for team ---
