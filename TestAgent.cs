@@ -620,7 +620,7 @@ public class TestAgent : Agent
                 // Continuous action normalized in [-1,1]
                 float a = actions.ContinuousActions[2];
                 //aimAdjustment = (1f - Mathf.Abs(a)) * 15f * Mathf.Sign(a);
-                aimAdjustment = a * 30f;
+                aimAdjustment = a * 15f;
                 //aimAdjustment += UnityEngine.Random.Range(-15f, 15f);
             }
     
