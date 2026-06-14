@@ -313,7 +313,7 @@ public class bulletScript : NetworkBehaviour
         if (enemy != null)
         {
             float dist = Vector3.Distance(transform.position, enemy.transform.position);
-            if (dist <= 1.0f)
+            if (dist <= 1.1f)
             {
                 hitPlayer = true;
                 hitCol = enemy.GetComponent<Collider>();
@@ -443,7 +443,7 @@ public class bulletScript : NetworkBehaviour
                     other.GetComponent<TestAgent>()?.SafeAddReward(-0.3f);
                     myShoot.hitSomeone = true;
                     enemyScript.lastHitter = myPlayer;
-                    enemyScript.health -= 1 * (int)(dmg * 1 * (0.3 + UnityEngine.Random.value * 1f));
+                    enemyScript.health -= 1 * (int)(dmg * 2 * (0.3 + UnityEngine.Random.value * 1f));
                     // Hit a player — set stuck target then return/destroy
                     stuckTarget = other.gameObject;
                     Destroy();
