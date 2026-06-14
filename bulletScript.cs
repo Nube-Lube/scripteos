@@ -313,7 +313,7 @@ public class bulletScript : NetworkBehaviour
         if (enemy != null)
         {
             float dist = Vector3.Distance(transform.position, enemy.transform.position);
-            if (dist <= 1.2f)
+            if (dist <= 1.0f)
             {
                 hitPlayer = true;
                 hitCol = enemy.GetComponent<Collider>();
