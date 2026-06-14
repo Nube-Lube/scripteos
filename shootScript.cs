@@ -291,7 +291,7 @@ public class shootScript : NetworkBehaviour
                 Vector3 toEnemy = aiScript.enemyAgent.transform.position - transform.position;
                 if (toEnemy.sqrMagnitude > 0.0001f)
                 {
-                    float randomAngle = Math.Clamp(aiScript.aim, -1, 1) * 4;//UnityEngine.Random.Range(-maxAngle, maxAngle);
+                    float randomAngle = Math.Clamp(aiScript.aim, -1, 1) * 15;//UnityEngine.Random.Range(-maxAngle, maxAngle);
                     Quaternion rot = Quaternion.Euler(0f, randomAngle, 0f);
                     Vector3 shotDir = rot * toEnemy.normalized;
                     gameManager.SendShot((int)(shotDir.x * 100), (int)(shotDir.z * 100));

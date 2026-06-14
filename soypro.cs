@@ -27,7 +27,7 @@ public class soypro : MonoBehaviour
 
     [Header("Camera-Relative Velocity")]
     [Tooltip("Base divisor for main character velocity contribution (1 = full, 100 = 1%)")]
-    public float baseVelocityDivisor = 100f;
+    public float baseVelocityDivisor = 200f;
 
     [Tooltip("Acceleration threshold above which the main character influence starts reducing")]
     public float accelDampenThreshold = 5f;

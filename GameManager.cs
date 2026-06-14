@@ -224,7 +224,7 @@ public class GameManager : NetworkBehaviour
     private void FixedUpdate()
     {
         if (!visioning) return;
-
+        if (mainCharacter && chained) mainCharacter.transform.position = new Vector3(15, 0, 0);
         foundEnemy = false;
 
         // --- Separate bullets (class 1), spawnpoints (class 3) from other objects ---
