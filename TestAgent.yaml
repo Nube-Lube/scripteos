@@ -50,7 +50,7 @@ behaviors:
     #behavioral_cloning:
         #strength: 0.9
         #demo_path: Demos/RunToZone.demo
-    init_path: null #C:\Users\secre\Unity Projects\estrellabrawl\results\alpha31\TestAgent\TestAgent-12000239.pt
+    init_path: C:\Users\secre\Unity Projects\estrellabrawl\results\alpha35\TestAgent\TestAgent-20000014.pt
     keep_checkpoints: 250
     checkpoint_interval: 1000000
     max_steps: 20000000
