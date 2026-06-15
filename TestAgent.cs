@@ -468,9 +468,11 @@ public class TestAgent : Agent
             return;
         }
 
-        // --- When visioning: do full real-time scan ---
+        // --- When visioning: do real-time scan with sight range (50% more than normal) ---
         if (visioning)
         {
+            float visionRange = Mathf.Clamp(sightRange, 0, 1300) * 1.5f;
+            float visionRangeSq = visionRange * visionRange;
             float closestDist = float.MaxValue;
             GameObject closest = null;
             var enemies = GameObject.FindGameObjectsWithTag("enemy");
@@ -480,10 +482,10 @@ public class TestAgent : Agent
                 var e = enemies[i];
                 if (e == null) continue;
 
-                float dist = Vector3.SqrMagnitude(transform.position - e.transform.position);
-                if (dist < closestDist)
+                float distSq = Vector3.SqrMagnitude(transform.position - e.transform.position);
+                if (distSq < visionRangeSq && distSq < closestDist)
                 {
-                    closestDist = dist;
+                    closestDist = distSq;
                     closest = e;
                 }
             }
@@ -649,7 +651,7 @@ public class TestAgent : Agent
 
         if (backboneControlled)
         {
-            for (int i = 0; i < 29; i++)
+            for (int i = 0; i < 27; i++)
                 sensor.AddObservation(0f);
             return;
         }
@@ -674,10 +676,10 @@ public class TestAgent : Agent
         sensor.AddObservation(relPos.z / 32f * teamSign);
         sensor.AddObservation(relPos.magnitude / 40f); 
 
-        enemyVel = GetEnemyVelocity();
+/*         enemyVel = GetEnemyVelocity();
 
         sensor.AddObservation(enemyVel.x);
-        sensor.AddObservation(enemyVel.z); 
+        sensor.AddObservation(enemyVel.z);  */
         //sensor.AddObservation(1);
 
         relDir = relPos.normalized;
@@ -711,36 +713,43 @@ public class TestAgent : Agent
                 rel = transform.position - bulletObsPos;
                 Vector3 bulletVel = bulletObsVel.normalized;
     
+                // Dot product of normalized displacement (player-to-bullet) and bullet velocity:
+                // positive = bullet heading toward player (dangerous), negative = moving away
+                Vector3 playerToBulletDir = rel.normalized;
+                float bulletDangerDot = Vector3.Dot(playerToBulletDir, bulletVel);
+
+                // Perpendicular distance from the agent to the bullet's trajectory line.
+                // Shows how close the bullet's path will come — used as observation and for reward.
+                // When the bullet is moving away (t <= 0), perpDistObs is 0 (not a threat).
+                Vector3 bulletPos = bulletObsPos;
+                Vector3 bulletDir = bulletVel; // already normalized
+                Vector3 bulletToAgent = transform.position - bulletPos;
+                bulletToAgent.y = 0f;
+                float t = Vector3.Dot(bulletToAgent, bulletDir);
+                float perpDistObs = 0f; // default: bullet moving away, no perpendicular threat
+                if (t > 0f)
+                {
+                    Vector3 closestPoint = bulletPos + bulletDir * t;
+                    Vector3 agentToClosest = closestPoint - transform.position;
+                    agentToClosest.y = 0f;
+                    perpDistObs = agentToClosest.magnitude;
+                }
+
                 // Observations for this bullet
                 sensor.AddObservation(1f); // bullet exists and is active
-                sensor.AddObservation(rel.x / 20f * teamSign);
+                sensor.AddObservation(rel.x / 20f * teamSign); //may remove?
                 sensor.AddObservation(rel.z / 32f * teamSign);
-                sensor.AddObservation(bulletVel.x * teamSign);
-                sensor.AddObservation(bulletVel.z * teamSign);
+                sensor.AddObservation(bulletDangerDot * teamSign);
+                sensor.AddObservation(perpDistObs / 10f);
                 sensor.AddObservation(rel.magnitude / 32f);
     
                 // Reward: raycast prediction — punish the agent for being close to the
                 // bullet's trajectory line, weighted by how soon the bullet reaches the
                 // closest point on that line. The "raycast" is a straight line from the
                 // bullet's current position along its velocity (no bounce prediction).
-                // Uses delayed position/velocity when not visioning for consistency with observations.
-                Vector3 bulletPos = bulletObsPos;
-                Vector3 bulletDir = bulletVel; // already normalized
-                Vector3 bulletToAgent = transform.position - bulletPos;
-                bulletToAgent.y = 0f;
-    
-                // Project agent position onto the bullet's ray (parameter t along the ray)
-                float t = Vector3.Dot(bulletToAgent, bulletDir);
-    
-                // Only consider the forward direction of the ray (t > 0 means the bullet
-                // is heading toward the agent's perpendicular foot)
                 if (t > 0f)
                 {
-                    // Closest point on the ray to the agent
-                    Vector3 closestPoint = bulletPos + bulletDir * t;
-                    Vector3 agentToClosest = closestPoint - transform.position;
-                    agentToClosest.y = 0f;
-                    float perpDist = agentToClosest.magnitude;
+                    float perpDist = perpDistObs; // reuse already-computed value
     
                     // Time factor: how soon the bullet reaches the closest point.
                     // Use the bullet's observed speed (velocity magnitude, not normalized).
@@ -784,8 +793,8 @@ public class TestAgent : Agent
                 sensor.AddObservation(0f); // exists
                 sensor.AddObservation(0f); // rel.x
                 sensor.AddObservation(0f); // rel.z
-                sensor.AddObservation(0f); // vel.x
-                sensor.AddObservation(0f); // vel.z
+                sensor.AddObservation(0f); // danger dot (displacement·bulletVel)
+                sensor.AddObservation(0f); // perpDist / 10 (distance to bullet trajectory)
                 sensor.AddObservation(0f); // dist
             }
         }
@@ -815,8 +824,21 @@ public class TestAgent : Agent
             Vector3 nearestRel = transform.position - nearestBullet.transform.position;
             bulletScript nearestBul = nearestBullet.GetComponent<bulletScript>();
             Vector3 nearestBulVel = (nearestBul != null) ? nearestBul.velocity.normalized : Vector3.zero;
+            float nearestDangerDot = Vector3.Dot(nearestRel.normalized, nearestBulVel);
+            // Compute perpDist for nearest bullet notes
+            Vector3 nearestBulletToAgent = transform.position - nearestBullet.transform.position;
+            nearestBulletToAgent.y = 0f;
+            float nearestT = Vector3.Dot(nearestBulletToAgent, nearestBulVel);
+            float nearestPerpDist = 0f;
+            if (nearestT > 0f)
+            {
+                Vector3 nearestClosest = nearestBullet.transform.position + nearestBulVel * nearestT;
+                Vector3 nearestAgentToClosest = nearestClosest - transform.position;
+                nearestAgentToClosest.y = 0f;
+                nearestPerpDist = nearestAgentToClosest.magnitude;
+            }
             notes += $"\nBullet RelX (obs): {nearestRel.x / 20f * teamSign:F3}, RelZ (obs): {nearestRel.z / 32f * teamSign:F3}";
-            notes += $"\nBullet VelX (obs): {nearestBulVel.x * teamSign:F3}, VelZ (obs): {nearestBulVel.z * teamSign:F3}";
+            notes += $"\nBullet DangerDot (obs): {nearestDangerDot * teamSign:F3}, PerpDist/10 (obs): {nearestPerpDist / 10f:F3}";
         }
         if (backboneControlled)
             notes += "\nMIND CONTROLLED";

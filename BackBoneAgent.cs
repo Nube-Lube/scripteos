@@ -51,6 +51,14 @@ public class BackBoneAgent : MonoBehaviour
     private Vector3 originalPosition;
     private bool originalPositionSaved = false;
 
+    // Tracks whether the agent is currently within 14 Z-tiles of the enemy.
+    // Resets when the agent moves out of range, allowing a new reposition roll
+    // each time the agent re-enters the 14-tile Z range.
+    private bool wasWithinZRange = false;
+    // Prevents re-rolling every frame while staying inside the range —
+    // set true once the snap decision (yes or no) has been made for this visit.
+    private bool lateralRepositionResolved = false;
+
     // Strafe direction: +1 = clockwise offset, -1 = counter-clockwise offset.
     // Flips automatically when the agent hits a map boundary so it doesn't get stuck,
     // and also on a timed interval so the agent doesn't circle forever.
@@ -107,6 +115,8 @@ public class BackBoneAgent : MonoBehaviour
     // Reset the thing
     public void ResetBehaviorState()
     {
+        wasWithinZRange = false;
+        lateralRepositionResolved = false;
         originalPositionSaved = false;
         strafeDirection = 1;
         strafeFlipCooldown = 0f;
@@ -167,6 +177,83 @@ public class BackBoneAgent : MonoBehaviour
     /// inputs need to be flipped to produce the correct world-space motion.
     private float TeamSign =>
         (testAgent.shootScript != null && testAgent.shootScript.team == 1) ? -1f : 1f;
+
+    // =========================
+    // Arena X bounds
+    // =========================
+
+    /// Returns the arena X bounds (minX, maxX) for the agent's current world.
+    private void GetArenaXBounds(out float minX, out float maxX)
+    {
+        if (testAgent.shootScript.aiTrainingMode)
+        {
+            float worldOffset = testAgent.shootScript.world * 200f;
+            minX = worldOffset;
+            maxX = 30f + worldOffset;
+        }
+        else
+        {
+            minX = 0f;
+            maxX = 20f;
+        }
+    }
+
+    // =========================
+    // Lateral repositioning
+    // =========================
+
+    /// When the backbone agent comes within 14 tiles of the enemy in the Z direction,
+    /// there is a 50% chance it will snap its X position to the opposite side of the
+    /// arena from the enemy (e.g. if the enemy is on the right side, move to the very
+    /// left of the arena bounds). This encourages the ML agent to fight properly when
+    /// facing the enemy horizontally/diagonally instead of only in the Z direction.
+    ///
+    /// The reposition is evaluated once per "visit" — when the agent leaves the 14-tile
+    /// Z range and comes back in, a new 50% roll is made.
+    private void TryLateralReposition()
+    {
+        Vector3 enemyPos = testAgent.GetEnemyPosition();
+        float zDist = Mathf.Abs(transform.position.z - enemyPos.z);
+        bool nowWithinRange = zDist <= 14f;
+
+        // Track transitions: when the agent leaves the 14-tile Z range, reset flags
+        // so that a new roll is made on the next entry.
+        if (!nowWithinRange)
+        {
+            wasWithinZRange = false;
+            lateralRepositionResolved = false;
+            return;
+        }
+
+        // Just entered the range (or still inside but not yet resolved)
+        if (lateralRepositionResolved) return; // already decided for this visit
+
+        // 50% chance to reposition
+        if (UnityEngine.Random.value >= 0.5f)
+        {
+            // Decided not to reposition this time — mark resolved so we don't re-roll
+            lateralRepositionResolved = true;
+            wasWithinZRange = true;
+            return;
+        }
+
+        GetArenaXBounds(out float minX, out float maxX);
+
+        // Determine which side of the arena the enemy is on relative to center
+        float centerX = (minX + maxX) / 2f;
+        bool enemyOnRight = enemyPos.x >= centerX;
+
+        // Snap to the opposite side: small offset inward from the wall
+        float margin = 0.5f; // stay slightly inside the boundary
+        float targetX = enemyOnRight ? minX + margin : maxX - margin;
+
+        Vector3 pos = transform.position;
+        pos.x = targetX;
+        transform.position = pos;
+
+        lateralRepositionResolved = true;
+        wasWithinZRange = true;
+    }
 
     /// Write horizontal/vertical movement with the team-direction correction applied.
     /// Speed bonus is handled via moveScript.spd, so we just write normal [-1,1] values.
@@ -488,15 +575,6 @@ public class BackBoneAgent : MonoBehaviour
             Mathf.Repeat(passAngle, 360f);
 
         testAgent.shooting = true;
-        if (usePredictiveAim && predictiveAimStrength > 0f)
-        {
-            Vector3 predOffset = targetPosition - testAgent.GetEnemyPosition();
-            Debug.Log($"[PredAim] strength={predictiveAimStrength} offset=({predOffset.x:F2},{predOffset.z:F2}) angle={passAngle:F1}");
-        }
-        else
-        {
-            Debug.Log(aimDirection + " " + passAngle);
-        }
         testAgent.shootScript.AIFire(
             passAngle,
             1,
@@ -590,9 +668,22 @@ public class BackBoneAgent : MonoBehaviour
         )
             return;
 
-        // Increase bullet range by 25% when the x-difference to the enemy is greater than 9
-        float xDiff = Mathf.Abs(transform.position.x - testAgent.GetEnemyPosition().x);
-        testAgent.shootScript.rangeMultiplier = xDiff > 9f ? 1.25f : 1f;
+        // Try lateral reposition: snap to opposite arena side when within 14 Z tiles of enemy
+        TryLateralReposition();
+
+        // When the backbone agent is at the edge of the map, gain +25% bullet range
+        // and +25% bullet hit range, and constantly shoot until out of range again
+        bool atMapEdge = IsNearMapBoundary();
+        if (atMapEdge)
+        {
+            testAgent.shootScript.rangeMultiplier = 1.25f;
+            testAgent.shootScript.hitRangeMultiplier = 1.25f;
+        }
+        else
+        {
+            testAgent.shootScript.rangeMultiplier = 1f;
+            testAgent.shootScript.hitRangeMultiplier = 1f;
+        }
 
         if (testAgent.hybridMode)
         {
@@ -705,8 +796,13 @@ public class BackBoneAgent : MonoBehaviour
                 break;
         }
 
-        // RushDown handles its own shooting
-        if (
+        // At the map edge: always shoot constantly (even RushDown overrides to always fire)
+        // Otherwise, RushDown handles its own shooting
+        if (atMapEdge)
+        {
+            AimAndShootAtEnemy();
+        }
+        else if (
             activeBehavior !=
             BackboneBehaviorType.RushDown
         )

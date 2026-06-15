@@ -54,7 +54,8 @@ public class shootScript : NetworkBehaviour
     public int health;
     public int maxHealth, lastHealth, type;
     private uint useId;
-    public float rangeMultiplier = 1f; // backbone agents can increase this (e.g. 1.25 when x-diff > 9)
+    public float rangeMultiplier = 1f; // backbone agents can increase this (e.g. 1.25 when at map edge)
+    public float hitRangeMultiplier = 1f; // backbone agents can increase bullet hit range (e.g. 1.25 when at map edge)
     public bool isShooting, wasDead;
     public float AIDir;
     [SyncVar]
@@ -1117,7 +1118,7 @@ public class shootScript : NetworkBehaviour
             transform.position = new Vector3(x + world * 200, 0, z); */
             if (team == 0)
             {
-                Vector3 basePos = new Vector3(UnityEngine.Random.value * 6 + 12 + world * 200, 0, 0);
+                Vector3 basePos = new Vector3(UnityEngine.Random.value * 20 + 0 + world * 200, 0, UnityEngine.Random.value * 15);
                 transform.position = (UnityEngine.Random.value < 0.0f && !gameManager.visioning)
                     ? basePos + (UnityEngine.Random.insideUnitSphere * 12f)
                     : basePos;
@@ -1125,7 +1126,7 @@ public class shootScript : NetworkBehaviour
             }
             else
             {
-                Vector3 basePos = new Vector3(UnityEngine.Random.value * 6 + 12 + world * 200, 0, 32);
+                Vector3 basePos = new Vector3(UnityEngine.Random.value * 20 + 0 + world * 200, 0, 32 - UnityEngine.Random.value * 15);
                 transform.position = (UnityEngine.Random.value < 0.0f && !gameManager.visioning)
                     ? basePos + (UnityEngine.Random.insideUnitSphere * 12f)
                     : basePos;

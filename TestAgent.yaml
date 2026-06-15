@@ -53,7 +53,7 @@ behaviors:
     init_path: null #C:\Users\secre\Unity Projects\estrellabrawl\results\alpha31\TestAgent\TestAgent-12000239.pt
     keep_checkpoints: 250
     checkpoint_interval: 1000000
-    max_steps: 15000000
+    max_steps: 20000000
     time_horizon: 64
     summary_freq: 50000
     threaded: true
