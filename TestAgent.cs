@@ -739,7 +739,7 @@ public class TestAgent : Agent
                 sensor.AddObservation(1f); // bullet exists and is active
                 sensor.AddObservation(rel.x / 20f * teamSign); //may remove?
                 sensor.AddObservation(rel.z / 32f * teamSign);
-                sensor.AddObservation(bulletDangerDot * teamSign);
+                sensor.AddObservation(bulletDangerDot);
                 sensor.AddObservation(perpDistObs / 10f);
                 sensor.AddObservation(rel.magnitude / 32f);
     
@@ -758,7 +758,7 @@ public class TestAgent : Agent
     
                     // Proximity: inverse perpendicular distance (closer = more dangerous)
                     // Capped to avoid division-by-zero or extreme values
-                    float perpProximity = 1f / Mathf.Max(perpDist, 0.5f);
+                    float perpProximity = 10f / Mathf.Max(perpDist, 0.5f);
     
                     // Time weight: bullets arriving soon are more dangerous than far-future ones.
                     // Exponential decay so distant-future threats fade out smoothly.
