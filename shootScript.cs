@@ -292,7 +292,7 @@ public class shootScript : NetworkBehaviour
                 Vector3 toEnemy = aiScript.enemyAgent.transform.position - transform.position;
                 if (toEnemy.sqrMagnitude > 0.0001f)
                 {
-                    float randomAngle = Math.Clamp(aiScript.aim, -1, 1) * 15;//UnityEngine.Random.Range(-maxAngle, maxAngle);
+                    float randomAngle = Math.Clamp(aiScript.aim, -1, 1) * 4;//UnityEngine.Random.Range(-maxAngle, maxAngle);
                     Quaternion rot = Quaternion.Euler(0f, randomAngle, 0f);
                     Vector3 shotDir = rot * toEnemy.normalized;
                     gameManager.SendShot((int)(shotDir.x * 100), (int)(shotDir.z * 100));
@@ -388,8 +388,7 @@ public class shootScript : NetworkBehaviour
                 // AI MOVEMENT
                 aiScript.SafeAddReward(-0.2f/(1 + (float)(Math.Pow(Math.E, distToSpawn)))); 
                 aiScript.SafeAddReward(-0.04f/(1 + (float)(Math.Pow(Math.E, 25 - distToSpawn)))); 
-                aiScript.SafeAddReward((float)Math.Pow((spawnX - transform.position.x), 3) * 0.04f * 0.00005f * moveScript.velocity.x * 
-                                        (((float)Math.Pow((spawnX - transform.position.x), 3) * moveScript.velocity.x) > 0 ? 0.5f : 1));
+                aiScript.SafeAddReward(Mathf.Clamp(((float)Math.Pow((spawnX - transform.position.x), 3) - 8) * -0.0002f, -1, 1));
             }
 
             if (isAI && aiTrainingMode)
